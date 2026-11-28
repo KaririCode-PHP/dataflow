@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<!--
+    Gate: composer psalm (KaririCode Spec V4.3.3 §29.1): errorLevel 1, zero errors, no baseline.
+    Three declared, scoped exceptions (see docs/quality/QD-V433-COMPLIANCE.md):
+    1. MixedAssignment: a record payload is mixed by contract (DataRecord::payload(): mixed);
+       operations on mixed values (MixedArgument, MixedOperand, ...) remain errors.
+    2. DocblockTypeContradiction / RedundantConditionGivenDocblockType: public input is
+       validated at runtime even when a docblock narrows it (mirrors PHPStan
+       treatPhpDocTypesAsCertain: false).
+    3. MixedMethodCall, only where collaborators are duck-typed by design (ADR-005, ADR-014):
+       the same paths PHPStan ignores for undefined methods on object.
+-->
+<psalm
+    errorLevel="1"
+    phpVersion="8.4"
+    findUnusedCode="false"
+    findUnusedBaselineEntry="true"
+    rememberPropertyAssignmentsAfterCall="false"
+    resolveFromConfigFile="true"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns="https://getpsalm.org/schema/config"
+    xsi:schemaLocation="https://getpsalm.org/schema/config vendor/vimeo/psalm/config.xsd"
+>
+    <projectFiles>
+        <directory name="src"/>
+        <ignoreFiles>
+            <directory name="vendor"/>
+        </ignoreFiles>
+    </projectFiles>
+
+    <issueHandlers>
+        <MixedAssignment errorLevel="suppress"/>
+        <DocblockTypeContradiction errorLevel="suppress"/>
+        <RedundantConditionGivenDocblockType errorLevel="suppress"/>
+        <MixedMethodCall>
+            <errorLevel type="suppress">
+                <directory name="src/Integration"/>
+            </errorLevel>
+        </MixedMethodCall>
+    </issueHandlers>
+</psalm>

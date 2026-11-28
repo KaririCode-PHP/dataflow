@@ -1,0 +1,148 @@
+{
+    "name": "kariricode/dataflow",
+    "description": "Synchronous ETL/streaming pipelines for PHP 8.4+: immutable records, generator streaming, schema coercion, dead-letter routing, checkpoints, FlatMap/GroupBy/Sort, CSV/JSON/XML/HTTP I/O and KaririCode ecosystem bridges.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "pipeline",
+        "etl",
+        "streaming",
+        "csv",
+        "xml",
+        "json",
+        "http",
+        "transform",
+        "schema",
+        "groupby",
+        "kariricode",
+        "arfa"
+    ],
+    "authors": [
+        {
+            "name": "Walmir Silva",
+            "email": "walmir.silva@kariricode.org",
+            "role": "Lead Architect"
+        }
+    ],
+    "require": {
+        "php": ">=8.4",
+        "ext-json": "*",
+        "kariricode/contract": "^2.11",
+        "psr/event-dispatcher": "^1.0",
+        "psr/log": "^3.0",
+        "psr/simple-cache": "^3.0"
+    },
+    "require-dev": {
+        "friendsofphp/php-cs-fixer": "^3.95",
+        "infection/infection": "^0.35.5",
+        "phpmd/phpmd": "^2.15",
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^11.5",
+        "symfony/object-mapper": "^8.1",
+        "symfony/property-access": "^8.1",
+        "symfony/serializer": "^8.1",
+        "tomasvotruba/cognitive-complexity": "^1.2",
+        "vimeo/psalm": "^6.19"
+    },
+    "repositories": {
+        "kariricode-contract": {
+            "type": "path",
+            "url": "../contract",
+            "options": {
+                "symlink": false,
+                "versions": {
+                    "kariricode/contract": "2.11.0"
+                }
+            }
+        }
+    },
+    "suggest": {
+        "ext-xmlreader": "Required by XmlSource for streaming XML ingestion (NF-e, SPED, SOAP)",
+        "ext-xmlwriter": "Required by XmlSink for streaming XML output",
+        "ext-dom": "Required by XmlSource for node-to-array conversion",
+        "ext-curl": "Recommended by HttpSource for paginated REST API ingestion",
+        "kariricode/validator": "Enables ValidatorBridge — 57 validation rules as a pipeline stage",
+        "kariricode/sanitizer": "Enables SanitizerBridge — 33 sanitization rules as a pipeline stage",
+        "kariricode/transformer": "Enables TransformerBridge — 32 transformation rules as a pipeline stage",
+        "kariricode/normalizer": "Enables NormalizerBridge (field rules) and ObjectNormalizerBridge (hydrate rows into objects, extract them back)",
+        "kariricode/mapper": "Enables MapperBridge: object → object mapping between pipeline stages",
+        "kariricode/event-dispatcher": "Enables EventDispatcherBridge — domain events on stage execution",
+        "kariricode/logging": "Enables LoggingBridge — PSR-3 structured logging for stage execution",
+        "kariricode/cache": "Enables CachedSource with kariricode/cache; any PSR-16 cache works",
+        "kariricode/rate-limiter": "Enables RateLimiterBridge — throttled source emission for API pagination",
+        "kariricode/circuit-breaker": "Enables CircuitBreakerBridge — resilient external-service stages",
+        "kariricode/processor-pipeline": "Enables ProcessorPipelineBridge — attribute-driven stage chains",
+        "kariricode/observability": "Enables ObservabilityBridge — stage-level metrics and tracing",
+        "kariricode/async-primitives": "BackoffRetryPolicy, the ecosystem RetryPolicy for withRetry()"
+    },
+    "autoload": {
+        "psr-4": {
+            "KaririCode\\DataFlow\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "KaririCode\\DataFlow\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "phpstan": "@php vendor/bin/phpstan analyse --memory-limit=1G --no-progress",
+        "cs-check": "@php vendor/bin/php-cs-fixer fix --dry-run --diff --using-cache=no",
+        "cs-fix": "@php vendor/bin/php-cs-fixer fix --using-cache=no",
+        "complexity": [
+            "@php -d error_reporting=8191 vendor/bin/phpmd src text phpmd.xml",
+            "@php vendor/bin/phpstan analyse -c phpstan.complexity.neon --memory-limit=1G --no-progress"
+        ],
+        "test": "@php vendor/bin/phpunit --testsuite Unit,Integration,Regression",
+        "infection": "@php vendor/bin/infection --threads=max --show-mutations=0",
+        "test-conformance": "@php vendor/bin/phpunit --testsuite Conformance",
+        "psalm": "@php vendor/bin/psalm --no-cache --show-info=false",
+        "security": [
+            "@composer validate --strict",
+            "@composer audit --locked",
+            "@php vendor/bin/phpunit --group security"
+        ],
+        "check": [
+            "@phpstan",
+            "@cs-check",
+            "@complexity",
+            "@test",
+            "@test-conformance",
+            "@psalm",
+            "@security"
+        ],
+        "sbom": "@php tools/sbom.php build/sbom.cdx.json"
+    },
+    "config": {
+        "sort-packages": true,
+        "optimize-autoloader": true,
+        "allow-plugins": {
+            "infection/extension-installer": true
+        }
+    },
+    "extra": {
+        "kariricode": {
+            "arfa": {
+                "version": "1.3",
+                "level": 1
+            },
+            "asvs": {
+                "version": "5.0",
+                "level": 2
+            },
+            "spec": "4.3.3"
+        }
+    },
+    "scripts-descriptions": {
+        "phpstan": "Spec V4.3.3 §29.1 type safety: PHPStan level max",
+        "cs-check": "Spec V4.3.3 §29.1 code style: PER Coding Style",
+        "complexity": "Spec V4.3.3 §13 budgets: cyclomatic <= 10, params <= 4 (PHPMD), cognitive <= 15 (PHPStan)",
+        "test": "Unit, integration and regression suites",
+        "infection": "Spec V4.3.3 §29.1 mutation testing: MSI >= 80 (needs pcov or Xdebug)",
+        "test-conformance": "Spec V4.3.3 §29.2 conformance rules",
+        "psalm": "Spec V4.3.3 §29.1 type coverage: Psalm errorLevel 1, no baseline",
+        "security": "Spec V4.3.3 §29.1 security: strict manifest, advisories, fail-closed suite",
+        "check": "Every gate except infection",
+        "sbom": "Writes a CycloneDX 1.5 SBOM of composer.lock to build/sbom.cdx.json (Spec V4.3.3 §32)"
+    }
+}

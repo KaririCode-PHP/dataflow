@@ -1,0 +1,67 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\DataFlow\ValueObject;
+
+use KaririCode\DataFlow\Exception\PipelineException;
+
+/**
+ * W3C Trace Context trace-id that correlates every signal of one pipeline run.
+ *
+ * 32 lowercase hexadecimal characters, never all zeros; an invalid id cannot
+ * be constructed. Propagate an upstream id with from() so logs, events and
+ * metrics of the run join the caller's trace (ARFA P5).
+ *
+ * Preconditions: from() requires the W3C format; generate() draws 128 bits
+ * from random_bytes() (CSPRNG, PHP core).
+ *
+ * Thread-safety: immutable.
+ *
+ * Side effects: none beyond reading the CSPRNG in generate().
+ *
+ * ARFA 1.3 P5 (Continuous Observability).
+ *
+ * Example:
+ *
+ *    $trace = TraceId::from($incomingTraceparentTraceId);
+ *
+ * References: W3C Trace Context, trace-id field.
+ *
+ * @see https://www.w3.org/TR/trace-context/#trace-id
+ * @since 5.0.0
+ */
+final readonly class TraceId
+{
+    private const string INVALID = '00000000000000000000000000000000';
+
+    private function __construct(
+        public string $value,
+    ) {}
+
+    public static function generate(): self
+    {
+        do {
+            $hex = bin2hex(random_bytes(16));
+        } while ($hex === self::INVALID);
+
+        return new self($hex);
+    }
+
+    public static function from(string $value): self
+    {
+        if (preg_match('/^[0-9a-f]{32}$/', $value) !== 1 || $value === self::INVALID) {
+            throw PipelineException::invalidConfiguration(
+                'trace',
+                'trace id must be 32 lowercase hexadecimal characters and not all zeros (W3C Trace Context)',
+            );
+        }
+
+        return new self($value);
+    }
+
+    public function equals(self $other): bool
+    {
+        return $this->value === $other->value;
+    }
+}

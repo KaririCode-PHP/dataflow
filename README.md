@@ -1,0 +1,1029 @@
+# KaririCode\DataFlow
+
+[![PHP 8.4+](https://img.shields.io/badge/PHP-8.4%2B-blue)](https://www.php.net/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![ARFA 1.3 Level 1](https://img.shields.io/badge/ARFA_1.3-Level_1_(Core)-orange)](docs/spec/SPEC-001-dataflow.md)
+[![Version](https://img.shields.io/badge/version-6.0.0-brightgreen)](CHANGELOG.md)
+
+ETL/streaming pipeline orchestration for PHP 8.4+ — immutable records, generator
+streaming, schema validation, FlatMap/GroupBy/BranchSink, HTTP/XML sources, and 12
+KaririCode ecosystem bridges.
+
+
+## 1. Why
+
+KaririCode\DataFlow is the **orchestration layer** of the KaririCode data processing
+ecosystem. It answers the question: *"How do I apply a sequence of transformations to a
+large dataset without loading it all into memory?"*
+
+### What DataFlow does
+
+- Sources emit records one-by-one via PHP generators — peak memory stays flat as input grows (measured: 4 MiB for both 50 k and 400 k CSV rows; see SPEC-001 §18)
+- Schema gate coerces and validates each record before the first stage
+- Stages form an immutable pipeline; each stage receives an immutable record and returns a new one
+- FlatMap expands one record into N; GroupBy aggregates; BranchSink routes to different outputs
+- 12 ecosystem bridges: resilience bridges are typed on `kariricode/contract` ports; the rest are duck-typed, so no sibling package is required
+- The dead-letter queue captures failed records without halting the pipeline
+
+### What DataFlow delegates
+
+| Responsibility | Handled by |
+|---|---|
+| Individual field validation rules | kariricode/validator |
+| Field-level transformations | kariricode/transformer |
+| Field normalisation | kariricode/normalizer |
+| Field sanitisation | kariricode/sanitizer |
+| Object hydration / extraction | kariricode/mapper |
+| Attribute-driven processing chains | kariricode/processor-pipeline |
+| Circuit breaking for external calls | kariricode/circuit-breaker |
+
+---
+
+## 2. Installation
+
+```bash
+composer require kariricode/dataflow
+```
+
+**Requirements:** PHP 8.4+, `ext-json`, `kariricode/contract ^2.11` and the PSR-3, PSR-14 and
+PSR-16 interfaces (`psr/log`, `psr/event-dispatcher`, `psr/simple-cache`):
+four interface-only packages with no dependencies of their own.
+
+> **Until `kariricode/contract` 2.11.0 is tagged on Packagist**, extract
+> its release archive next to your project as `contract/` and point
+> Composer at it with a path repository:
+>
+> ```bash
+> composer config repositories.kariricode-contract \
+>   '{"type": "path", "url": "../contract", "options": {"symlink": false, "versions": {"kariricode/contract": "2.11.0"}}}'
+> composer require kariricode/dataflow
+> ```
+
+Optional extensions for additional sources/sinks:
+
+```bash
+# XML support
+# php.ini: extension=xmlreader  extension=xmlwriter
+
+# HTTP source
+# php.ini: extension=curl
+```
+
+Optional ecosystem bridges (all via `composer suggest`):
+
+```bash
+composer require kariricode/validator          # ValidatorBridge
+composer require kariricode/sanitizer         # SanitizerBridge
+composer require kariricode/transformer       # TransformerBridge
+composer require kariricode/normalizer        # NormalizerBridge, ObjectNormalizerBridge
+composer require kariricode/mapper            # MapperBridge
+composer require kariricode/circuit-breaker   # CircuitBreakerBridge
+composer require kariricode/rate-limiter      # RateLimiterBridge
+composer require kariricode/cache             # CachedSource
+composer require kariricode/logging           # LoggingBridge
+composer require kariricode/event-dispatcher  # EventDispatcherBridge
+```
+
+### Development setup
+
+Contributors work from the committed `composer.lock`, which resolves
+`kariricode/contract` from `../contract` until 2.11.0 is tagged: extract
+the 2.11.0 release archive next to this repository as `contract/`, then run
+`composer install` and `composer check`. The repository entry in
+`composer.json` only applies when DataFlow is the root project; it has no
+effect on applications that require it.
+
+### Upgrading from 5.1 to 6.0
+
+| 5.1 | 6.0 |
+|-----|-----|
+| `new RetryStrategy(…)`, `ExponentialBackoff` | any `RetryPolicy`, e.g. `BackoffRetryPolicy::default()` (kariricode/async-primitives) |
+| a `RetryStrategy` retried every exception | with `BackoffRetryPolicy`, Validation, Configuration and state-guard failures are not retried |
+| logger, dispatcher or cache "with the right methods" | a PSR-3 `LoggerInterface`, PSR-14 `EventDispatcherInterface`, PSR-16 `CacheInterface` |
+| state guards in the `Runtime` family | `Configuration` family (never retried) |
+| open circuit reported by `isOpen()` as a Validation failure | the breaker's `CallNotPermittedException` (Runtime, with `retryAfterSeconds`) wrapped as DF_5111 |
+
+### Upgrading from 5.0 to 5.1
+
+| 5.0 | 5.1 |
+|-----|-----|
+| `new MapperBridge($mapper, Dto::class)` on array payloads | `ObjectNormalizerBridge::hydrate($normalizer, Row::class)` first; `MapperBridge` maps objects only |
+| `new MapperBridge($mapper)` (extraction) | `ObjectNormalizerBridge::extract($normalizer)` |
+| `get_class($e) === SourceException::class` | the class is a family leaf (`SourceNotFoundException`); use `instanceof` |
+| `new SourceException(…)` | the area classes are abstract; use their factories |
+| `kariricode/contract ^2.10` | `^2.11` (exception families, DI) |
+| `DataFlowServiceProvider::bindings()` | also `register(BindableContainer)` / `boot()` |
+
+### Upgrading from 4.x to 5.0
+
+| 4.x | 5.0 |
+|-----|-----|
+| `new PipelineDefinition(source, stages, sink, mode: …, name: …)` | `new PipelineDefinition(source, stages, sink, new PipelineSettings(…))`, or the builder (unchanged) |
+| `$definition->name` | `$definition->name()` |
+| observer `onStart(PipelineDefinition $d)` | `onStart(RunContext $run)`; `onComplete`/`onFailure` also take `RunContext` |
+| `->column('x', $t, required: false, default: $v)` | `->optional('x', $t, default: $v)` |
+| `new CsvSource($p, hasHeaders: false, separator: ';')` | `new CsvSource($p, new CsvDialect(separator: ';', header: false))` |
+| `new CsvSink($p, writeHeaders: …, saveMode: …)` | `new CsvSink($p, $saveMode, new CsvDialect(...), escapeFormulas: false)` |
+| `new XmlSink($p, 'root', 'item', $mode)` | `new XmlSink($p, new XmlLayout('root', 'item'), $mode)` |
+| `new HttpSource($url, $f, nextPageExtractor: …, headers: …)` | `new HttpSource($url, $f, HttpPagination::byPage(…), new HttpOptions(headers: …))` |
+| `new RetryStrategy(baseDelayMs: …)`, `->execute()` | `new RetryStrategy(backoff: new ExponentialBackoff(…))`; the executor retries |
+| `DataFlow::run($definition, $retry)` | `withRetry()` on the builder, then `DataFlow::run($definition)` |
+| duck-typed rate limiter / circuit breaker | objects implementing `KaririCode\Contract\Resilience\*` |
+| `new LoggingBridge($logger, $stage, 'name')` | `new LoggingBridge($logger, $stage)`; name and trace id come from the run |
+| `EventDispatcherBridge::emitStarted()` & co. | `EventDispatcherObserver` |
+| `write()` before `open()` → DF_5131 | DF_5134 (`StateGuard`), query `isOpen()` |
+| HTTP status or invalid JSON → DF_5121 | DF_5125 (`Protocol`) |
+
+### Upgrading from 4.1.x
+
+4.1.x could not execute any pipeline (`BatchPipeline::run()` failed on its
+first line), so the breaking changes below affect code that compiled but never
+ran successfully:
+
+- `getErrorCode(): string` was removed — use `getCode(): int`.
+- `PipelineSchema::apply()` returns `SchemaResult` (`->record`, `->violations`,
+  `->isValid()`), not an array.
+- `PipelineResult::successRate()` now means *1 − dead letters / processed*.
+- CSV sources and sinks default to RFC 4180 (`escape: ''`).
+- `FlatMapStage::process()` throws; the executor uses `expand()`.
+- `DeadLetterQueue::count()` includes records beyond capacity.
+
+---
+
+## 3. Quick Start
+
+### CSV to JSON — filter, transform, validate
+
+```php
+use KaririCode\DataFlow\DataFlow;
+use KaririCode\DataFlow\Source\CsvSource;
+use KaririCode\DataFlow\Sink\JsonSink;
+use KaririCode\DataFlow\Stage\FilterStage;
+use KaririCode\DataFlow\Stage\MapStage;
+use KaririCode\DataFlow\Stage\SelectStage;
+use KaririCode\DataFlow\Schema\PipelineSchema;
+use KaririCode\DataFlow\Schema\SchemaType;
+
+$result = DataFlow::pipeline()
+    ->named('user-export')
+    ->from(new CsvSource('/data/users.csv'))
+    ->withSchema(
+        PipelineSchema::define()
+            ->column('id',    SchemaType::Integer)
+            ->column('email', SchemaType::String)
+            ->column('score', SchemaType::Float)
+            ->stripUnknownFields()
+    )
+    ->pipe(new FilterStage(fn($p) => $p['score'] > 0.5))
+    ->pipe(new MapStage(fn($p) => [...$p, 'email' => strtolower($p['email'])]))
+    ->pipe(SelectStage::fields('id', 'email', 'score'))
+    ->into(new JsonSink('/data/users-qualified.jsonl'))
+    ->run();
+
+echo $result->summary();
+// processed=50000 written=31204 skipped=18796 dead-letter=0 elapsed=1.02s
+```
+
+### Flat expansion — invoices to line items
+
+```php
+use KaririCode\DataFlow\Stage\FlatMapStage;
+use KaririCode\DataFlow\Stage\DropStage;
+
+$result = DataFlow::pipeline()
+    ->named('invoice-items')
+    ->from(new JsonSource('/data/invoices.jsonl'))
+    ->pipe(new FlatMapStage(
+        fn($p) => array_map(
+            fn($item) => ['invoice_id' => $p['id'], ...$item],
+            $p['items']
+        )
+    ))
+    ->pipe(DropStage::fields('internal_ref', 'draft'))
+    ->into(new CsvSink('/data/line-items.csv'))
+    ->run();
+```
+
+### GroupBy aggregation — revenue by country
+
+```php
+use KaririCode\DataFlow\Stage\GroupByStage;
+use KaririCode\DataFlow\Aggregation\Sum;
+use KaririCode\DataFlow\Aggregation\Count;
+use KaririCode\DataFlow\Aggregation\Avg;
+
+$result = DataFlow::pipeline()
+    ->named('revenue-by-country')
+    ->from(new CsvSource('/data/orders.csv'))
+    ->withSchema(
+        PipelineSchema::define()
+            ->column('country', SchemaType::String)
+            ->column('revenue', SchemaType::Float)
+    )
+    ->pipe(GroupByStage::byWith(
+        groupKeys:    ['country'],
+        aggregations: [
+            Sum::ofAs('revenue', 'total_revenue'),
+            Avg::ofAs('revenue', 'avg_order'),
+            new Count(),
+        ],
+    ))
+    ->into(new JsonSink('/data/revenue-report.jsonl'))
+    ->run();
+```
+
+### Branch routing — valid vs rejected
+
+```php
+use KaririCode\DataFlow\Sink\BranchSink;
+
+$result = DataFlow::pipeline()
+    ->named('validated-import')
+    ->from(new CsvSource('/data/contacts.csv'))
+    ->withSchema(
+        PipelineSchema::define()
+            ->column('email', SchemaType::String)
+            ->optional('phone', SchemaType::String)
+    )
+    ->into(BranchSink::validInvalid(
+        valid:    new JsonSink('/data/contacts-ok.jsonl'),
+        invalid:  new CsvSink('/data/contacts-rejected.csv'),
+    ))
+    ->run();
+```
+
+### Paginated HTTP source with rate limiting
+
+```php
+use KaririCode\DataFlow\Configuration\HttpOptions;
+use KaririCode\DataFlow\Configuration\HttpPagination;
+use KaririCode\DataFlow\Configuration\ThrottlePolicy;
+use KaririCode\DataFlow\Integration\RateLimiterBridge;
+use KaririCode\DataFlow\Source\HttpSource;
+
+// $rateLimiter implements KaririCode\Contract\Resilience\RateLimiter.
+$source = new RateLimiterBridge(
+    new HttpSource(
+        'https://api.example.com/orders?page={page}&per_page=100',
+        static fn(array $body): array => $body['data'],
+        HttpPagination::byPage(static fn(array $body, int $page): ?int => $body['meta']['has_more'] ? $page + 1 : null),
+        new HttpOptions(timeoutSeconds: 10, allowedHosts: ['api.example.com']),
+    ),
+    $rateLimiter,
+    new ThrottlePolicy(key: 'api:example', maxWaitSeconds: 30),
+);
+
+DataFlow::pipeline()->from($source)->...->run();
+```
+
+`allowedHosts` refuses any other host and stops redirects from being
+followed (fail closed); a denied rate-limit decision waits for its
+`retryAfter`, up to `maxWaitSeconds`.
+
+---
+
+## 4. Sources and Sinks
+
+### Sources
+
+| Source | Format | Memory | Notes |
+|---|---|---|---|
+| `ArraySource` | PHP array | O(n) | Testing, small datasets |
+| `GeneratorSource` | PHP generator | O(1) | Custom lazy ingestion |
+| `CsvSource` | CSV / TSV | O(1) | `fgetcsv` streaming |
+| `JsonSource` | JSONL or JSON array | O(1) | Line-by-line or full load |
+| `XmlSource` | XML file | O(1) | `XMLReader` streaming |
+| `MergeSource` | N sources chained | O(1) | Exhausts in declaration order |
+| `HttpSource` | Paginated REST API | O(1) | Page-based or cursor-based |
+| `CachedSource` | Wraps any source | O(n) first / O(1) cached | PSR-16 store (e.g. kariricode/cache) |
+
+```php
+// PHP generator (database, API, custom I/O)
+new GeneratorSource(function (): \Generator {
+    foreach ($pdo->query('SELECT * FROM orders') as $row) {
+        yield $row;
+    }
+}, name: 'orders-db', totalCount: 84_231);
+
+// CSV
+new CsvSource('/data/input.csv', new CsvDialect(separator: ';'));
+
+// JSONL (one object per line)
+new JsonSource('/data/events.jsonl');
+
+// XML — stream element-by-element
+new XmlSource('/data/catalogue.xml', recordElement: 'product');
+
+// Merge N sources sequentially
+MergeSource::of($csvSource, $jsonSource, $apiSource);
+
+// HTTP with page-based pagination
+new HttpSource(
+    'https://api.example.com/products?page={page}',
+    static fn(array $body): array => $body['items'],
+    HttpPagination::byPage(static fn(array $body, int $page): ?int => $body['has_more'] ? $page + 1 : null),
+);
+
+// Cached in a PSR-16 store (TTL in seconds)
+new CachedSource($expensiveSource, $cache, ttl: 3600);
+```
+
+### Sinks
+
+| Sink | Format | Notes |
+|---|---|---|
+| `ArraySink` | PHP array | `->records()`, `->payloads()` — testing / fan-out |
+| `NullSink` | /dev/null | Profiling, dry-run |
+| `CsvSink` | CSV file | First record's keys become header row |
+| `JsonSink` | JSONL file | One JSON object per line |
+| `XmlSink` | XML file | `XMLWriter` streaming |
+| `BranchSink` | Routes to N sinks | First-match predicate routing |
+
+```php
+// Collect to array
+$sink = new ArraySink();
+// ... run pipeline ...
+$sink->payloads(); // array of payloads
+
+// CSV with SaveMode
+new CsvSink('/data/output.csv', saveMode: SaveMode::Overwrite);       // replace file
+new CsvSink('/data/output.csv', saveMode: SaveMode::Append);          // append to file
+new CsvSink('/data/output.csv', saveMode: SaveMode::IgnoreIfExists);  // skip if exists
+new CsvSink('/data/output.csv', saveMode: SaveMode::ErrorIfExists);   // throw if exists
+
+// XML
+new XmlSink('/data/output.xml', new XmlLayout(rootElement: 'catalogue', recordElement: 'product'));
+
+// CSV opened in a spreadsheet: neutralise formulas (= + - @ ...) — off by default
+new CsvSink('/data/export.csv', escapeFormulas: true);
+
+// Branch — custom predicates
+BranchSink::pairs([
+    [fn($r) => $r->payload()['country'] === 'BR', $brSink],
+    [fn($r) => $r->payload()['country'] === 'US', $usSink],
+    [fn($r) => true,                               $defaultSink],
+]);
+```
+
+---
+
+## 5. Stages and Schema
+
+### Stages
+
+#### Field transformation (V4.1)
+
+```php
+// Retain only declared fields
+SelectStage::fields('id', 'email', 'name')
+
+// Remove declared fields
+DropStage::fields('password', 'internal_token', 'draft')
+
+// Rename fields
+RenameStage::map(['first_name' => 'name', 'email_address' => 'email'])
+```
+
+#### FlatMap — expand one record to N (V4.1)
+
+```php
+// One invoice -> N line items
+new FlatMapStage(fn($p) => array_map(
+    fn($item) => ['invoice_id' => $p['id'], ...$item],
+    $p['items']
+))
+
+// One user -> one record per tag
+new FlatMapStage(fn($p) => array_map(
+    fn($tag) => [...$p, 'tag' => $tag],
+    $p['tags'] ?? []
+))
+```
+
+#### GroupBy — aggregate groups (V4.1)
+
+```php
+// Simple count by key
+GroupByStage::by('status')
+
+// Multi-key with multiple aggregations
+GroupByStage::byWith(
+    groupKeys:    ['department', 'quarter'],
+    aggregations: [
+        Sum::ofAs('salary', 'payroll'),
+        Avg::ofAs('salary', 'avg_salary'),
+        new Count(),
+        Max::of('salary'),
+        Collect::uniqueOf('title'),
+    ],
+)
+```
+
+> **Note:** GroupByStage and SortStage implement `BufferingStage` (ADR-009) and
+> emit after the source is exhausted — or after an upstream `LimitStage` stops it.
+> GroupByStage aggregates incrementally (memory O(groups)); SortStage holds every
+> record (O(N)), so filter upstream before sorting large inputs.
+
+#### Flow control
+
+```php
+// Stop after first N records
+new LimitStage(1000)
+
+// Sort by field (BufferingStage — buffers full dataset)
+SortStage::by('last_name')
+SortStage::byDesc('created_at')
+```
+
+#### Classic stages
+
+```php
+// Predicate filter
+new FilterStage(fn($p) => $p['country'] === 'BR')
+
+// Payload transformation
+new MapStage(fn($p) => [...$p, 'score' => round($p['raw'] / 100, 2)])
+
+// Validation with policy
+new ValidateStage(
+    validator: fn($p) => isset($p['id'], $p['email']),
+    policy: ErrorPolicy::DeadLetter,
+)
+
+// External data enrichment
+new EnrichStage(fn($p) => ['company' => $repo->find($p['company_id'])?->name])
+
+// Fingerprint-based deduplication
+DeduplicateStage::byField('external_id')                  // single field
+DeduplicateStage::byFields('email', 'tenant_id')          // composite key
+new DeduplicateStage(fn($p) => md5($p['body']), capacity: 500_000) // custom
+
+// Side-effect observer (no mutation)
+new TapStage(fn(DataRecord $r) => $meter->increment('records.seen'))
+```
+
+### Schema validation
+
+`PipelineSchema` runs as an implicit gate before stage 1. It coerces types and
+enforces constraints without requiring an explicit stage in the chain.
+
+```php
+use KaririCode\DataFlow\Schema\PipelineSchema;
+use KaririCode\DataFlow\Schema\SchemaType;
+
+$schema = PipelineSchema::define()
+    ->column('id',         SchemaType::Integer)             // coerce '42' -> 42
+    ->column('price',      SchemaType::Float)               // coerce '9.99' -> 9.99
+    ->column('active',     SchemaType::Boolean)             // coerce '1' -> true
+    ->column('created_at', SchemaType::DateTime)            // coerce ISO-8601 -> DateTimeImmutable
+    ->column('email',      SchemaType::String)              // required (the default)
+    ->column('notes',      SchemaType::String, nullable: true)
+    ->optional('locale',   SchemaType::String, default: 'pt-BR') // absent -> 'pt-BR'
+    ->stripUnknownFields()  // remove any column not declared above
+    ->strict();             // disable coercion — type mismatch -> violation
+```
+
+| SchemaType | Default coercion | Strict check |
+|---|---|---|
+| `Integer` | trimmed `[+-]?digits` (leading zeros allowed), integral floats; overflow is a violation | `is_int()` |
+| `Float` | ints and trimmed numeric strings | `is_float()` or `is_int()` |
+| `Boolean` | `1/true/yes/on`, `0/false/no/off` (case-insensitive); ints 1/0 | `is_bool()` |
+| `String` | int, float, bool, Stringable, BackedEnum, DateTimeInterface (ATOM) | `is_string()` |
+| `DateTime` | DateTimeInterface, int epoch (UTC), ISO-8601 and `Y-m-d[ H:i:s]` forms; impossible dates rejected | `instanceof DateTimeImmutable` |
+| `Any` | none | none |
+
+Schema violations dispatch via the pipeline `ErrorPolicy` (default: `DeadLetter`).
+
+---
+
+## 6. Execution, Errors and Resilience
+
+### Pipeline modes
+
+```php
+use KaririCode\DataFlow\Enum\PipelineMode;
+
+// Batch (default): flush every 500 records
+DataFlow::pipeline()->inMode(PipelineMode::Batch)->withBatchSize(1000)...
+
+// Stream: flush after every record (lowest latency)
+DataFlow::pipeline()->inMode(PipelineMode::Stream)...
+
+// MicroBatch: flush every N records OR every flushEvery() milliseconds, whichever first
+DataFlow::pipeline()->inMode(PipelineMode::MicroBatch)->withBatchSize(100)->flushEvery(500)...
+```
+
+Progress reporting:
+
+```php
+DataFlow::pipeline()
+    ->withProgress(fn(int $processed, int $written, int $dlq) =>
+        printf("\rProcessed: %d  Written: %d  DLQ: %d", $processed, $written, $dlq)
+    )
+    ->withBatchSize(500)
+    ...
+    ->run();
+```
+
+### Error handling
+
+```php
+use KaririCode\DataFlow\Enum\ErrorPolicy;
+
+// Fail: halt immediately on any stage exception
+DataFlow::pipeline()->onError(ErrorPolicy::Fail)...
+
+// Skip: discard failed record; continue pipeline
+DataFlow::pipeline()->onError(ErrorPolicy::Skip)...
+
+// DeadLetter (default): quarantine failed record; continue pipeline
+DataFlow::pipeline()->onError(ErrorPolicy::DeadLetter)...
+```
+
+Failure routing is uniform (ADR-010):
+
+- a `StageException` **or any other exception** thrown by a stage (built-in or
+  custom) is routed by the policy; foreign exceptions are wrapped as `DF_5111`;
+- a `PipelineException` always halts the run;
+- stage- and bridge-level policies win: `new ValidateStage($fn, ErrorPolicy::Fail)`
+  halts even when the pipeline policy is `DeadLetter`;
+- malformed source input (invalid JSON line, CSV row with the wrong number of
+  fields) arrives as an already dead-lettered *poison record* carrying the raw
+  data, and is routed by the same policy.
+
+To persist dead letters, route them to a sink — the dead-letter-output pattern
+of Apache Beam and Kafka Connect:
+
+```php
+DataFlow::pipeline()
+    ->from(new CsvSource('/data/in.csv'))
+    ->withSchema($schema)
+    ->into(BranchSink::validInvalid(
+        new CsvSink('/data/ok.csv'),
+        new JsonSink('/data/dead-letters.jsonl'),   // raw record + reason
+    ))
+    ->run();
+```
+
+#### Inspecting the dead-letter queue
+
+```php
+$result = DataFlow::pipeline()...->run();
+
+printf("Success rate: %.1f%%\n", $result->successRate() * 100);
+printf("Throughput: %d rec/s\n", (int) $result->throughput());
+
+foreach ($result->deadLetterRecords as $record) {
+    printf(
+        "Index %d | Reason: %s | Payload: %s\n",
+        $record->index(),
+        $record->deadLetterReason(),
+        json_encode($record->payload()),
+    );
+}
+
+// Group by failure reason for root-cause analysis
+// (access via PipelineResult::deadLetterQueue if exposed,
+//  or use BranchSink::validInvalid to write rejections to a separate file)
+```
+
+### Resilience
+
+#### Retry policy
+
+```php
+use KaririCode\AsyncPrimitives\Retry\BackoffRetryPolicy;
+
+DataFlow::pipeline()->withRetry(BackoffRetryPolicy::default())...->run();
+// 3 attempts, exponential backoff with full jitter; never sooner than a breaker's retryAfterSeconds
+```
+
+`withRetry()` takes any `KaririCode\Contract\Resilience\RetryPolicy`; the policy decides and the
+executor waits. The policy sees the stage's original exception. With
+`BackoffRetryPolicy`, failures outside the contract and of the `Runtime`
+family are retried; validation, configuration and state-guard failures are
+not. Retries are off unless a policy is given; DataFlow does not depend on
+kariricode/async-primitives.
+
+#### Checkpoint — resumable pipelines
+
+```php
+use KaririCode\DataFlow\Resilience\Checkpoint;
+
+$result = DataFlow::pipeline()
+    ->from(new CsvSource('/data/users.csv'))
+    ->pipe($transform)
+    ->into(new JsonSink('/data/users.jsonl', saveMode: SaveMode::Append))
+    ->withBatchSize(1_000)
+    ->withCheckpoint(new Checkpoint('user-import', storageDir: '/var/checkpoints'))
+    ->run();
+
+$result->wasResumed();      // true when a previous run crashed
+$result->resumedFromIndex;  // last durably flushed source index of that run
+```
+
+The executor skips records up to the saved index, saves the last source index
+after every flushed batch (atomic write + rename) and clears the checkpoint on
+success. Delivery is **at-least-once**: records after the last save are
+re-emitted, so pair it with an append-mode or idempotent sink. A checkpoint
+cannot be combined with GroupBy/Sort (rejected at build time, `DF_5104`).
+
+#### Lifecycle observers
+
+```php
+use KaririCode\DataFlow\Integration\EventDispatcherObserver;
+
+DataFlow::pipeline()
+    ->withTraceId($incomingTraceId)                              // optional: join the caller's W3C trace
+    ->observedBy(new EventDispatcherObserver($psr14Dispatcher)) // PipelineStarted/Completed/Failed
+    ->observedBy($myMetricsObserver)                            // implements PipelineObserver
+    ...
+```
+
+Observers receive a `RunContext` (`traceId`, `definition`, `startedAt`);
+the same trace id is on the result (`$result->traceId->value`), every
+event and every `LoggingBridge` entry. Observers are fail-open: an
+exception inside an observer never changes the outcome of a run.
+
+---
+
+## 7. Ecosystem Bridges
+
+Resilience bridges are typed on `kariricode/contract` ports
+(`RateLimiter`, `CircuitBreaker`, `RetryPolicy`); logging, events and caching
+on PSR-3, PSR-14 and PSR-16. The rule-engine bridges and the meter are
+duck-typed (`method_exists()` checked in the constructor), so no sibling
+package is required: install only what you use.
+
+### Data processing bridges
+
+```php
+use KaririCode\DataFlow\Integration\ValidatorBridge;
+use KaririCode\DataFlow\Integration\SanitizerBridge;
+use KaririCode\DataFlow\Integration\TransformerBridge;
+use KaririCode\DataFlow\Integration\NormalizerBridge;
+use KaririCode\DataFlow\Integration\MapperBridge;
+
+// Apply kariricode/validator rules to each record
+new ValidatorBridge($validator, ['email' => ['email', 'max_length:255']])
+
+// Apply kariricode/sanitizer rules
+new SanitizerBridge($sanitizer, ['name' => ['trim', 'lowercase']])
+
+// Apply kariricode/transformer rules
+new TransformerBridge($transformer, ['tag' => ['snake_case']])
+
+// Normalise fields via kariricode/normalizer
+NormalizerBridge::normalize($normalizer, ['date' => ['datetime']])
+
+// Hydrate array -> object or extract object -> array
+new MapperBridge($mapper, UserEntity::class)            // object → object (ADR-017)
+```
+
+> **Rows and objects (ADR-017).** A row becomes an object at the boundary,
+> objects map to other objects in between, and the result goes back to a
+> row. `ProcessorPipelineBridge` runs a processor-pipeline V4 `Pipeline`
+> directly.
+>
+> ```php
+> ->pipe(ObjectNormalizerBridge::hydrate($normalizer, CustomerRow::class)) // array → object
+> ->pipe(new MapperBridge($mapper, Customer::class))                       // object → object
+> ->pipe(ObjectNormalizerBridge::extract($normalizer))                     // object → array
+> ```
+
+### Observability bridges
+
+```php
+use KaririCode\DataFlow\Integration\LoggingBridge;
+use KaririCode\DataFlow\Integration\EventDispatcherBridge;
+use KaririCode\DataFlow\Integration\ObservabilityBridge;
+
+// Log each stage outcome (PSR-3) with trace_id; messages redacted by default
+new LoggingBridge($logger, $innerStage)
+new LoggingBridge($logger, $innerStage, exposeExceptionMessages: true) // opt in
+
+// Stage-level events (PSR-14): StageExecuted, RecordDeadLettered
+// (lifecycle events come from EventDispatcherObserver)
+new EventDispatcherBridge($dispatcher, $innerStage)
+
+// Record metrics
+new ObservabilityBridge($innerStage, $observability->meter('dataflow'))
+```
+
+### Reliability bridges
+
+```php
+use KaririCode\DataFlow\Integration\CircuitBreakerBridge;
+use KaririCode\DataFlow\Integration\RateLimiterBridge;
+use KaririCode\DataFlow\Source\CachedSource;
+
+// Protect an external call; an open circuit follows the pipeline ErrorPolicy
+new CircuitBreakerBridge($enrichStage, $circuitBreaker)            // Contract\Resilience\CircuitBreaker
+
+// Throttle an HTTP source
+new RateLimiterBridge($httpSource, $rateLimiter, new ThrottlePolicy(key: 'api:orders'))
+
+// Cache source results in a PSR-16 store (TTL in seconds)
+new CachedSource($httpSource, $cache, ttl: 300)
+```
+
+### Bridge stacking
+
+Cross-cutting concerns compose via decoration — no inheritance required:
+
+```php
+$stage = new LoggingBridge(
+    logger: $logger,
+    inner: new EventDispatcherBridge(
+        dispatcher: $dispatcher,
+        inner: new CircuitBreakerBridge(
+            inner: new ValidatorBridge($validator, $rules),
+            circuitBreaker: $cb,
+        ),
+    ),
+);
+```
+
+---
+
+## 8. Custom Components
+
+### Custom Stage
+
+```php
+use KaririCode\DataFlow\Contract\Stage;
+use KaririCode\DataFlow\Contract\DataRecord;
+use KaririCode\DataFlow\Core\StageResult;
+
+final class CurrencyConversionStage implements Stage
+{
+    public function __construct(
+        private readonly ExchangeRateService $rates,
+        private readonly string $targetCurrency,
+    ) {}
+
+    public function process(DataRecord $record): StageResult
+    {
+        $payload = $record->payload();
+        $rate    = $this->rates->getRate($payload['currency'], $this->targetCurrency);
+
+        return StageResult::continue($record->withPayload([
+            ...$payload,
+            'amount'   => round($payload['amount'] * $rate, 2),
+            'currency' => $this->targetCurrency,
+        ]));
+    }
+
+    public function name(): string
+    {
+        return "currency-to-{$this->targetCurrency}";
+    }
+}
+```
+
+### Custom FlatMap Stage (1 → N)
+
+```php
+use KaririCode\DataFlow\Contract\ExpandingStage;
+use KaririCode\DataFlow\Contract\DataRecord;
+use KaririCode\DataFlow\Core\ImmutableRecord;
+
+final class SplitTagsStage implements ExpandingStage
+{
+    public function expand(DataRecord $record): array
+    {
+        $payload = $record->payload();
+        return array_map(
+            fn(string $tag) => new ImmutableRecord(
+                $record->index(),
+                [...$payload, 'tag' => $tag],
+            ),
+            explode(',', $payload['tags'] ?? ''),
+        );
+    }
+
+    public function name(): string { return 'split-tags'; }
+}
+```
+
+### Custom Source
+
+```php
+use KaririCode\DataFlow\Contract\Source;
+use KaririCode\DataFlow\Core\DataCursor;
+use KaririCode\DataFlow\Core\ImmutableRecord;
+
+final class DatabaseSource implements Source
+{
+    public function __construct(
+        private readonly \PDO $pdo,
+        private readonly string $sql,
+    ) {}
+
+    public function open(): void {}
+
+    public function cursor(): DataCursor
+    {
+        $stmt = $this->pdo->query($this->sql);
+        $i    = 0;
+
+        return new DataCursor((function () use ($stmt, &$i): \Generator {
+            while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
+                yield new ImmutableRecord($i++, $row);
+            }
+        })());
+    }
+
+    public function count(): ?int { return null; }
+    public function close(): void {}
+    public function name(): string { return 'database'; }
+}
+```
+
+### Custom Aggregation
+
+```php
+use KaririCode\DataFlow\Contract\Aggregation;
+
+final class Percentile95 implements Aggregation
+{
+    /** @var float[] */
+    private array $values = [];
+
+    public function __construct(
+        private readonly string $field,
+        private readonly string $output,
+    ) {}
+
+    public function accumulate(mixed $value): void
+    {
+        if (is_numeric($value)) {
+            $this->values[] = (float) $value;
+        }
+    }
+
+    public function result(): mixed
+    {
+        if (empty($this->values)) {
+            return null;
+        }
+        sort($this->values);
+        $idx = (int) ceil(0.95 * count($this->values)) - 1;
+        return $this->values[$idx];
+    }
+
+    public function reset(): void     { $this->values = []; }
+    public function outputField(): string { return $this->output; }
+    public function sourceField(): ?string { return $this->field; }
+}
+```
+
+---
+
+## 9. Error Codes
+
+`getCode()` returns the integer; every message starts with the bracketed code,
+e.g. `[DF_5110] Stage 'validate' failed: ...`. DataFlow owns the range
+5100-5199 of the KaririCode ecosystem allocation.
+
+```php
+try {
+    $pipeline->run();
+} catch (PipelineException $e) {
+    if ($e->getCode() === PipelineException::STAGE_FAILED) { /* ... */ }
+}
+```
+
+Every exception implements one `kariricode/contract` family
+(`Contract\Exception\Validation`, `NotFound`, `Configuration`, `Protocol`
+or `Runtime`), so an edge maps it without knowing DataFlow, and carries
+`$e->kind` (`ErrorKind`), which refines the family; state guards belong to
+`Configuration` and are never retried (ADR-019). `catch (SourceException $e)` still catches every
+source failure; the concrete class is a leaf such as
+`SourceNotFoundException`. Every state guard has a
+query that avoids it: `isRunning()`, `canBuild()`, `valid()`, `isOpen()`.
+
+| Code | Prefix | Kind | Factories |
+|------|--------|------|-----------|
+| 5100 | `[DF_5100]` | Configuration | `PipelineException::missingSource()` |
+| 5101 | `[DF_5101]` | Configuration | `PipelineException::missingSink()` |
+| 5102 | `[DF_5102]` | Configuration | `PipelineException::invalidBatchSize()` |
+| 5103 | `[DF_5103]` | StateGuard | `PipelineException::alreadyRunning()` |
+| 5104 | `[DF_5104]` | Configuration | `PipelineException::invalidConfiguration()` |
+| 5105 | `[DF_5105]` | Runtime | `PipelineException::checkpointFailed()` |
+| 5106 | `[DF_5106]` | Validation | `PipelineException::recordRejected()` |
+| 5110 | `[DF_5110]` | Runtime | `PipelineException::stageFailed()` |
+| 5111 | `[DF_5111]` | Runtime / Validation | `StageException::processingFailed()`, `StageException::recordInvalid()` |
+| 5112 | `[DF_5112]` | Configuration | `StageException::undecoratable()`, `StageException::invalidConfiguration()` |
+| 5120 | `[DF_5120]` | Runtime | `SourceException::openFailed()` |
+| 5121 | `[DF_5121]` | Runtime | `SourceException::readError()`, `SourceException::readFailed()` |
+| 5122 | `[DF_5122]` | NotFound | `SourceException::fileNotFound()` |
+| 5123 | `[DF_5123]` | Configuration | `SourceException::invalidConfiguration()` |
+| 5124 | `[DF_5124]` | StateGuard | `SourceException::cursorExhausted()` |
+| 5125 | `[DF_5125]` | Protocol | `SourceException::protocolError()` |
+| 5130 | `[DF_5130]` | Runtime / Validation | `SinkException::writeFailed()`, `SinkException::recordRejected()` |
+| 5131 | `[DF_5131]` | Runtime | `SinkException::flushFailed()`, `SinkException::ioFailed()` |
+| 5132 | `[DF_5132]` | Configuration | `SinkException::invalidConfiguration()` |
+| 5133 | `[DF_5133]` | Validation | `SinkException::unsupportedValue()` |
+| 5134 | `[DF_5134]` | StateGuard | `SinkException::notOpen()` |
+
+---
+
+---
+
+## 10. Ecosystem Position
+
+```
+                 kariricode/contract (interfaces only)
+                 Resilience: RateLimiter · CircuitBreaker · RetryPolicy
+                                   ▲ typed (ADR-014)
+                                   │
+ validator, sanitizer,        ┌──────────┐        PSR-3 logger
+ transformer, normalizer, ◀── │ DataFlow │ ──▶   PSR-14 dispatcher
+ mapper, processor-pipeline   └──────────┘        PSR-16 cache (typed)
+ (duck-typed, ADR-005)                            meter (duck-typed)
+```
+
+DataFlow consumes the other components and nothing depends on it. It is a
+synchronous ARFA 1.3 L1 component; its error codes are 5100-5199. Its runtime
+dependencies are `kariricode/contract` and the PSR-3, PSR-14 and PSR-16
+interfaces, all interface-only; every engine is optional and is checked when
+its bridge is built. Retries use any contract `RetryPolicy`, typically
+kariricode/async-primitives' `BackoffRetryPolicy`.
+
+---
+
+## 11. Architecture
+
+```
+DataFlow::pipeline()
+    ->from(Source)           ← CSV, JSON, XML, HTTP, array, generator
+    ->withSchema($schema)    ← coerce + validate before stage 1
+    ->pipe(Stage)            ← filter, map, flatMap, groupBy, select, ...
+    ->pipe(Stage)            ← any number of stages
+    ->into(Sink)             ← CSV, JSON, XML, branch, array, null
+    ->run()                  → PipelineResult
+```
+
+Every record is an `ImmutableRecord` — a PHP 8.4 `readonly` class. Each stage receives
+a record and returns a `StageResult` with a flow directive: `Continue`, `Skip`,
+`DeadLetter`, or `Stop`. No record is ever mutated in place.
+
+Stages that need the full dataset (GroupBy, Sort) implement `BufferingStage` — the
+pipeline executor calls `finalize()` after the source is exhausted (ADR-009).
+
+### Design records
+
+| Document | Description |
+|---|---|
+| [SPEC-001](docs/spec/SPEC-001-dataflow.md) | Full specification: architecture, contracts, modes, error model, measured gates |
+| [QD-V433-COMPLIANCE](docs/quality/QD-V433-COMPLIANCE.md) | Spec V4.3.3 compliance: every gate measured, every judgment call |
+| [ADR-001](docs/adr/ADR-001-immutable-record.md) | Why records are PHP 8.4 `readonly` — alternatives and trade-offs |
+| [ADR-002](docs/adr/ADR-002-generator-streaming.md) | Generator-backed O(1) streaming — design rationale |
+| [ADR-003](docs/adr/ADR-003-stage-outcome-model.md) | StageOutcome enum — why not exceptions or booleans |
+| [ADR-004](docs/adr/ADR-004-dead-letter-queue.md) | Dead-letter queue: bounded retention, exact totals |
+| [ADR-005](docs/adr/ADR-005-duck-typed-bridges.md) | Duck-typed bridges (narrowed by ADR-014) |
+| [ADR-006](docs/adr/ADR-006-schema-validation.md) | Schema as pre-stage gate — coercion vs strict mode |
+| [ADR-007](docs/adr/ADR-007-branch-and-groupby.md) | BranchSink first-match routing + GroupByStage aggregation contract |
+| [ADR-008](docs/adr/ADR-008-ecosystem-bridge-pattern.md) | Bridge taxonomy for the ecosystem integrations |
+| [ADR-009](docs/adr/ADR-009-buffering-stage.md) | BufferingStage contract for GroupBy/Sort finalize-after-exhaustion |
+| [ADR-010](docs/adr/ADR-010-error-handling-and-dead-letter-routing.md) | Failure routing and dead-letter sinks |
+| [ADR-011](docs/adr/ADR-011-run-lifecycle-state-checkpoints-observers.md) | Run lifecycle: stateful stages, checkpoints, observers |
+| [ADR-012](docs/adr/ADR-012-arfa-conformance-and-error-codes.md) | Integer error codes 5100-5199 (level naming superseded) |
+| [ADR-013](docs/adr/ADR-013-spec-v433-migration.md) | Migration to Spec V4.3.3: levels, error kinds, budgets, gates |
+| [ADR-014](docs/adr/ADR-014-resilience-through-contract-ports.md) | Resilience through `kariricode/contract` ports |
+| [ADR-015](docs/adr/ADR-015-run-context-and-telemetry-redaction.md) | Run context, trace correlation and telemetry redaction |
+| [ADR-016](docs/adr/ADR-016-supply-chain-and-path-repository.md) | Supply chain: committed lock, SBOM, pinned CI, contract path repository |
+| [ADR-017](docs/adr/ADR-017-mapping-and-normalization-bridges.md) | Mapping and normalization bridges: hydrate, map, extract |
+| [ADR-018](docs/adr/ADR-018-contract-exception-families.md) | kariricode/contract exception families |
+| [ADR-019](docs/adr/ADR-019-ecosystem-retry-psr-and-state-guards.md) | Ecosystem retry policy, PSR collaborators, state-guard family |
+| [Competitive Analysis](docs/COMPETITIVE_ANALYSIS.md) | Gap analysis vs flow-php and php-etl |
+
+---
+
+## 12. Configuration
+
+Every option is a builder (or `DataFlow::pipeline()`) method; `build()`
+groups them into `PipelineSettings` (SPEC-001 §4). The defaults are checked
+by `SettingsContractTest`.
+
+| Method | Setting | Default |
+|--------|---------|---------|
+| `named()` | pipeline name (logs, events, checkpoint file) | `'unnamed'` |
+| `inMode()` | `PipelineMode`: Batch, MicroBatch or Stream | Batch |
+| `withBatchSize()` | records per flush and checkpoint boundary | 500 |
+| `flushEvery()` | MicroBatch flush interval, ms | 1 000 |
+| `onError()` | `ErrorPolicy`: DeadLetter, Skip or Fail | DeadLetter |
+| `withRetry()` | any `Contract\Resilience\RetryPolicy`, e.g. `BackoffRetryPolicy::default()` | none |
+| `withDeadLetterCapacity()` | dead letters retained in memory | 10 000 |
+| `withCheckpoint()` | resumable runs (ADR-011) | none |
+| `withSchema()` | `PipelineSchema` gate before the stages | none |
+| `observedBy()` | `PipelineObserver` list | none |
+| `withProgressReporter()` | `callable(int $processed, int $total)` | none |
+| `withTraceId()` | W3C trace id to join an upstream trace | generated per run |
+
+---
+
+## 13. License
+
+MIT © [Walmir Silva](mailto:walmir.silva@kariricode.org) — [KaririCode Framework](https://kariricode.org)

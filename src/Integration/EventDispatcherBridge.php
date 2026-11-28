@@ -1,0 +1,115 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\DataFlow\Integration;
+
+use KaririCode\DataFlow\Contract\BufferingStage;
+use Psr\EventDispatcher\EventDispatcherInterface;
+use KaririCode\DataFlow\Contract\DataRecord;
+use KaririCode\DataFlow\Contract\ExpandingStage;
+use KaririCode\DataFlow\Contract\RunAware;
+use KaririCode\DataFlow\Contract\Stage;
+use KaririCode\DataFlow\Contract\StatefulStage;
+use KaririCode\DataFlow\Core\RunContext;
+use KaririCode\DataFlow\Core\StageResult;
+use KaririCode\DataFlow\Enum\StageOutcome;
+use KaririCode\DataFlow\Event\RecordDeadLettered;
+use KaririCode\DataFlow\Event\StageExecuted;
+use KaririCode\DataFlow\Exception\StageException;
+
+/**
+ * PSR-14 stage-level events around a stage, each carrying the run context.
+ *
+ * Dispatches StageExecuted after every successful process() and, for a
+ * DeadLetter outcome, RecordDeadLettered. Events need the RunContext, so
+ * they are dispatched only inside a run (the executor calls beginRun()).
+ * Inner exceptions propagate unchanged; dispatcher failures are swallowed
+ * (fail-open). Lifecycle events come from EventDispatcherObserver.
+ *
+ * Preconditions: a PSR-14 EventDispatcherInterface;
+ * buffering and expanding stages cannot be decorated (DF_5112).
+ *
+ * Thread-safety: keeps the current RunContext; one run at a time.
+ *
+ * Side effects: dispatches StageExecuted and RecordDeadLettered through the
+ * dispatcher while a run is active.
+ *
+ * ARFA 1.3 P5 (Continuous Observability).
+ *
+ * Example:
+ *
+ *    new EventDispatcherBridge($psr14Dispatcher, new MapStage($fn))
+ *
+ * References: PSR-14 Event Dispatcher.
+ *
+ * @see https://www.php-fig.org/psr/psr-14/
+ * @since 4.0.0
+ */
+final class EventDispatcherBridge implements StatefulStage, RunAware
+{
+    private ?RunContext $run = null;
+
+    public function __construct(
+        private readonly EventDispatcherInterface $dispatcher,
+        private readonly Stage $inner,
+    ) {
+        if ($inner instanceof BufferingStage || $inner instanceof ExpandingStage) {
+            throw StageException::undecoratable('event-dispatcher', $inner->name());
+        }
+    }
+
+    #[\Override]
+    public function process(DataRecord $record): StageResult
+    {
+        $start   = hrtime(true);
+        $result  = $this->inner->process($record);
+        $elapsed = intdiv(hrtime(true) - $start, 1_000);
+        $run     = $this->run;
+
+        if ($run === null) {
+            return $result;
+        }
+
+        $this->dispatch(new StageExecuted($run, $this->inner->name(), $result, $elapsed));
+
+        if ($result->outcome === StageOutcome::DeadLetter) {
+            $this->dispatch(new RecordDeadLettered($run, $result->record, $this->inner->name()));
+        }
+
+        return $result;
+    }
+
+    #[\Override]
+    public function beginRun(RunContext $run): void
+    {
+        $this->run = $run;
+
+        if ($this->inner instanceof RunAware) {
+            $this->inner->beginRun($run);
+        }
+    }
+
+    #[\Override]
+    public function reset(): void
+    {
+        if ($this->inner instanceof StatefulStage) {
+            $this->inner->reset();
+        }
+    }
+
+    #[\Override]
+    public function name(): string
+    {
+        return $this->inner->name();
+    }
+
+    private function dispatch(object $event): void
+    {
+        try {
+            $this->dispatcher->dispatch($event);
+        } catch (\Throwable) {
+            // Fail-open: dispatcher failures never interrupt the pipeline.
+        }
+    }
+}

@@ -1,0 +1,61 @@
+# Quality gate of KaririCode Spec V4.3.3 §29.1 on every push and pull request.
+# Actions are pinned by full commit SHA (§32): tags can be moved, as in the
+# tj-actions/changed-files incident (CVE-2025-30066). The comment after each
+# SHA names the release it was resolved from.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out DataFlow
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: dataflow
+
+      # Until kariricode/contract 2.11.0 is tagged, composer.json resolves it
+      # from ../contract. Set the repository variable KARIRICODE_CONTRACT_REF
+      # to the commit of the 2.11.0 release.
+      - name: Check out kariricode/contract
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: kariricode/contract
+          ref: ${{ vars.KARIRICODE_CONTRACT_REF || 'main' }}
+          path: contract
+
+      - name: Set up PHP 8.4 with pcov
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        with:
+          php-version: '8.4'
+          coverage: pcov
+          extensions: curl, dom, mbstring, xmlreader, xmlwriter
+          tools: composer:v2
+
+      - name: Install from composer.lock
+        working-directory: dataflow
+        run: composer install --no-interaction --no-progress
+
+      - name: Quality gate (phpstan, cs-check, complexity, test, test-conformance, psalm, security)
+        working-directory: dataflow
+        run: composer check
+
+      - name: Mutation testing (MSI >= 80 %)
+        working-directory: dataflow
+        run: composer infection
+
+      - name: SBOM (CycloneDX 1.5)
+        working-directory: dataflow
+        run: composer sbom
+
+      - name: Upload SBOM
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: sbom
+          path: dataflow/build/sbom.cdx.json

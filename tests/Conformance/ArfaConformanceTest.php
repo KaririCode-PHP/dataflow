@@ -1,0 +1,284 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\DataFlow\Tests\Conformance;
+
+use KaririCode\DataFlow\Contract\BufferingStage;
+use KaririCode\DataFlow\Contract\StatefulStage;
+use KaririCode\DataFlow\Exception\DataFlowException;
+use KaririCode\DataFlow\Stage\DeduplicateStage;
+use KaririCode\DataFlow\Stage\GroupByStage;
+use KaririCode\DataFlow\Stage\LimitStage;
+use KaririCode\DataFlow\Stage\SortStage;
+use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Structural conformance with ARFA 1.3 (Level 1 Core) and Code Quality Spec V4.0.
+ *
+ * Every check reads the source tree or reflects the loaded classes, so a
+ * regression in structure fails CI like a behavioural regression would.
+ */
+#[CoversNothing]
+final class ArfaConformanceTest extends TestCase
+{
+    private const string SRC       = __DIR__ . '/../../src';
+    private const string NAMESPACE = 'KaririCode\\DataFlow\\';
+
+    /** @var array<string, string>|null path => source */
+    private static ?array $files = null;
+
+    /** @return array<string, string> */
+    private static function files(): array
+    {
+        if (self::$files === null) {
+            self::$files = [];
+            $root     = (string) realpath(self::SRC);
+            $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS));
+            foreach ($iterator as $file) {
+                if ($file->getExtension() === 'php') {
+                    self::$files[$file->getPathname()] = (string) file_get_contents($file->getPathname());
+                }
+            }
+            ksort(self::$files);
+        }
+
+        return self::$files;
+    }
+
+    /** @return list<\ReflectionClass<object>> */
+    private static function classes(): array
+    {
+        $classes = [];
+        foreach (array_keys(self::files()) as $path) {
+            $relative = substr($path, strlen((string) realpath(self::SRC)) + 1);
+            $fqcn     = self::NAMESPACE . str_replace(['/', '.php'], ['\\', ''], $relative);
+            $classes[] = new \ReflectionClass($fqcn);
+        }
+
+        return $classes;
+    }
+
+    // ── Files ────────────────────────────────────────────────────────────
+
+    public function testEveryFileDeclaresStrictTypes(): void
+    {
+        foreach (self::files() as $path => $code) {
+            self::assertStringContainsString('declare(strict_types=1);', $code, $path);
+        }
+    }
+
+    public function testOneSymbolPerFileMatchingPsr4Path(): void
+    {
+        foreach (self::files() as $path => $code) {
+            self::assertSame(1, preg_match_all('/^(?:final |abstract |readonly )*(?:class|interface|enum|trait) \w+/m', $code), $path);
+        }
+
+        self::assertCount(count(self::files()), self::classes());
+    }
+
+    public function testSectionMarkersAreSeventyTwoCharacters(): void
+    {
+        foreach (self::files() as $path => $code) {
+            foreach (explode("\n", $code) as $number => $line) {
+                if (str_contains($line, '// ──')) {
+                    self::assertSame(72, mb_strlen(trim($line)), "{$path}:" . ($number + 1));
+                }
+            }
+        }
+    }
+
+    public function testDocblocksCarrySinceAndArfaReferenceWithoutLegacyTags(): void
+    {
+        foreach (self::classes() as $class) {
+            $doc = (string) $class->getDocComment();
+
+            self::assertStringContainsString('@since', $doc, $class->getName());
+            self::assertMatchesRegularExpression('/ARFA 1\.3|Spec V4\.3/', $doc, $class->getName());
+            self::assertDoesNotMatchRegularExpression('/@(package|author|license)\b/', $doc, $class->getName());
+            self::assertDoesNotMatchRegularExpression('/^\s*\*\s*(Represents an? |Executes the )/m', $doc, $class->getName());
+        }
+    }
+
+    // ── Types ────────────────────────────────────────────────────────────
+
+    public function testConcreteClassesAreFinal(): void
+    {
+        foreach (self::classes() as $class) {
+            if ($class->isInterface() || $class->isEnum() || $class->isAbstract()) {
+                continue;
+            }
+            self::assertTrue($class->isFinal(), $class->getName() . ' must be final');
+        }
+    }
+
+    public function testNamingRules(): void
+    {
+        foreach (self::classes() as $class) {
+            self::assertDoesNotMatchRegularExpression('/Interface$/', $class->getShortName());
+            self::assertDoesNotMatchRegularExpression('/(Manager|Helper|Utils?)$/', $class->getShortName());
+        }
+    }
+
+    public function testEnumsArePure(): void
+    {
+        foreach (self::classes() as $class) {
+            if ($class->isEnum()) {
+                self::assertFalse((new \ReflectionEnum($class->getName()))->isBacked(), $class->getName());
+            }
+        }
+    }
+
+    public function testValueObjectsEventsAndAttributesAreReadonly(): void
+    {
+        $readonly = ['Core\\ImmutableRecord', 'Core\\StageResult', 'Core\\PipelineResult', 'Core\\PipelineDefinition',
+            'Schema\\PipelineSchema', 'Schema\\SchemaColumn', 'Schema\\SchemaViolation', 'Schema\\SchemaResult', 'PipelineRunnerProxy'];
+
+        foreach (self::classes() as $class) {
+            $relative = substr($class->getName(), strlen(self::NAMESPACE));
+            if (in_array($relative, $readonly, true) || str_starts_with($relative, 'Event\\') || str_starts_with($relative, 'Attribute\\')) {
+                self::assertTrue($class->isReadOnly(), $class->getName() . ' must be a readonly class');
+            }
+        }
+    }
+
+    public function testNoSerializationAntipatterns(): void
+    {
+        foreach (self::classes() as $class) {
+            foreach (['toArray', 'fromArray', 'jsonSerialize'] as $method) {
+                self::assertFalse($class->hasMethod($method), "{$class->getName()}::{$method}()");
+            }
+        }
+    }
+
+    public function testCapabilityContractsCoverStatefulStages(): void
+    {
+        self::assertTrue(is_subclass_of(BufferingStage::class, StatefulStage::class));
+
+        foreach ([LimitStage::class, DeduplicateStage::class, GroupByStage::class, SortStage::class] as $stage) {
+            self::assertTrue(is_subclass_of($stage, StatefulStage::class), $stage);
+        }
+    }
+
+    // ── Exceptions ───────────────────────────────────────────────────────
+
+    public function testExceptionHierarchyIsShallowAndFinal(): void
+    {
+        foreach (self::classes() as $class) {
+            if (!$class->isSubclassOf(\Throwable::class)) {
+                continue;
+            }
+
+            if ($class->getName() === DataFlowException::class) {
+                self::assertTrue($class->isAbstract());
+                self::assertSame(\RuntimeException::class, $class->getParentClass()->getName());
+                continue;
+            }
+
+            // ADR-018: abstract area classes; final leaves, one per contract family.
+            $parent = $class->getParentClass();
+            self::assertNotFalse($parent);
+
+            if ($parent->getName() === DataFlowException::class) {
+                self::assertTrue($class->isAbstract(), $class->getName() . ' is an area class');
+                continue;
+            }
+
+            self::assertTrue($class->isFinal(), $class->getName());
+            self::assertSame(DataFlowException::class, $parent->getParentClass() ? $parent->getParentClass()->getName() : null, $class->getName());
+        }
+    }
+
+    public function testErrorCodesAreUniquePerClassAndInsideTheComponentRange(): void
+    {
+        $seen = [];
+        foreach (self::classes() as $class) {
+            if (!$class->isSubclassOf(DataFlowException::class)) {
+                continue;
+            }
+            foreach ($class->getReflectionConstants() as $constant) {
+                if ($constant->getDeclaringClass()->getName() !== $class->getName()) {
+                    continue; // inherited by a family leaf (ADR-018)
+                }
+
+                $code = $constant->getValue();
+                self::assertIsInt($code, $constant->getName());
+                self::assertGreaterThanOrEqual(5100, $code);
+                self::assertLessThanOrEqual(5199, $code);
+                self::assertArrayNotHasKey($code, $seen, "code {$code} reused by {$class->getName()}::{$constant->getName()}");
+                $seen[$code] = true;
+            }
+        }
+    }
+
+    public function testEveryFactoryProducesItsCodeAsIntegerAndMessagePrefix(): void
+    {
+        foreach (self::classes() as $class) {
+            if (!$class->isSubclassOf(DataFlowException::class)) {
+                continue; // factories live on the abstract area classes (ADR-018)
+            }
+            foreach ($class->getMethods(\ReflectionMethod::IS_PUBLIC | \ReflectionMethod::IS_STATIC) as $factory) {
+                if ($factory->getDeclaringClass()->getName() !== $class->getName()) {
+                    continue;
+                }
+                $args = array_map(static fn(\ReflectionParameter $p): mixed => match ((string) $p->getType()) {
+                    'int'        => 7,
+                    '\Throwable', 'Throwable' => new \RuntimeException('cause'),
+                    default      => 'x',
+                }, $factory->getParameters());
+
+                $exception = $factory->invokeArgs(null, $args);
+
+                self::assertInstanceOf($class->getName(), $exception);
+                self::assertStringStartsWith(sprintf('[DF_%04d] ', $exception->getCode()), $exception->getMessage(), $factory->getName());
+            }
+        }
+    }
+
+    public function testNoBareExceptionConstructionAtThrowSites(): void
+    {
+        foreach (self::files() as $path => $code) {
+            self::assertDoesNotMatchRegularExpression('/throw\s+new\s/', $code, "{$path}: use a named factory (Spec V4.0 §7)");
+        }
+    }
+
+    // ── Package ──────────────────────────────────────────────────────────
+
+    public function testComposerDeclaresConformanceAndOnlyInterfacePackagesAtRuntime(): void
+    {
+        $composer = self::json(__DIR__ . '/../../composer.json');
+        $declared = $composer['extra']['kariricode'] ?? [];
+
+        // Spec V4.3 §4 / gate G4: arfa.level and asvs.level are required; spec is recommended (E-044).
+        self::assertSame(['version' => '1.3', 'level' => 1], $declared['arfa'] ?? null, 'synchronous component: ARFA L1 (Structural)');
+        self::assertSame(['version' => '5.0', 'level' => 2], $declared['asvs'] ?? null);
+        self::assertSame('4.3.3', $declared['spec'] ?? null);
+        self::assertArrayNotHasKey('arfa', $composer['extra'], 'the V4.0 top-level extra.arfa block is superseded');
+
+        // Runtime dependencies: kariricode/contract and the PSR interfaces (ADR-019), all interface-only.
+        self::assertEqualsCanonicalizing(
+            ['php', 'ext-json', 'kariricode/contract', 'psr/event-dispatcher', 'psr/log', 'psr/simple-cache'],
+            array_keys($composer['require']),
+        );
+        self::assertSame('>=8.4', $composer['require']['php']);
+
+        foreach (array_keys($composer['require']) as $package) {
+            if ($package === 'php' || str_starts_with($package, 'ext-')) {
+                continue;
+            }
+
+            $manifest = self::json(__DIR__ . "/../../vendor/{$package}/composer.json");
+            self::assertSame(['php'], array_keys($manifest['require'] ?? []), "{$package} must stay interface-only");
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private static function json(string $path): array
+    {
+        $decoded = json_decode((string) file_get_contents($path), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($decoded);
+
+        return $decoded;
+    }
+}

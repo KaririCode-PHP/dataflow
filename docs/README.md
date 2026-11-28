@@ -1,0 +1,30 @@
+# DataFlow documentation index
+
+| Document | Content |
+|----------|---------|
+| [SPEC-001](spec/SPEC-001-dataflow.md) | Specification 6.0.0: contracts, settings, execution model, failure routing and retries, schema, stages, sources, sinks, resilience, observability, error model, measured gates and performance, file inventory |
+| [QD-V433-COMPLIANCE](quality/QD-V433-COMPLIANCE.md) | KaririCode Spec V4.3.3 compliance: every gate measured, every judgment call |
+| [ADR-001](adr/ADR-001-immutable-record.md) | Immutable DataRecord as the pipeline unit |
+| [ADR-002](adr/ADR-002-generator-streaming.md) | Generator-backed streaming (O(1) memory) |
+| [ADR-003](adr/ADR-003-stage-outcome-model.md) | StageOutcome flow control (Stop semantics amended in 4.2) |
+| [ADR-004](adr/ADR-004-dead-letter-queue.md) | Bounded per-run dead-letter queue |
+| [ADR-005](adr/ADR-005-duck-typed-bridges.md) | Ecosystem bridges via duck typing (narrowed by ADR-014) |
+| [ADR-006](adr/ADR-006-schema-validation.md) | Schema validation and coercion |
+| [ADR-007](adr/ADR-007-branch-and-groupby.md) | BranchSink and GroupByStage |
+| [ADR-008](adr/ADR-008-ecosystem-bridge-pattern.md) | Bridge pattern and taxonomy |
+| [ADR-009](adr/ADR-009-buffering-stage.md) | BufferingStage finalize-after-exhaustion contract |
+| [ADR-010](adr/ADR-010-error-handling-and-dead-letter-routing.md) | Uniform failure routing, dead-letter sinks, poison records |
+| [ADR-011](adr/ADR-011-run-lifecycle-state-checkpoints-observers.md) | Stateful stages, checkpoints, observers |
+| [ADR-012](adr/ADR-012-arfa-conformance-and-error-codes.md) | Integer error codes 5100-5199 (level naming superseded by ADR-013) |
+| [ADR-013](adr/ADR-013-spec-v433-migration.md) | Migration to KaririCode Spec V4.3.3 |
+| [ADR-014](adr/ADR-014-resilience-through-contract-ports.md) | Resilience through kariricode/contract ports |
+| [ADR-015](adr/ADR-015-run-context-and-telemetry-redaction.md) | Run context, trace correlation and telemetry redaction |
+| [ADR-016](adr/ADR-016-supply-chain-and-path-repository.md) | Supply chain: committed lock, SBOM, pinned CI, contract path repository |
+| [ADR-017](adr/ADR-017-mapping-and-normalization-bridges.md) | Mapping and normalization bridges: hydrate, map, extract |
+| [ADR-018](adr/ADR-018-contract-exception-families.md) | kariricode/contract exception families |
+| [ADR-019](adr/ADR-019-ecosystem-retry-psr-and-state-guards.md) | Ecosystem retry policy, PSR collaborators, state-guard family |
+| [COMPETITIVE_ANALYSIS](COMPETITIVE_ANALYSIS.md) | Market comparison (pt-BR; written for V4.0, revision notes at the end) |
+
+Quality gates: `composer check` (phpstan, cs-check, complexity, test,
+test-conformance, psalm, security) and `composer infection`.
+Benchmark: `php bench/run.php`.

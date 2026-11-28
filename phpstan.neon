@@ -1,0 +1,17 @@
+# Gate: composer phpstan (KaririCode Spec V4.3.3 §29.1, level max).
+parameters:
+    level: max
+    paths:
+        - src
+    phpVersion: 80400
+    treatPhpDocTypesAsCertain: false
+    reportUnmatchedIgnoredErrors: true
+    ignoreErrors:
+        -
+            # ADR-005 (narrowed by ADR-014): rule engines, PSR-3/PSR-14/PSR-16
+            # shaped collaborators and the meter are duck-typed on purpose; each
+            # constructor verifies the methods with method_exists() (DF_5112/DF_5123).
+            # Resilience bridges are typed against kariricode/contract and are not listed.
+            message: '#^Call to an undefined method object::\w+\(\)\.$#'
+            paths:
+                - src/Integration/*

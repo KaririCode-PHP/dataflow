@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ruleset name="KaririCode Spec V4.3.3 complexity budgets"
+         xmlns="http://pmd.sf.net/ruleset/1.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sf.net/ruleset/1.0.0 http://pmd.sf.net/ruleset_xml_schema.xsd">
+    <description>
+        Gate: composer complexity, structural part (Spec V4.3.3 §13).
+        Cyclomatic complexity &lt;= 10 per method (PHPMD reports at reportLevel, so 11);
+        parameters &lt;= 4 per method (PHPMD reports at minimum, so 5).
+        Cognitive complexity (&lt;= 15) runs in phpstan.complexity.neon;
+        nesting depth (&lt;= 3) runs in the conformance suite.
+    </description>
+    <rule ref="rulesets/codesize.xml/CyclomaticComplexity">
+        <properties>
+            <property name="reportLevel" value="11"/>
+            <property name="showClassesComplexity" value="false"/>
+        </properties>
+    </rule>
+    <rule ref="rulesets/codesize.xml/ExcessiveParameterList">
+        <properties>
+            <property name="minimum" value="5"/>
+        </properties>
+    </rule>
+</ruleset>

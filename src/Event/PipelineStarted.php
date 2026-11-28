@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\DataFlow\Event;
+
+use KaririCode\DataFlow\Core\RunContext;
+
+/**
+ * Emitted before a run opens its source.
+ *
+ * Carries the RunContext, so listeners correlate it with every other
+ * signal of the run through the W3C trace id.
+ *
+ * Preconditions: none.
+ *
+ * Thread-safety: immutable.
+ *
+ * Side effects: none.
+ *
+ * ARFA 1.3 P5 (Continuous Observability).
+ *
+ * Example:
+ *
+ *    $dispatcher->dispatch(new PipelineStarted($run));
+ *
+ * References: PSR-14 Event Dispatcher.
+ *
+ * @see https://www.php-fig.org/psr/psr-14/
+ * @since 4.0.0
+ */
+final readonly class PipelineStarted
+{
+    public \DateTimeImmutable $occurredAt;
+
+    public function __construct(
+        public RunContext $run,
+    ) {
+        $this->occurredAt = new \DateTimeImmutable();
+    }
+}

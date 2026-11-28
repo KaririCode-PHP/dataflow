@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\DataFlow\Aggregation;
+
+use KaririCode\DataFlow\Contract\Aggregation;
+
+/**
+ * Counts the number of records in a group (field-agnostic).
+ *
+ * Used as the default aggregation in GroupByStage::by().
+ * Increments on every accumulate() call regardless of value.
+ *
+ * Preconditions: none; every record of the group is counted.
+ *
+ * Thread-safety: mutable accumulator; GroupByStage clones the prototype per
+ * group, so a configured instance is never mutated.
+ *
+ * Side effects: accumulate() updates the aggregation's own accumulator;
+ * reset() clears it.
+ *
+ * ARFA 1.3 P1 (Immutable State Transformation): each group
+ * cycle resets cleanly via reset() before accumulation.
+ *
+ * Example:
+ *
+ *    GroupByStage::by('country')  // Count::as('count') added automatically
+ *
+ * References: Enterprise Integration Patterns, Aggregator.
+ *
+ * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/Aggregator.html
+ * @since 4.1.0
+ */
+final class Count implements Aggregation
+{
+    private int $count = 0;
+
+    public function __construct(private readonly string $field = 'count') {}
+
+    public static function as(string $field): self
+    {
+        return new self($field);
+    }
+
+    #[\Override]
+    public function accumulate(mixed $value): void
+    {
+        ++$this->count;
+    }
+
+    #[\Override]
+    public function result(): mixed
+    {
+        return $this->count;
+    }
+
+    #[\Override]
+    public function reset(): void
+    {
+        $this->count = 0;
+    }
+
+    #[\Override]
+    public function outputField(): string
+    {
+        return $this->field;
+    }
+
+    #[\Override]
+    public function sourceField(): ?string
+    {
+        return null;
+    }
+}

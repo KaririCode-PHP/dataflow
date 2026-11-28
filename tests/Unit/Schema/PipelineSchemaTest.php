@@ -1,0 +1,183 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\DataFlow\Tests\Unit\Schema;
+
+use KaririCode\DataFlow\Core\ImmutableRecord;
+use KaririCode\DataFlow\Schema\PipelineSchema;
+use KaririCode\DataFlow\Schema\SchemaColumn;
+use KaririCode\DataFlow\Schema\SchemaType;
+use KaririCode\DataFlow\Schema\SchemaViolation;
+use PHPUnit\Framework\TestCase;
+
+final class PipelineSchemaTest extends TestCase
+{
+    private function record(array $payload): ImmutableRecord
+    {
+        return new ImmutableRecord(0, $payload);
+    }
+
+    // ── SchemaViolation ──────────────────────────────────────────────────
+
+    public function testViolationMissing(): void
+    {
+        $v = SchemaViolation::missing('name');
+        $this->assertSame('name', $v->field);
+        $this->assertStringContainsString('absent', $v->reason);
+    }
+
+    public function testViolationTypeMismatch(): void
+    {
+        $v = SchemaViolation::typeMismatch('age', SchemaType::Integer, 'thirty');
+        $this->assertSame('age', $v->field);
+        $this->assertStringContainsString('integer', $v->reason);
+    }
+
+    public function testViolationToString(): void
+    {
+        $v = SchemaViolation::missing('email');
+        $this->assertStringStartsWith('schema:email', $v->toString());
+    }
+
+    // ── SchemaColumn factories ───────────────────────────────────────────
+
+    public function testSchemaColumnFactories(): void
+    {
+        $this->assertSame(SchemaType::Integer, SchemaColumn::integer('age')->type);
+        $this->assertSame(SchemaType::Float, SchemaColumn::float('price')->type);
+        $this->assertSame(SchemaType::Boolean, SchemaColumn::boolean('active')->type);
+        $this->assertSame(SchemaType::String, SchemaColumn::string('name')->type);
+        $this->assertSame(SchemaType::DateTime, SchemaColumn::dateTime('created_at')->type);
+        $this->assertTrue(SchemaColumn::nullable('x')->nullable);
+        $this->assertFalse(SchemaColumn::optional('x', default: 42)->required);
+    }
+
+    // ── PipelineSchema — pass-through ────────────────────────────────────
+
+    public function testNoSchemaPassesThrough(): void
+    {
+        $schema = PipelineSchema::define()
+            ->column('name', SchemaType::String)
+            ->column('age', SchemaType::Integer);
+
+        $record = $this->record(['name' => 'Alice', 'age' => 30]);
+        $result = $schema->apply($record);
+        $out    = $result->record;
+        $v      = $result->violations;
+
+        $this->assertSame([], $v);
+        $this->assertSame(['name' => 'Alice', 'age' => 30], $out->payload());
+    }
+
+    // ── Coercion ─────────────────────────────────────────────────────────
+
+    public function testStringToIntegerCoercion(): void
+    {
+        $schema = PipelineSchema::define()->column('qty', SchemaType::Integer);
+        $result = $schema->apply($this->record(['qty' => '42']));
+        $out    = $result->record;
+        $v      = $result->violations;
+
+        $this->assertSame([], $v);
+        $this->assertSame(42, $out->payload()['qty']);
+    }
+
+    public function testStringToFloatCoercion(): void
+    {
+        $schema = PipelineSchema::define()->column('price', SchemaType::Float);
+        $result = $schema->apply($this->record(['price' => '9.99']));
+        $out    = $result->record;
+        $v      = $result->violations;
+
+        $this->assertSame([], $v);
+        $this->assertEqualsWithDelta(9.99, $out->payload()['price'], 0.001);
+    }
+
+    public function testStringToBooleanCoercion(): void
+    {
+        $schema = PipelineSchema::define()->column('active', SchemaType::Boolean);
+
+        $out = $schema->apply($this->record(['active' => 'true']))->record;
+        $this->assertTrue($out->payload()['active']);
+
+        $out = $schema->apply($this->record(['active' => '0']))->record;
+        $this->assertFalse($out->payload()['active']);
+    }
+
+    public function testDateTimeCoercion(): void
+    {
+        $schema = PipelineSchema::define()->column('created_at', SchemaType::DateTime);
+        $result = $schema->apply(
+            $this->record(['created_at' => '2025-03-01']),
+        );
+        $out    = $result->record;
+        $v      = $result->violations;
+
+        $this->assertSame([], $v);
+        $this->assertInstanceOf(\DateTimeImmutable::class, $out->payload()['created_at']);
+    }
+
+    // ── Violations ───────────────────────────────────────────────────────
+
+    public function testMissingRequiredFieldProducesViolation(): void
+    {
+        $schema = PipelineSchema::define()->column('email', SchemaType::String);
+        $v = $schema->apply($this->record(['name' => 'Alice']))->violations;
+
+        $this->assertCount(1, $v);
+        $this->assertSame('email', $v[0]->field);
+    }
+
+    public function testNullOnNonNullableProducesViolation(): void
+    {
+        $schema = PipelineSchema::define()->column('name', SchemaType::String, nullable: false);
+        $v = $schema->apply($this->record(['name' => null]))->violations;
+
+        $this->assertCount(1, $v);
+    }
+
+    public function testBadCoercionProducesViolation(): void
+    {
+        $schema = PipelineSchema::define()->column('age', SchemaType::Integer);
+        $v = $schema->apply($this->record(['age' => 'not-a-number']))->violations;
+
+        $this->assertCount(1, $v);
+        $this->assertSame('age', $v[0]->field);
+    }
+
+    public function testStrictModeTypeCheckFails(): void
+    {
+        $schema = PipelineSchema::define()->strict()->column('age', SchemaType::Integer);
+        $v = $schema->apply($this->record(['age' => '42']))->violations;
+
+        $this->assertCount(1, $v);
+    }
+
+    // ── Default and optional ─────────────────────────────────────────────
+
+    public function testOptionalWithDefaultApplied(): void
+    {
+        $schema = PipelineSchema::define()
+            ->add(SchemaColumn::optional('locale', SchemaType::String, default: 'pt-BR'));
+
+        $result = $schema->apply($this->record(['name' => 'Alice']));
+        $out    = $result->record;
+        $v      = $result->violations;
+        $this->assertSame([], $v);
+        $this->assertSame('pt-BR', $out->payload()['locale']);
+    }
+
+    // ── stripUnknownFields ───────────────────────────────────────────────
+
+    public function testStripUnknownFields(): void
+    {
+        $schema = PipelineSchema::define()
+            ->stripUnknownFields()
+            ->column('name', SchemaType::String);
+
+        $out = $schema->apply($this->record(['name' => 'Alice', 'extra' => 'x']))->record;
+        $this->assertArrayNotHasKey('extra', $out->payload());
+        $this->assertArrayHasKey('name', $out->payload());
+    }
+}

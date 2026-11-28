@@ -1,0 +1,129 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\DataFlow\Integration;
+
+use KaririCode\Contract\Processor\ProcessingResult;
+use KaririCode\DataFlow\Contract\DataRecord;
+use KaririCode\DataFlow\Contract\Stage;
+use KaririCode\DataFlow\Core\StageResult;
+use KaririCode\DataFlow\Exception\StageException;
+
+/**
+ * Runs a processor or a kariricode/processor-pipeline Pipeline as a stage.
+ *
+ * Calls process($payload) once per record, the shape shared by
+ * kariricode/contract's Processor and by processor-pipeline V4's Pipeline
+ * (`process(mixed $input): mixed`). The returned value becomes the payload.
+ * A returned contract ProcessingResult is unwrapped: its errors make the
+ * record invalid (DF_5111, Validation) and its processed data becomes the
+ * payload. An exception, such as the Pipeline's PipelineExecutionException,
+ * becomes StageException (DF_5111) and follows the ErrorPolicy.
+ *
+ * Preconditions: the processor exposes process(mixed $input): mixed
+ * (DF_5112). The second constructor argument is ignored since 5.0.1.
+ *
+ * Thread-safety: no state of its own; as safe as the wrapped processor.
+ *
+ * Side effects: none of its own; the processor's side effects apply.
+ *
+ * ARFA 1.3 P4 (Protocol Agnosticism).
+ *
+ * Example:
+ *
+ *    new ProcessorPipelineBridge($builder->buildPipeline('sanitizer', ['trim', 'lowercase']))
+ *
+ * References: processor-pipeline V4 SPEC (Pipeline::process); kariricode/contract
+ * Processor\Processor and Processor\ProcessingResult.
+ *
+ * @since 4.0.0
+ */
+final class ProcessorPipelineBridge implements Stage
+{
+    /**
+     * @param string $attributeClass Ignored since 5.0.1: processor-pipeline V4 has no
+     *                               per-attribute entry point. Kept so that existing
+     *                               calls compile; removed in the next major.
+     */
+    public function __construct(
+        private readonly object $processor,
+        string $attributeClass = '',
+        private readonly string $stageName = 'processor-pipeline',
+    ) {
+        unset($attributeClass);
+
+        if (!method_exists($processor, 'process')) {
+            throw StageException::invalidConfiguration($stageName, 'processor must expose process(mixed $input): mixed');
+        }
+    }
+
+    #[\Override]
+    public function process(DataRecord $record): StageResult
+    {
+        try {
+            $result = $this->processor->process($record->payload());
+        } catch (\Throwable $e) {
+            throw StageException::processingFailed($this->stageName, $record->index(), $e);
+        }
+
+        $errors = self::errorsOf($result);
+
+        if ($errors !== []) {
+            throw StageException::recordInvalid($this->stageName, $record->index(), self::describe($errors));
+        }
+
+        return StageResult::continue($record->withPayload(self::outputOf($result)));
+    }
+
+    /**
+     * Errors of a kariricode/contract ProcessingResult, or of a result with the same shape.
+     *
+     * @return array<array-key, mixed>
+     */
+    private static function errorsOf(mixed $result): array
+    {
+        if ($result instanceof ProcessingResult) {
+            return $result->hasErrors() ? $result->getErrors() : [];
+        }
+
+        return is_object($result) && method_exists($result, 'getErrors') ? (array) $result->getErrors() : [];
+    }
+
+    private static function outputOf(mixed $result): mixed
+    {
+        if ($result instanceof ProcessingResult) {
+            return $result->getProcessedData();
+        }
+
+        return is_object($result) && method_exists($result, 'getProcessedData') ? $result->getProcessedData() : $result;
+    }
+
+    /** @param array<array-key, mixed> $errors */
+    private static function describe(array $errors): string
+    {
+        $parts = [];
+
+        foreach ($errors as $field => $messages) {
+            $text    = self::text($messages);
+            $parts[] = is_string($field) ? "{$field}: {$text}" : $text;
+        }
+
+        return implode('; ', $parts);
+    }
+
+    private static function text(mixed $messages): string
+    {
+        if (is_array($messages)) {
+            return implode(', ', array_map(strval(...), array_filter($messages, is_scalar(...))));
+        }
+
+        return is_scalar($messages) ? (string) $messages : get_debug_type($messages);
+    }
+
+    #[\Override]
+    public function name(): string
+    {
+        return $this->stageName;
+    }
+}

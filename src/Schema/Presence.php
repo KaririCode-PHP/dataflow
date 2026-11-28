@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\DataFlow\Schema;
+
+/**
+ * Whether a schema column must be present, and the default used when it is not.
+ *
+ * A required column has no default by construction, so "required with a
+ * default" cannot be expressed (Spec V4.3 §6, illegal states unrepresentable).
+ *
+ * Preconditions: none; defaults are type-checked when the column is
+ * declared (DF_5104).
+ *
+ * Thread-safety: immutable.
+ *
+ * Side effects: none.
+ *
+ * ARFA 1.3 P1 (Immutable State Transformation).
+ *
+ * Example:
+ *
+ *    new SchemaColumn('locale', SchemaType::String, presence: Presence::optional('pt-BR'))
+ *
+ * @since 5.0.0
+ */
+final readonly class Presence
+{
+    private function __construct(
+        public bool $required,
+        public mixed $default,
+    ) {}
+
+    public static function required(): self
+    {
+        return new self(true, null);
+    }
+
+    public static function optional(mixed $default = null): self
+    {
+        return new self(false, $default);
+    }
+}

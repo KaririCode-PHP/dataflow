@@ -1,0 +1,510 @@
+# SPEC-001: KaririCode\DataFlow 6.0
+
+**Status:** Accepted
+**Version:** 6.0.0 (2026-10-02)
+**Conformance:** ARFA 1.3 **L1 Structural** · KaririCode Spec V4.3.3 · OWASP ASVS 5.0 L2
+**Error codes:** 5100-5199
+**Runtime dependencies:** `kariricode/contract ^2.11`, `psr/log ^3.0`, `psr/event-dispatcher ^1.0`, `psr/simple-cache ^3.0` (interfaces only; the lock resolves the contract from a path repository until it is tagged, ADR-016)
+
+---
+
+## 1. Overview
+
+DataFlow is a synchronous ETL/streaming pipeline library for PHP 8.4+. A
+pipeline binds one **Source**, an ordered list of **Stages** and one
+**Sink**; records flow as immutable `DataRecord` values. Its only runtime
+dependency is `kariricode/contract`, an interface-only package: coupling to
+other KaririCode components (rate limiter, circuit breaker, retry) goes
+through its ports, as Spec V4.3 requires.
+
+### 1.1 Conformance level
+
+Spec V4.3 §4 defines **L1 Structural** (P1, P4 and P5 required; PHP-FPM or
+CLI) and **L2 Reactive** (P1–P5 with non-blocking I/O). DataFlow blocks on
+file and cURL I/O, so it declares L1 in `composer.json`
+(`extra.kariricode`: ARFA 1.3 level 1, ASVS 5.0 level 2, spec 4.3.3).
+P3 (adaptive context) requires L2 and is not claimed (ADR-013).
+
+### 1.2 ARFA principles applied
+
+| Principle | Where |
+|-----------|-------|
+| P1 Immutable State Transformation | `ImmutableRecord`, readonly value objects and settings, clone-based builder, immutable fluent proxy |
+| P2 Reactive Flow Composition (Result-carrier form, allowed at L1) | `StageResult` carried through the stage chain; capability contracts (Expanding, Buffering, Stateful, RunAware, DeadLetterRouting) |
+| P4 Protocol Agnosticism | Source/Sink contracts; CSV, JSON, XML and HTTP adapters; resilience through `kariricode/contract` ports |
+| P5 Continuous Observability | one W3C trace id per run on the result, events, observers and logs; PSR-3, PSR-14 and meter bridges; redaction by default |
+
+P5 names four signals. Logs, metrics and traces are covered above; the
+fourth, continuous profiles, comes from a process-level profiler, not from
+a library. DataFlow contributes per-stage timings correlated by the trace
+id (ADR-015).
+
+## 2. Architecture
+
+```
+            ┌──────────── per source record ─────────────┐
+Source ──► poison? ──► Schema ──► Stage 1 … Stage n ──► Sink
+   │          │           │          │    │      │         ▲
+   │          └── ErrorPolicy ◄──────┘    │      │         │ dead letters when the
+   │              (Fail │ Skip │ DeadLetter ─► DLQ ─────────┘ sink routes them
+   │                                      │      │
+   │                    ExpandingStage (1→N)   BufferingStage (absorbs)
+   └── checkpoint skip                                 │
+                                   after the loop: finalize() → remaining stages
+```
+
+Every run gets a `RunContext` (trace id, definition, start time) before the
+source opens; observers, `RunAware` stages and every event receive it.
+
+## 3. Contracts
+
+| Contract | Role |
+|----------|------|
+| `Source` | `open()`, lazy `cursor()` with stable indices, `count(): ?int`, `close()` |
+| `Stage` | `process(DataRecord): StageResult`, `name()` |
+| `ExpandingStage` | `expand(DataRecord): list<DataRecord>` (1→N) |
+| `StatefulStage` | `reset()`, called by the executor before every run |
+| `BufferingStage` | extends StatefulStage; `finalize()`, `bufferSize()` |
+| `RunAware` | `beginRun(RunContext)`, called before the first record of every run |
+| `Sink` | `open()`, `write()`, `flush()`, idempotent `close()`, `writtenCount()` |
+| `DeadLetterRoutingSink` | `routesDeadLetters(): bool`; receives dead letters too |
+| `PipelineObserver` | `onStart(RunContext)`, `onComplete(RunContext, PipelineResult)`, `onFailure(RunContext, Throwable, int)`; fail-open |
+| `Aggregation` | prototype accumulator: `accumulate()`, `result()`, `reset()`, `outputField()`, `sourceField()` |
+| `DataRecord` | `index()`, `payload()`, `tags(): list<string>`, `isDeadLetter()`, `with*()` |
+| `Pipeline` | `run(): PipelineResult`, `definition()`, `isRunning()` |
+
+## 4. Value objects and settings
+
+- **ImmutableRecord** `(index, payload, tags, ?deadLetterReason)`: the
+  dead-letter state is derived from the reason, so a dead letter without a
+  reason cannot exist; tags are a set.
+- **StageResult**: `continue|skip|deadLetter|stop`; an empty reason is
+  stored as null.
+- **PipelineDefinition** `(source, stages, sink, PipelineSettings)`:
+  validates the stage list and refuses a checkpoint together with a
+  BufferingStage (DF_5104); `name()` reads the instrumentation name.
+- **PipelineResult** `(TraceId, RecordCounts, elapsedSeconds, RunOutcome)`:
+  the public read API (`processedCount`, `writtenCount`, `skippedCount`,
+  `deadLetterCount`, `deadLetterRecords`, `stoppedReason`,
+  `resumedFromIndex`) is unchanged from 4.x; `summary()` starts with the
+  trace id.
+
+| Settings object | Fields | Guards |
+|-----------------|--------|--------|
+| `PipelineSettings` | `ExecutionPolicy`, `RecoveryPolicy`, `Instrumentation`, `?PipelineSchema` | — |
+| `ExecutionPolicy` | mode, batchSize, errorPolicy, flushIntervalMs | batchSize ≥ 1 (DF_5102); flushIntervalMs ≥ 1 (DF_5104) |
+| `RecoveryPolicy` | `?RetryPolicy` (contract), deadLetterCapacity, `?Checkpoint` | capacity ≥ 0 (DF_5104) |
+| `Instrumentation` | name, observers, progress callback, `?TraceId` | observers are `PipelineObserver` (DF_5104) |
+| `TraceId` | W3C trace-id | 32 lowercase hex, not all zeros (DF_5104) |
+| `RunContext` | TraceId, definition, startedAt | created per run |
+
+| Counter | Meaning |
+|---------|---------|
+| `processedCount` | source records consumed in this run (checkpoint-skipped excluded; schema/poison rejects included) |
+| `writtenCount` | records emitted by the main path (FlatMap may exceed, Filter/GroupBy may reduce) |
+| `skippedCount` | Skip outcomes and Skip-policy failures |
+| `deadLetterCount` | all dead letters, including those beyond the queue capacity |
+
+`successRate()` = `1 − deadLetterCount / processedCount` (filtering and
+aggregation are not failures); `deadLetterOverflow()` = total − retained.
+
+## 5. Execution model (BatchPipeline)
+
+1. Reject a re-entrant `run()` (DF_5103; `isRunning()` is the query).
+   Create the RunContext (the definition's trace id, or a fresh one), a
+   fresh dead-letter queue; `reset()` every StatefulStage and
+   `beginRun()` every RunAware stage; notify observers.
+2. Open source and sink (tracked so that failures close only what opened).
+3. For each source record with `index > checkpoint`: a dead-lettered
+   (poison) record or a schema violation is routed by the ErrorPolicy;
+   otherwise the record runs through the stages.
+4. **Stop**: the record returning Stop is dropped; records admitted earlier
+   in the same batch continue through the remaining stages; the source is
+   no longer consumed.
+5. **Finalization** runs for every BufferingStage in order, also after an
+   upstream Stop; each finalized record runs through the stages after it.
+6. Close source and sink (the sink's final flush failure fails the run);
+   clear the checkpoint; build the result; notify observers.
+
+### 5.1 Failure routing and retries (ADR-010, ADR-014)
+
+| Raised inside a stage | Result |
+|-----------------------|--------|
+| `StageException` | RetryPolicy, then the pipeline ErrorPolicy |
+| any other `Throwable` | wrapped as DF_5111, then as above |
+| `PipelineException` | halts the run (never retried, never routed) |
+| source / sink exceptions | abort the run |
+
+Retries follow `kariricode/contract` 2.10.0: `shouldRetry($error,
+$attempt)` decides, `delayMilliseconds($error, $attempt)` sizes the wait,
+and the **executor** waits. `$attempt` counts the calls already made, all
+failed. The policy receives the **original cause** (DataFlow's wrapper is
+unwrapped), so it can classify by the error's own type and honour a
+circuit breaker's `retryAfterSeconds` hint.
+
+## 6. Execution modes
+
+| Mode | Sink flush |
+|------|-----------|
+| Batch (default) | every `batchSize` source records, and on close |
+| Stream | after every write |
+| MicroBatch | every `batchSize` records **or** every `flushIntervalMs` (default 1000 ms), whichever comes first |
+
+## 7. Error policies
+
+| Policy | Record-level failure |
+|--------|---------------------|
+| DeadLetter (default) | tag, push to the DLQ, write to a routing sink if configured |
+| Skip | drop, count in `skippedCount` |
+| Fail | halt with DF_5110 (stage) or DF_5106 (poison/schema) |
+
+Stage- and bridge-level policies (ValidateStage, rule-engine bridges) take
+precedence; their `Fail` halts through DF_5110.
+
+## 8. Schema
+
+`PipelineSchema::apply()` returns `SchemaResult` (`record`, `violations`,
+`isValid()`, `reason()`); invalid records keep their original payload.
+`column(name, type, nullable)` declares a required column;
+`optional(name, type, default, nullable)` an optional one. A column's
+presence is a `Presence` value, so "required with a default" cannot be
+expressed; defaults are type-checked when declared (DF_5104).
+
+| Type | Coercion |
+|------|----------|
+| Integer | trimmed `[+-]?digits`, leading zeros allowed; integral floats; overflow is a violation |
+| Float | ints and trimmed numeric strings |
+| Boolean | case-insensitive `1/true/yes/on`, `0/false/no/off`; ints 1/0 |
+| String | int, float, bool (`true`/`false`), Stringable, BackedEnum, DateTimeInterface (ATOM); arrays/objects are violations |
+| DateTime | DateTimeInterface, int epoch (UTC), `Y-m-d\TH:i:sP` (Z allowed), `Y-m-d\TH:i:s.uP`, `Y-m-d\TH:i:s`, `Y-m-d H:i:s`, `Y-m-d`; unspecified fields zeroed; impossible dates rejected |
+| Any | no check |
+
+`strict()` type-checks without coercion; `stripUnknownFields()` drops
+undeclared fields; a non-array payload is a violation. Violation
+factories: `missing`, `nonNullable`, `typeMismatch`, `coercionFailed`,
+`notAnArray`. Messages name the field and the rule, never the value
+(E-047).
+
+## 9. Stages
+
+| Stage | Behaviour | State / memory |
+|-------|-----------|----------------|
+| Filter, Map, Enrich, Tap | callable per payload/record | stateless |
+| Validate | bool/string/array result contract; own policy | stateless |
+| Select | declared field order (SQL SELECT) | stateless |
+| Drop, Rename | Rename collision → StageException | stateless |
+| FlatMap | ExpandingStage; non-iterable → StageException; `process()` refuses | stateless |
+| Limit | Stop after N | Stateful |
+| Deduplicate | serialize-based type-aware fingerprints; capacity with `isSaturated()` | Stateful, O(distinct) |
+| GroupBy | streaming hash aggregation, prototypes cloned per group | Buffering, O(groups) |
+| Sort | stable; numbers/numeric strings numeric, other strings byte-wise, nulls last | Buffering, O(N) |
+
+## 10. Aggregations
+
+Count (records), Sum (empty → 0), Avg (empty → null), Min, Max, First,
+Last, Collect/Collect::uniqueOf. Nulls and missing fields are ignored by
+Sum, Avg, Min, Max and Collect (SQL / Spark `collect_list` semantics).
+
+## 11. Sources
+
+| Source | Memory | Notes |
+|--------|--------|-------|
+| ArraySource | O(N) (caller's array) | sequential indices for any keys |
+| GeneratorSource | O(1) | factory called on every `open()`; any iterable |
+| CsvSource `(path, CsvDialect, skipRows)` | O(1) | RFC 4180 (escape ''), BOM stripped, blank lines skipped, width mismatch → poison record, duplicate headers → DF_5121 |
+| JsonSource (JSONL) | O(1) | invalid line → poison record; BOM ignored |
+| JsonSource (array mode) | O(file) | root must be a JSON list |
+| XmlSource | O(record) | `LIBXML_NONET`, external entities never expanded (tested); malformed XML → DF_5121 |
+| HttpSource `(url, extractor, HttpPagination, HttpOptions)` | O(page) | http/https only; ≤ 5 redirects, none with an allowlist; status ≥ 300, invalid JSON, a non-advancing page or a repeated cursor → DF_5125 (Protocol); URLs redacted in errors |
+| MergeSource | O(1) | sequential re-index, `source:<name>` tag |
+| CachedSource | O(N) on miss | key isolates source configuration; closures need an explicit key; replays dead-letter state |
+
+`HttpOptions(timeoutSeconds, headers, allowedHosts)` refuses header names
+or values containing CR or LF (header injection) and, with `allowedHosts`
+set, refuses unlisted hosts before any request (SSRF, ASVS 5.0 V1).
+
+## 12. Sinks
+
+| Sink | Notes |
+|------|-------|
+| CsvSink `(path, SaveMode, CsvDialect, escapeFormulas)` | DictWriter semantics: columns fixed by the first record or the existing header (Append); missing → '', extra → DF_5130; RFC 4180; optional formula neutralisation (OWASP CSV Injection) |
+| JsonSink | JSON Lines; DateTime → ISO-8601; short writes → DF_5131 |
+| XmlSink `(path, XmlLayout, SaveMode)` | inverse of XmlSource (`@attr`, `#text`, repeated elements); invalid names → `<item key="…">`; atomic records; Append rejected |
+| BranchSink | first matching route; shared sinks handled once; `validInvalid()` routes dead letters |
+| ArraySink / NullSink | testing / profiling; `close()` performs the final flush |
+
+File sinks expose `isOpen()`; `write()` before `open()` raises DF_5134
+(StateGuard). With `escapeFormulas`, a non-numeric cell starting with
+`= + - @`, tab, CR or NUL gets a leading single quote; it is off by
+default because it changes data. `ValueFormatter` renders values for text
+sinks and raises DF_5133 for anything without a textual form. Every file
+sink supports Overwrite (default), IgnoreIfExists and ErrorIfExists; CSV
+and JSON also support Append.
+
+## 13. Resilience (ADR-014)
+
+| Piece | Contract | Behaviour |
+|-------|----------|-----------|
+| any `RetryPolicy` | `Contract\Resilience\RetryPolicy` | opt-in through `withRetry()`; the ecosystem's implementation is kariricode/async-primitives' `BackoffRetryPolicy` (ADR-019); the executor waits and the policy sees the original cause |
+| `RateLimiterBridge(Source, RateLimiter, ThrottlePolicy)` | types `Contract\Resilience\RateLimiter` | `attempt(key, cost)` per record; reads `->allowed` and `->retryAfter`; waits up to `maxWaitSeconds`, else DF_5121; limiter errors propagate (fail closed) |
+| `CircuitBreakerBridge(Stage, CircuitBreaker)` | types `Contract\Resilience\CircuitBreaker` | `execute()` is the gate: an open circuit surfaces as the breaker's `CallNotPermittedException` (Runtime, with `retryAfterSeconds`); failures follow the ErrorPolicy |
+| `DeadLetterQueue` | — | per run, bounded retention, exact totals (ADR-004) |
+| `Checkpoint` | — | atomic persistence of the last flushed index; at-least-once; cleared on success (ADR-011) |
+
+## 14. Observability (ADR-015)
+
+| Signal | Source in DataFlow | Correlation |
+|--------|--------------------|-------------|
+| Logs | `LoggingBridge` (PSR-3 shape) | `trace_id`, `pipeline`, `stage`, `index`, `elapsed_us` |
+| Metrics | `ObservabilityBridge` (meter) | stage name |
+| Traces | `TraceId` per run, propagated with `withTraceId()`; span-shaped `StageExecuted` events | `run->traceId` on every event |
+| Profiles | process-level profiler (out of scope) | per-stage timings above |
+
+Redaction (A09:2025, E-047): `LoggingBridge` logs the error class, code and
+kind but not the message, and reduces dead-letter reasons to their
+`[DF_51xx]` code; `exposeExceptionMessages: true` opts in. Observer,
+dispatcher and meter failures are swallowed (fail-open).
+
+## 15. Ecosystem bridges
+
+| Bridge | Coupling | Target |
+|--------|----------|--------|
+| RateLimiterBridge, CircuitBreakerBridge, `withRetry(RetryPolicy)` | typed, `kariricode/contract` 2.10.0 | rate limiter, circuit breaker, any retry policy |
+| ValidatorBridge | duck-typed (ADR-005) | `$isValid`/`$errors` properties (Spec V4.3.3 E-042) or `isValid()`/`getErrors()`/`failedFields()` |
+| SanitizerBridge, TransformerBridge | duck-typed | `sanitizedData` / `transformedData` properties, pre-4.x getters, arrays or `getData()` |
+| NormalizerBridge | duck-typed | `normalize()`/`denormalize()(array $data, array $rules)`; reads `$normalizedData` (4.x) or `getNormalizedData()` (3.1) |
+| ProcessorPipelineBridge | duck-typed | `process(mixed $input): mixed` — a processor-pipeline V4 `Pipeline` or any contract `Processor`; a returned contract `ProcessingResult` is unwrapped |
+| MapperBridge | duck-typed | object → object: `map(object $source, class-string $target)` (kariricode AttributeMapper, Symfony ObjectMapper); unwraps `MappingResult::$target` / `getTarget()`; target class required (ADR-017) |
+| ObjectNormalizerBridge | duck-typed | boundary steps: `hydrate()` → `denormalize(array, class)`, `extract()` → `normalize(object)` (kariricode AttributeNormalizer, Symfony normalizers) |
+| LoggingBridge, EventDispatcherBridge, EventDispatcherObserver | typed on PSR-3 / PSR-14 | RunAware decorators and lifecycle observer; the decorators refuse Buffering/Expanding inner stages |
+| ObservabilityBridge | duck-typed decorator | meter (no PSR covers metrics) |
+| CachedSource | typed on PSR-16 | `kariricode/cache` or any `CacheInterface` |
+
+The engine bridges stay duck-typed because the published contract's
+`Validator`/`Sanitizer`/`Transformer` interfaces take one argument and no
+field rules (ADR-005, narrowed by ADR-014).
+
+## 16. Error model and code registry
+
+Every exception implements exactly one `kariricode/contract` 2.11.0 family
+and carries an `ErrorKind` that refines it (ADR-018). The area classes are
+abstract; each factory instantiates a final leaf:
+
+| Area | Configuration (also state guards) | NotFound | Validation | Protocol | Runtime |
+|------|---------------|----------|------------|----------|-----------------------------|
+| Pipeline | `PipelineConfigurationException` | — | `PipelineValidationException` | — | `PipelineRuntimeException` |
+| Stage | `StageConfigurationException` | — | `StageValidationException` | — | `StageRuntimeException` |
+| Source | `SourceConfigurationException` | `SourceNotFoundException` | — | `SourceProtocolException` | `SourceRuntimeException` |
+| Sink | `SinkConfigurationException` | — | `SinkValidationException` | — | `SinkRuntimeException` |
+
+A code names the area of a failure and the family classifies it, so 5111
+and 5130 each cover a Runtime and a Validation factory.
+
+| State guard | canX() query |
+|-------------|--------------|
+| DF_5103 `alreadyRunning` | `Pipeline::isRunning()` |
+| DF_5100 / DF_5101 `missingSource` / `missingSink` | `PipelineBuilder::canBuild()` |
+| DF_5124 `cursorExhausted` | `DataCursor::valid()` |
+| DF_5134 `notOpen` | `CsvSink` / `JsonSink` / `XmlSink::isOpen()` |
+
+Generated from the exception factories (`getCode()` returns the integer;
+messages start with the bracketed form and never echo record values):
+
+| Code | Prefix | Kind | Factories |
+|------|--------|------|-----------|
+| 5100 | `[DF_5100]` | Configuration | `PipelineException::missingSource()` |
+| 5101 | `[DF_5101]` | Configuration | `PipelineException::missingSink()` |
+| 5102 | `[DF_5102]` | Configuration | `PipelineException::invalidBatchSize()` |
+| 5103 | `[DF_5103]` | StateGuard | `PipelineException::alreadyRunning()` |
+| 5104 | `[DF_5104]` | Configuration | `PipelineException::invalidConfiguration()` |
+| 5105 | `[DF_5105]` | Runtime | `PipelineException::checkpointFailed()` |
+| 5106 | `[DF_5106]` | Validation | `PipelineException::recordRejected()` |
+| 5110 | `[DF_5110]` | Runtime | `PipelineException::stageFailed()` |
+| 5111 | `[DF_5111]` | Runtime / Validation | `StageException::processingFailed()`, `StageException::recordInvalid()` |
+| 5112 | `[DF_5112]` | Configuration | `StageException::undecoratable()`, `StageException::invalidConfiguration()` |
+| 5120 | `[DF_5120]` | Runtime | `SourceException::openFailed()` |
+| 5121 | `[DF_5121]` | Runtime | `SourceException::readError()`, `SourceException::readFailed()` |
+| 5122 | `[DF_5122]` | NotFound | `SourceException::fileNotFound()` |
+| 5123 | `[DF_5123]` | Configuration | `SourceException::invalidConfiguration()` |
+| 5124 | `[DF_5124]` | StateGuard | `SourceException::cursorExhausted()` |
+| 5125 | `[DF_5125]` | Protocol | `SourceException::protocolError()` |
+| 5130 | `[DF_5130]` | Runtime / Validation | `SinkException::writeFailed()`, `SinkException::recordRejected()` |
+| 5131 | `[DF_5131]` | Runtime | `SinkException::flushFailed()`, `SinkException::ioFailed()` |
+| 5132 | `[DF_5132]` | Configuration | `SinkException::invalidConfiguration()` |
+| 5133 | `[DF_5133]` | Validation | `SinkException::unsupportedValue()` |
+| 5134 | `[DF_5134]` | StateGuard | `SinkException::notOpen()` |
+
+## 17. Spec V4.3.3 compliance
+
+The eight gates of §29.1 run as composer scripts; measured results and
+every judgment call are in `docs/quality/QD-V433-COMPLIANCE.md`.
+
+| Gate | Threshold | Measured (6.0.0) |
+|------|-----------|----------|
+| `phpstan` | level max, 0 errors | 0 errors |
+| `cs-check` | PER Coding Style | 0 of 165 files to fix |
+| `complexity` | cyclomatic ≤ 10, parameters ≤ 4, cognitive ≤ 15 | 0 violations |
+| nesting (conformance) | ≤ 3 | 0 violations |
+| `test` | green | 368 tests on PHP 8.4.23 and 8.4.26 |
+| `test-conformance` | green; C1–C4, families of all 26 factories, `#[CoversClass]` targets | 26 tests |
+| `psalm` | errorLevel 1, 0 errors | 0 errors |
+| `security` | validate, audit of the lock, security group | valid; no advisories; 10 tests |
+| `infection` | MSI ≥ 80 % | 88.18 % (2022 mutants, 100 % covered) |
+| `sbom` (§32) | CycloneDX 1.5 | 4 runtime, 120 development components |
+
+## 18. Performance (measured)
+
+`php bench/run.php` (200 000 records) — PHP 8.4.23 CLI, static build,
+OPcache/JIT off, 1 vCPU; each scenario runs 3 times and the median is
+reported; measured after every other gate on an otherwise idle machine:
+
+| Scenario | records/s | peak memory |
+|----------|----------:|------------:|
+| generator → NullSink (executor overhead) | 731 193 | 6.0 MiB |
+| Filter + Map | 244 512 | 6.0 MiB |
+| CSV → Schema (3 columns) → JSONL file | 151 009 | 6.0 MiB |
+| Deduplicate by field | 318 833 | 14.5 MiB |
+| GroupBy, 100 groups (streaming) | 317 137 | 6.0 MiB |
+
+Peak memory is `memory_get_peak_usage(true)`, which grows in 2 MiB chunks
+of the Zend allocator; 4.2.0 measured 4 MiB for the same scenarios, one
+chunk less. Medians on shared hardware still vary by several percent, so
+4.2.0 → 5.0.0 throughput differences of that size are noise. Re-run the
+script on the target hardware before relying on these numbers.
+
+## 19. File inventory
+
+Generated from `src/` (first docblock line of each type).
+
+| File | Kind | Summary |
+|------|------|---------|
+| `src/Aggregation/Avg.php` | final class | Computes the arithmetic mean of a numeric field across a group |
+| `src/Aggregation/Collect.php` | final class | Collects all values of a field across a group into an array |
+| `src/Aggregation/Count.php` | final class | Counts the number of records in a group (field-agnostic) |
+| `src/Aggregation/First.php` | final class | Captures the first value of a field encountered in a group |
+| `src/Aggregation/Last.php` | final class | Captures the last value of a field encountered in a group |
+| `src/Aggregation/Max.php` | final class | Finds the maximum value of a field across all records in a group |
+| `src/Aggregation/Min.php` | final class | Finds the minimum value of a field across all records in a group |
+| `src/Aggregation/Sum.php` | final class | Sums numeric values of a field across all records in a group |
+| `src/Attribute/DataPipeline.php` | final readonly class | Mark a class as a data pipeline definition |
+| `src/Attribute/PipelineStage.php` | final readonly class | Mark a class as a named pipeline stage for auto-registration |
+| `src/Configuration/CsvDialect.php` | final readonly class | CSV dialect shared by CsvSource and CsvSink: separator, enclosure, escape, header row |
+| `src/Configuration/ExecutionPolicy.php` | final readonly class | How records move through a run: flush cadence, batch size and failure policy |
+| `src/Configuration/HttpOptions.php` | final readonly class | Transport options of HttpSource: timeout, headers and the SSRF host allowlist |
+| `src/Configuration/HttpPagination.php` | final readonly class | How HttpSource walks pages: page-number or cursor extraction, with a page cap |
+| `src/Configuration/Instrumentation.php` | final readonly class | Identity and telemetry of a pipeline: name, observers, progress and trace id |
+| `src/Configuration/PipelineSettings.php` | final readonly class | Every tunable of a pipeline, grouped by concern (Parameter Object) |
+| `src/Configuration/RecoveryPolicy.php` | final readonly class | How a run recovers: stage retries, dead-letter retention and checkpoints |
+| `src/Configuration/ThrottlePolicy.php` | final readonly class | How RateLimiterBridge spends quota: key, cost per record and waiting budget |
+| `src/Configuration/XmlLayout.php` | final readonly class | Document layout written by XmlSink: root element, record element, encoding |
+| `src/Contract/Aggregation.php` | interface | Contract for aggregation functions applied within a GroupByStage |
+| `src/Contract/BufferingStage.php` | interface | Capability contract for stages that emit only after the source is exhausted |
+| `src/Contract/DataRecord.php` | interface | Immutable unit of data flowing through a pipeline |
+| `src/Contract/DeadLetterRoutingSink.php` | interface | Capability contract for sinks that also receive dead-lettered records |
+| `src/Contract/ExpandingStage.php` | interface | Marker interface for stages that expand one record into zero or more records |
+| `src/Contract/Pipeline.php` | interface | An executable pipeline binding a source, stage sequence and sink |
+| `src/Contract/PipelineObserver.php` | interface | Lifecycle hook invoked by the executor around every run |
+| `src/Contract/RunAware.php` | interface | A stage that needs the identity of the current run (trace id, pipeline name) |
+| `src/Contract/Sink.php` | interface | Contract for data sinks that receive processed records |
+| `src/Contract/Source.php` | interface | Contract for data sources that feed pipelines |
+| `src/Contract/Stage.php` | interface | A single processing unit within a pipeline |
+| `src/Contract/StatefulStage.php` | interface | Capability contract for stages that keep per-run state |
+| `src/Core/DataCursor.php` | final class | Lazy, generator-backed cursor over a data source |
+| `src/Core/ImmutableRecord.php` | final readonly class | PHP 8.4 readonly implementation of DataRecord |
+| `src/Core/PipelineDefinition.php` | final readonly class | Immutable, validated configuration of one pipeline |
+| `src/Core/PipelineResult.php` | final readonly class | Immutable summary of one pipeline run |
+| `src/Core/RunContext.php` | final readonly class | Identity of one execution of a pipeline definition: trace id, definition, start |
+| `src/Core/StageResult.php` | final readonly class | Immutable outcome of a single stage execution |
+| `src/DataFlow.php` | final class | Façade and entry point for KaririCode\DataFlow |
+| `src/Enum/ErrorKind.php` | enum | Failure class of a DataFlow exception, following the KaririCode Spec V4.3 §8.1 taxonomy |
+| `src/Enum/ErrorPolicy.php` | enum | Policy applied when a stage throws an exception |
+| `src/Enum/PipelineMode.php` | enum | Execution mode for a pipeline run |
+| `src/Enum/SaveMode.php` | enum | Determines how a file-based sink behaves when the target file already exists |
+| `src/Enum/StageOutcome.php` | enum | Directive returned by a Stage to control pipeline flow |
+| `src/Event/PipelineCompleted.php` | final readonly class | Emitted after a run finishes successfully, with its result |
+| `src/Event/PipelineFailed.php` | final readonly class | Emitted when a run aborts; $lastProcessedIndex is -1 when no record was consumed |
+| `src/Event/PipelineStarted.php` | final readonly class | Emitted before a run opens its source |
+| `src/Event/RecordDeadLettered.php` | final readonly class | Emitted when a decorated stage dead-letters a record |
+| `src/Event/StageExecuted.php` | final readonly class | Emitted after a decorated stage processed one record (span-shaped: stage, record, outcome, duration) |
+| `src/Exception/DataFlowException.php` | abstract class | Base exception of the DataFlow component |
+| `src/Exception/PipelineConfigurationException.php` | final class | Pipeline failure of the Configuration family: misconfiguration, or API misuse caught by a state guard; never worth retrying (HTTP edge: 500) |
+| `src/Exception/PipelineException.php` | abstract class | Pipeline configuration, lifecycle and halting failures (DF_5100-DF_5110) |
+| `src/Exception/PipelineRuntimeException.php` | final class | Pipeline failure of the Runtime family: an infrastructure or processing fault, which a RetryPolicy may repeat (HTTP edge: 500 or 503) |
+| `src/Exception/PipelineValidationException.php` | final class | Pipeline failure of the Validation family: a record or value was rejected (HTTP edge: 422) |
+| `src/Exception/SinkConfigurationException.php` | final class | Sink failure of the Configuration family: misconfiguration, or API misuse caught by a state guard; never worth retrying (HTTP edge: 500) |
+| `src/Exception/SinkException.php` | abstract class | Sink emission failures (DF_5130-DF_5139) |
+| `src/Exception/SinkRuntimeException.php` | final class | Sink failure of the Runtime family: an infrastructure or processing fault, which a RetryPolicy may repeat (HTTP edge: 500 or 503) |
+| `src/Exception/SinkValidationException.php` | final class | Sink failure of the Validation family: a record or value was rejected (HTTP edge: 422) |
+| `src/Exception/SourceConfigurationException.php` | final class | Source failure of the Configuration family: misconfiguration, or API misuse caught by a state guard; never worth retrying (HTTP edge: 500) |
+| `src/Exception/SourceException.php` | abstract class | Source ingestion failures (DF_5120-DF_5129) |
+| `src/Exception/SourceNotFoundException.php` | final class | Source failure of the NotFound family: a resource the caller required is absent (HTTP edge: 404) |
+| `src/Exception/SourceProtocolException.php` | final class | Source failure of the Protocol family: a remote peer violated its protocol (HTTP edge: 400 or 502) |
+| `src/Exception/SourceRuntimeException.php` | final class | Source failure of the Runtime family: an infrastructure or processing fault, which a RetryPolicy may repeat (HTTP edge: 500 or 503) |
+| `src/Exception/StageConfigurationException.php` | final class | Stage failure of the Configuration family: misconfiguration, or API misuse caught by a state guard; never worth retrying (HTTP edge: 500) |
+| `src/Exception/StageException.php` | abstract class | Record-level stage failures (DF_5111-DF_5119) |
+| `src/Exception/StageRuntimeException.php` | final class | Stage failure of the Runtime family: an infrastructure or processing fault, which a RetryPolicy may repeat (HTTP edge: 500 or 503) |
+| `src/Exception/StageValidationException.php` | final class | Stage failure of the Validation family: a record or value was rejected (HTTP edge: 422) |
+| `src/Integration/CircuitBreakerBridge.php` | final readonly class | Guards a stage that calls an external service with kariricode/circuit-breaker |
+| `src/Integration/EventDispatcherBridge.php` | final class | PSR-14 stage-level events around a stage, each carrying the run context |
+| `src/Integration/EventDispatcherObserver.php` | final readonly class | Emits PipelineStarted / PipelineCompleted / PipelineFailed via PSR-14 |
+| `src/Integration/LoggingBridge.php` | final class | PSR-3 structured logging around a stage, correlated by the run's trace id |
+| `src/Integration/MapperBridge.php` | final readonly class | Maps each object payload to another class through an object mapper (object → object) |
+| `src/Integration/NormalizerBridge.php` | final class | Stage adapter for kariricode/normalizer, in either direction (ADR-008) |
+| `src/Integration/ObjectNormalizerBridge.php` | final readonly class | Turns rows into objects (hydrate) or objects into rows (extract) with an object normalizer |
+| `src/Integration/ObservabilityBridge.php` | final class | Stage-level metrics for kariricode/observability (decorator, ADR-008) |
+| `src/Integration/PolicyRouter.php` | final class | Maps a bridge-level ErrorPolicy onto a StageResult or a halt |
+| `src/Integration/ProcessorPipelineBridge.php` | final class | Runs a processor or a kariricode/processor-pipeline Pipeline as a stage |
+| `src/Integration/RateLimiterBridge.php` | final readonly class | Throttles a source with a kariricode/contract RateLimiter |
+| `src/Integration/SanitizerBridge.php` | final class | Stage adapter for kariricode/sanitizer (duck-typed, ADR-008) |
+| `src/Integration/TransformerBridge.php` | final class | Stage adapter for kariricode/transformer (duck-typed, ADR-008) |
+| `src/Integration/ValidatorBridge.php` | final class | Stage adapter for kariricode/validator rule sets (duck-typed, ADR-008) |
+| `src/Pipeline/BatchPipeline.php` | final class | Synchronous executor of a PipelineDefinition: one source, a stage chain, one sink |
+| `src/Pipeline/PipelineBuilder.php` | final class | Fluent, immutable builder for PipelineDefinition |
+| `src/PipelineRunnerProxy.php` | final readonly class | Immutable fluent façade over PipelineBuilder with build() and run() terminals |
+| `src/Provider/DataFlowServiceProvider.php` | final class | Service provider for dependency injection container registration |
+| `src/Resilience/Checkpoint.php` | final class | Durable progress marker enabling at-least-once resumption of a pipeline |
+| `src/Resilience/DeadLetterQueue.php` | final class | Bounded in-memory queue of dead-lettered records for one run |
+| `src/Schema/PipelineSchema.php` | final readonly class | Declarative payload contract validated before the first stage |
+| `src/Schema/Presence.php` | final readonly class | Whether a schema column must be present, and the default used when it is not |
+| `src/Schema/SchemaColumn.php` | final readonly class | Immutable specification of a single column in a PipelineSchema |
+| `src/Schema/SchemaResult.php` | final readonly class | Outcome of applying a PipelineSchema to one record |
+| `src/Schema/SchemaType.php` | enum | Supported column types in a PipelineSchema |
+| `src/Schema/SchemaViolation.php` | final readonly class | Describes a single schema constraint violation for a record field |
+| `src/Sink/ArraySink.php` | final class | In-memory sink that collects records into an array |
+| `src/Sink/BranchSink.php` | final class | Routes each record to the first sink whose predicate matches |
+| `src/Sink/CsvSink.php` | final class | Buffered CSV writer with fixed columns (Python csv.DictWriter semantics) |
+| `src/Sink/JsonSink.php` | final class | Buffered JSON Lines writer: one JSON document per line |
+| `src/Sink/NullSink.php` | final class | Discard sink — drops all records silently |
+| `src/Sink/ValueFormatter.php` | final class | Converts payload values into the textual forms used by file sinks |
+| `src/Sink/XmlSink.php` | final class | Streaming XML writer; the inverse mapping of XmlSource |
+| `src/Source/ArraySource.php` | final class | In-memory source over a PHP array |
+| `src/Source/CachedSource.php` | final class | Caches the full record stream of an inner source (kariricode/cache or PSR-16) |
+| `src/Source/CsvSource.php` | final class | Streaming CSV reader: O(1) memory, one row per record |
+| `src/Source/GeneratorSource.php` | final class | Source backed by a factory returning a Generator or any iterable |
+| `src/Source/HttpSource.php` | final class | Paginated JSON REST source (page-number or cursor pagination) |
+| `src/Source/JsonSource.php` | final class | JSON Lines (default) or JSON-array reader |
+| `src/Source/MergeSource.php` | final class | Concatenates several sources (UNION ALL) into one record stream |
+| `src/Source/XmlSource.php` | final class | Streaming XML reader: one record per matching element, O(record) memory |
+| `src/Stage/DeduplicateStage.php` | final class | Drop records whose fingerprint was already seen in the current run |
+| `src/Stage/DropStage.php` | final class | Removes the declared fields from the record payload |
+| `src/Stage/EnrichStage.php` | final class | Enrich record payloads by merging data from an external source |
+| `src/Stage/FilterStage.php` | final class | Filter records using a predicate closure |
+| `src/Stage/FlatMapStage.php` | final class | Expand one record into zero or more records |
+| `src/Stage/GroupByStage.php` | final class | Hash aggregation: groups records by key fields and aggregates each group |
+| `src/Stage/LimitStage.php` | final class | Halts the pipeline after emitting at most N records |
+| `src/Stage/MapStage.php` | final class | Transform record payloads using a mapping closure |
+| `src/Stage/RenameStage.php` | final class | Renames payload fields according to a mapping |
+| `src/Stage/SelectStage.php` | final class | Retains only the declared fields from the record payload |
+| `src/Stage/SortStage.php` | final class | Buffers all records and emits them sorted when finalize() is called |
+| `src/Stage/TapStage.php` | final class | Execute a side effect on each record without transforming it |
+| `src/Stage/ValidateStage.php` | final class | Validate payloads with a callable and route invalid records by policy |
+| `src/ValueObject/RecordCounts.php` | final readonly class | Record tallies of one run: consumed, emitted, skipped and dead-lettered |
+| `src/ValueObject/RunOutcome.php` | final readonly class | How a run ended: retained dead letters, stop reason and resume point |
+| `src/ValueObject/TraceId.php` | final readonly class | W3C Trace Context trace-id that correlates every signal of one pipeline run |
+
+## 20. Roadmap
+
+- L2 Reactive: a Fiber/event-loop executor with non-blocking sources.
+- A contract family for state guards: DataFlow follows the async stack's
+  reading (Configuration), proposed for kariricode/contract 2.12.
+- Drop the path repository once `kariricode/contract` is tagged (ADR-016).

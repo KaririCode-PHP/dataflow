@@ -1,0 +1,87 @@
+# Contributing to KaririCode\DataFlow
+
+## Setup
+
+```bash
+composer install
+composer check        # every gate below except mutation testing
+composer infection    # mutation testing; needs pcov or Xdebug
+```
+
+`composer install` works from the committed `composer.lock`. Until
+`kariricode/contract` 2.11.0 is tagged on Packagist, the lock resolves it
+from `../contract`: extract the 2.11.0 release archive next to this
+repository as `contract/` first (README, Development setup).
+`php bench/run.php [records]` reproduces the performance table of SPEC-001
+§18; run it on an otherwise idle machine.
+
+## Quality gates (KaririCode Specification V4.3.3 §29.1)
+
+| Script | Tool | Passes when |
+|--------|------|-------------|
+| `composer phpstan` | PHPStan, level max | 0 errors |
+| `composer cs-check` | PHP-CS-Fixer `@PER-CS` | no file to fix |
+| `composer complexity` | PHPMD + cognitive-complexity extension | cyclomatic ≤ 10, parameters ≤ 4, cognitive ≤ 15 per method |
+| `composer test` | PHPUnit: Unit, Integration, Regression | green |
+| `composer test-conformance` | PHPUnit: Conformance | green (includes nesting ≤ 3) |
+| `composer psalm` | Psalm, errorLevel 1 | 0 errors |
+| `composer security` | `composer validate --strict`, `composer audit`, PHPUnit group `security` | green |
+| `composer infection` | Infection | MSI ≥ 80 % |
+| `composer sbom` | `tools/sbom.php` | CycloneDX 1.5 SBOM of `composer.lock` in `build/` |
+
+Supply chain (§32): `composer.lock` is committed, CI pins every action by
+commit SHA (`.github/workflows/ci.yml`), releases ship an SBOM and are
+signed tags (`git tag -s`). Measured results and every judgment call live in
+`docs/quality/QD-V433-COMPLIANCE.md`; update it when a gate result changes.
+
+## Rules (ARFA 1.3 L1 Structural · KaririCode Specification V4.3.3)
+
+- `declare(strict_types=1)`, one symbol per file, PSR-4, PER Coding Style 3.1.
+- Concrete classes are `final`; value objects, events and attributes are
+  `final readonly`; no property hooks on readonly state; enums are pure.
+- No `*Interface`, `*Manager`, `*Helper`, `*Util` names; no
+  `toArray()/fromArray()/jsonSerialize()`; no zero-argument `getX()` or
+  `setX()` methods; no static properties; inheritance at most two levels.
+- Budgets: cyclomatic ≤ 10, cognitive ≤ 15, nesting ≤ 3, parameters ≤ 4
+  (introduce a Parameter Object), public methods ≤ 10 (soft; the builder
+  and the proxy are documented exceptions in ADR-013).
+- Every type's docblock meets Spec V4.3.3 §17: role (C1), `Preconditions:`
+  and `Thread-safety:` (C2), `Side effects:` (C3), an `Example:` (C4) and
+  references with `@see` where they exist (C5), plus the ARFA principle or
+  Spec section and `@since`; the conformance suite checks C1 to C4.
+- Exceptions: named factories only, never `throw new`; every factory sets
+  an `ErrorKind` and instantiates the leaf of its `kariricode/contract`
+  family (`SourceNotFoundException::make(…)`, ADR-018); integer code in 5100-5199 with the `[DF_51xx]` prefix;
+  messages never echo record values (E-047). A state guard ships with a
+  `canX()` query.
+- Telemetry never carries payloads; keep redaction the default.
+- Inter-component coupling goes through `kariricode/contract` ports where
+  one exists (ADR-014); logging, events and caching through PSR-3, PSR-14 and
+  PSR-16 (ADR-019); otherwise duck typing checked in the constructor
+  (ADR-005). DataFlow ships no `RetryPolicy` of its own.
+- Every bug fix ships with a regression test in `tests/Regression`;
+  security-relevant tests carry `#[Group('security')]`.
+- Architectural decisions go in `docs/adr/` (Context → Decision →
+  Alternatives Considered → Consequences → References).
+
+## Error-code allocation
+
+| Range | Area |
+|-------|------|
+| 5100-5109 | Pipeline configuration and lifecycle |
+| 5110 | Stage failure that halts the run |
+| 5111-5119 | Stage execution and configuration |
+| 5120-5129 | Sources (5125: protocol errors) |
+| 5130-5139 | Sinks (5134: write before open) |
+
+Ecosystem map (non-overlapping): 1000-1499 AsyncPrimitives (formerly AsyncHelper) · 2000-2499 EventLoop ·
+3000-3049 Async · 4000-4099 Queue · **5100-5199 DataFlow** · 7000-7099 Template ·
+7100-7199 CircuitBreaker · 8100-8199 EventDispatcher · 8200-8249 Observability ·
+8300-8399 RateLimiter · 9100-9199 I18n · 9200-9399 CLI.
+
+## Pull request checklist
+
+- [ ] `composer check` passes locally; `composer infection` before a release
+- [ ] Regression test for every fixed defect
+- [ ] CHANGELOG entry; ADR when behaviour or architecture changes
+- [ ] SPEC-001 tables regenerated when codes or files change

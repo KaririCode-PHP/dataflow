@@ -1,0 +1,124 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\DataFlow\Stage;
+
+use KaririCode\DataFlow\Contract\DataRecord;
+use KaririCode\DataFlow\Contract\Stage;
+use KaririCode\DataFlow\Core\StageResult;
+use KaririCode\DataFlow\Enum\ErrorPolicy;
+use KaririCode\DataFlow\Exception\PipelineException;
+use KaririCode\DataFlow\Exception\StageException;
+
+/**
+ * Validate payloads with a callable and route invalid records by policy.
+ *
+ * VALIDATOR RESULT CONTRACT
+ * -------------------------
+ * - true or []           → valid
+ * - false                → invalid ("validation failed")
+ * - non-empty string     → invalid, the string is the reason
+ * - non-empty array      → invalid, messages joined ("field: msg; ...")
+ * Any other return type raises StageException (DF_5112).
+ *
+ * POLICY
+ * ------
+ * The stage policy decides what an invalid record means and takes
+ * precedence over the pipeline ErrorPolicy: Fail halts the run with
+ * PipelineException (DF_5110); Skip drops the record; DeadLetter routes it
+ * to the dead-letter queue. For kariricode/validator rule sets use
+ * ValidatorBridge.
+ *
+ * Preconditions: the validator returns true or [] (valid), false, a message,
+ * or a list of messages; any other result raises DF_5112.
+ *
+ * Thread-safety: no mutable state of its own; reusable across runs. With a
+ * RetryPolicy the callable may run again for the same record, so it should be
+ * side-effect free.
+ *
+ * Side effects: none of its own; the callable's side effects apply.
+ *
+ * ARFA 1.3 P1 (Immutable State Transformation), P2 (Reactive Flow Composition).
+ *
+ * Example:
+ *
+ *    new ValidateStage(
+ *        validator: fn(array $p): bool|string => isset($p['email']) ?: 'email is required',
+ *        policy: ErrorPolicy::DeadLetter,
+ *    )
+ *
+ * @since 4.0.0
+ */
+final class ValidateStage implements Stage
+{
+    /** @var \Closure(mixed): mixed */
+    private readonly \Closure $validator;
+
+    /** @param callable(mixed): (bool|string|array<array-key, mixed>) $validator */
+    public function __construct(
+        callable $validator,
+        private readonly ErrorPolicy $policy = ErrorPolicy::DeadLetter,
+        private readonly string $stageName = 'validate',
+    ) {
+        $this->validator = $validator(...);
+    }
+
+    #[\Override]
+    public function process(DataRecord $record): StageResult
+    {
+        $reason = $this->reasonFor(($this->validator)($record->payload()));
+
+        if ($reason === null) {
+            return StageResult::continue($record);
+        }
+
+        return match ($this->policy) {
+            ErrorPolicy::Fail       => throw PipelineException::stageFailed(
+                $this->stageName,
+                StageException::recordInvalid($this->stageName, $record->index(), $reason),
+            ),
+            ErrorPolicy::Skip       => StageResult::skip($record, $reason),
+            ErrorPolicy::DeadLetter => StageResult::deadLetter($record, $reason),
+        };
+    }
+
+    #[\Override]
+    public function name(): string
+    {
+        return $this->stageName;
+    }
+
+    // ── Internal ─────────────────────────────────────────────────────────
+
+    /** Null when valid; otherwise the failure reason. */
+    private function reasonFor(mixed $result): ?string
+    {
+        return match (true) {
+            $result === true, $result === []  => null,
+            $result === false                 => 'validation failed',
+            is_string($result)                => $result !== '' ? $result : 'validation failed',
+            is_array($result)                 => $this->flatten($result),
+            default                           => throw StageException::invalidConfiguration(
+                $this->stageName,
+                'validator must return bool, string or array, got ' . get_debug_type($result),
+            ),
+        };
+    }
+
+    /** @param array<array-key, mixed> $errors */
+    private function flatten(array $errors): string
+    {
+        $parts = [];
+
+        foreach ($errors as $field => $messages) {
+            $text = is_array($messages)
+                ? implode(', ', array_map(static fn(mixed $m): string => is_scalar($m) ? (string) $m : get_debug_type($m), $messages))
+                : (is_scalar($messages) ? (string) $messages : get_debug_type($messages));
+
+            $parts[] = is_string($field) ? "{$field}: {$text}" : $text;
+        }
+
+        return implode('; ', $parts);
+    }
+}

@@ -989,10 +989,12 @@ pipeline executor calls `finalize()` after the source is exhausted (ADR-009).
 | [ADR-013](docs/adr/ADR-013-spec-v433-migration.md) | Migration to Spec V4.3.3: levels, error kinds, budgets, gates |
 | [ADR-014](docs/adr/ADR-014-resilience-through-contract-ports.md) | Resilience through `kariricode/contract` ports |
 | [ADR-015](docs/adr/ADR-015-run-context-and-telemetry-redaction.md) | Run context, trace correlation and telemetry redaction |
-| [ADR-016](docs/adr/ADR-016-supply-chain-and-path-repository.md) | Supply chain: committed lock, SBOM, pinned CI, contract path repository |
+| [ADR-016](docs/adr/ADR-016-supply-chain-and-path-repository.md) | Supply chain: committed lock, SBOM, pinned CI, contract path repository (superseded by ADR-020) |
 | [ADR-017](docs/adr/ADR-017-mapping-and-normalization-bridges.md) | Mapping and normalization bridges: hydrate, map, extract |
 | [ADR-018](docs/adr/ADR-018-contract-exception-families.md) | kariricode/contract exception families |
 | [ADR-019](docs/adr/ADR-019-ecosystem-retry-psr-and-state-guards.md) | Ecosystem retry policy, PSR collaborators, state-guard family |
+| [ADR-020](docs/adr/ADR-020-toolchain-through-kcode.md) | Quality gates through KaririCode Devkit, lock from Packagist |
+| [ADR-021](docs/adr/ADR-021-exceptions-on-the-family-bases.md) | Failures on the kariricode/exception bases, codes in DfCode, areas as interfaces |
 | [Competitive Analysis](docs/COMPETITIVE_ANALYSIS.md) | Gap analysis vs flow-php and php-etl |
 
 ---

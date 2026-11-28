@@ -1,19 +1,22 @@
 # QD-V433-COMPLIANCE: kariricode/dataflow 6.0.0
 
-- **Status: PENDING**
+- **Status: PASS** (automated gates)
 - **Date:** 2026-11-27
 - **Component:** kariricode/dataflow 6.0.0; kariricode/contract ^2.11 (2.12.1 locked, 2.11.0 lowest); kariricode/exception 2.0.2
 - **Standards:** KaririCode Spec V4.3.3 §29 (gates) and §32 (supply chain); ARFA 1.3 level 1 (Structural); OWASP ASVS 5.0 level 2
 - **Authors:** Walmir Silva <walmir.silva@kariricode.org>
 
-Every automated gate of §29.1 passes on a local run. The status stays
-PENDING until the first CI run on GitHub passes; it then turns PASS, and
-FAIL if a gate fails. PASS covers the automated gates (G1, G4, G5, G6); G3
-needs a second reviewer (§8). No score is assigned (E-006).
+Every automated gate of §29.1 passes, locally and in CI: run
+[46095787612](https://github.com/KaririCode-PHP/dataflow/actions/runs/46095787612)
+passed the gates on PHP 8.4 and the suites on PHP 8.5 with the lowest
+dependencies, at `d3df261`. The status turns FAIL if a gate fails. PASS
+covers the automated gates (G1, G4, G5, G6); G3 needs a second reviewer
+(§8). No score is assigned (E-006).
 
 ## 1. Gates (Spec V4.3.3 §29.1)
 
-Measured locally on 2026-11-27 (§2).
+Measured locally on 2026-11-27 (§2). CI reported the same tests and MSI
+(2,032 mutants: 1,777 killed, 14 timed out, 1 syntax error, 240 escaped).
 
 | Gate | Command | Budget | Measured | Result |
 |---|---|---|---|---|
@@ -128,8 +131,7 @@ floats; `usleep(0)` is a no-op).
 
 | # | Item | Closes when |
 |---|---|---|
-| 1 | First CI run on GitHub | a green run on `main`; the status turns PASS |
-| 2 | `tests` and `bench` outside PHPStan (327 findings at level max) | the tests are typed and both paths join the analysis |
-| 3 | G3: independent review for P0 findings | a second reviewer signs off |
-| 4 | Test the bridges against the kariricode components themselves once they are installable | the Symfony stand-ins and doubles are replaced |
-| 5 | Copyright holder in `LICENSE`: personal name or the brand owner | decided by the maintainer |
+| 1 | `tests` and `bench` outside PHPStan (327 findings at level max) | the tests are typed and both paths join the analysis |
+| 2 | G3: independent review for P0 findings | a second reviewer signs off |
+| 3 | Test the bridges against the kariricode components themselves once they are installable | the Symfony stand-ins and doubles are replaced |
+| 4 | Copyright holder in `LICENSE`: personal name or the brand owner | decided by the maintainer |

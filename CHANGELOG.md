@@ -7,12 +7,23 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [6.0.0] — 2026-10-02
+## [6.0.0] — 2026-11-27
 
 Aligned with the ecosystem's retry policy and the PSR collaborators
-(ADR-019). Upgrade table in the README.
+(ADR-019, 2026-10-02), then with the exception model of
+kariricode/exception 2.0 and the ecosystem toolchain (ADR-020, ADR-021,
+2026-11-27). Upgrade table in the README.
 
 ### Changed — breaking
+- The thirteen failure classes extend the kariricode/exception base of their
+  family and own their factories: `SourceException::fileNotFound()` becomes
+  `SourceNotFoundException::fileNotFound()`. `DataFlowException` and the four
+  areas are interfaces; `catch` works as before (ADR-021).
+- The code constants are gone: `DfCode` holds the codes, `$e->errorCode` is
+  the case and `getCode()` the integer. Messages keep the `[DF_51xx]` prefix.
+- The SPL parent follows the family: Configuration and Validation failures
+  are `\LogicException`s, no longer `\RuntimeException`s.
+- `kariricode/exception ^2.0.2` is a runtime dependency.
 - State guards (`alreadyRunning`, `cursorExhausted`, `notOpen`) implement the
   `Configuration` family instead of `Runtime`, so retry policies never repeat
   them.
@@ -28,8 +39,26 @@ Aligned with the ecosystem's retry policy and the PSR collaborators
 ### Removed — breaking
 - `RetryStrategy` and `ExponentialBackoff`: use any `RetryPolicy`, such as
   kariricode/async-primitives' `BackoffRetryPolicy::default()`.
+- The ignored second argument of `ProcessorPipelineBridge`, as 5.0.1
+  announced: `new ProcessorPipelineBridge($processor, 'name')`.
+
+### Changed
+- Toolchain (ADR-020): KaririCode Devkit installs PHPUnit 11.5.56, PHPStan
+  2.3.7 with the cognitive-complexity rule, Psalm 6.19.1, PHP-CS-Fixer
+  3.95.27 and Infection 0.35.5 from `devkit.php`; PHPMD and the level-0
+  PHPStan config give way to the ecosystem's `tools/complexity.php`.
+  `composer infection` becomes `composer mutation`.
+- `kariricode/contract` resolves from Packagist: the path repository of
+  ADR-016 is gone and `composer.lock` names Packagist only.
+- `composer security` also audits the toolchain lock and runs the shared
+  secret scan; CI runs the gates on PHP 8.4 and the suites on PHP 8.5
+  with the lowest dependencies.
+- `extra.kariricode.error-code-range` is `DF 5100–5199`; `branch-alias`
+  `dev-main` → `6.x-dev`.
 
 ### Added
+- `Exception\DfCode` and `CodeBlockRegistryTest`, which checks it against
+  CODE-BLOCKS.md of kariricode/exception.
 - `Version6Test`: an open circuit reaches the retry policy as a retriable
   Runtime failure with its hint; validation failures and state guards are
   not retried.

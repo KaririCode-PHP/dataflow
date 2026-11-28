@@ -46,18 +46,10 @@ composer require kariricode/dataflow
 ```
 
 **Requirements:** PHP 8.4+, `ext-json`, `kariricode/contract ^2.11` and the PSR-3, PSR-14 and
-PSR-16 interfaces (`psr/log`, `psr/event-dispatcher`, `psr/simple-cache`):
-four interface-only packages with no dependencies of their own.
-
-> **Until `kariricode/contract` 2.11.0 is tagged on Packagist**, extract
-> its release archive next to your project as `contract/` and point
-> Composer at it with a path repository:
->
-> ```bash
-> composer config repositories.kariricode-contract \
->   '{"type": "path", "url": "../contract", "options": {"symlink": false, "versions": {"kariricode/contract": "2.11.0"}}}'
-> composer require kariricode/dataflow
-> ```
+PSR-16 interfaces (`psr/log`, `psr/event-dispatcher`, `psr/simple-cache`): four
+interface-only packages with no dependencies of their own; and
+`kariricode/exception ^2.0.2`, the exception bases, which builds on the contract
+alone.
 
 Optional extensions for additional sources/sinks:
 
@@ -86,12 +78,10 @@ composer require kariricode/event-dispatcher  # EventDispatcherBridge
 
 ### Development setup
 
-Contributors work from the committed `composer.lock`, which resolves
-`kariricode/contract` from `../contract` until 2.11.0 is tagged: extract
-the 2.11.0 release archive next to this repository as `contract/`, then run
-`composer install` and `composer check`. The repository entry in
-`composer.json` only applies when DataFlow is the root project; it has no
-effect on applications that require it.
+Contributors work from the committed `composer.lock`, resolved from
+Packagist. Install [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit)
+1.2.2 once, then run `composer install`, `kcode init` (the toolchain pinned
+in `devkit.php`) and `composer check` (CONTRIBUTING.md, ADR-020).
 
 ### Upgrading from 5.1 to 6.0
 
@@ -102,6 +92,11 @@ effect on applications that require it.
 | logger, dispatcher or cache "with the right methods" | a PSR-3 `LoggerInterface`, PSR-14 `EventDispatcherInterface`, PSR-16 `CacheInterface` |
 | state guards in the `Runtime` family | `Configuration` family (never retried) |
 | open circuit reported by `isOpen()` as a Validation failure | the breaker's `CallNotPermittedException` (Runtime, with `retryAfterSeconds`) wrapped as DF_5111 |
+| `SourceException::fileNotFound()` and the other factories called on an area | the same factory on its final class: `SourceNotFoundException::fileNotFound()` (README §9 lists each) |
+| `SourceException::FILE_NOT_FOUND` and the other code constants | `DfCode::SourceFileNotFound->value`; `$e->errorCode` is the `DfCode` case |
+| `DataFlowException`, `PipelineException`, `StageException`, `SourceException`, `SinkException` as classes | interfaces: `catch` and `instanceof` work as before, `new` and `extends` do not |
+| every failure a `\RuntimeException` | the SPL parent follows the family: Configuration and Validation failures are `\LogicException`s (ADR-021) |
+| `new ProcessorPipelineBridge($p, $ignored, 'name')` | `new ProcessorPipelineBridge($p, 'name')` |
 
 ### Upgrading from 5.0 to 5.1
 
@@ -890,42 +885,43 @@ e.g. `[DF_5110] Stage 'validate' failed: ...`. DataFlow owns the range
 try {
     $pipeline->run();
 } catch (PipelineException $e) {
-    if ($e->getCode() === PipelineException::STAGE_FAILED) { /* ... */ }
+    if ($e->getCode() === DfCode::StageFailed->value) { /* ... */ }
 }
 ```
 
-Every exception implements one `kariricode/contract` family
-(`Contract\Exception\Validation`, `NotFound`, `Configuration`, `Protocol`
-or `Runtime`), so an edge maps it without knowing DataFlow, and carries
-`$e->kind` (`ErrorKind`), which refines the family; state guards belong to
-`Configuration` and are never retried (ADR-019). `catch (SourceException $e)` still catches every
-source failure; the concrete class is a leaf such as
+Every exception is a final class on the kariricode/exception base of one
+`kariricode/contract` family (`Contract\Exception\Validation`, `NotFound`,
+`Configuration`, `Protocol` or `Runtime`), so an edge maps it without knowing
+DataFlow. It carries `$e->errorCode` (`DfCode`) and `$e->kind` (`ErrorKind`),
+which refines the family; state guards belong to `Configuration` and are
+never retried (ADR-019, ADR-021). `catch (SourceException $e)` catches every
+source failure; the concrete class is one such as
 `SourceNotFoundException`. Every state guard has a
 query that avoids it: `isRunning()`, `canBuild()`, `valid()`, `isOpen()`.
 
 | Code | Prefix | Kind | Factories |
 |------|--------|------|-----------|
-| 5100 | `[DF_5100]` | Configuration | `PipelineException::missingSource()` |
-| 5101 | `[DF_5101]` | Configuration | `PipelineException::missingSink()` |
-| 5102 | `[DF_5102]` | Configuration | `PipelineException::invalidBatchSize()` |
-| 5103 | `[DF_5103]` | StateGuard | `PipelineException::alreadyRunning()` |
-| 5104 | `[DF_5104]` | Configuration | `PipelineException::invalidConfiguration()` |
-| 5105 | `[DF_5105]` | Runtime | `PipelineException::checkpointFailed()` |
-| 5106 | `[DF_5106]` | Validation | `PipelineException::recordRejected()` |
-| 5110 | `[DF_5110]` | Runtime | `PipelineException::stageFailed()` |
-| 5111 | `[DF_5111]` | Runtime / Validation | `StageException::processingFailed()`, `StageException::recordInvalid()` |
-| 5112 | `[DF_5112]` | Configuration | `StageException::undecoratable()`, `StageException::invalidConfiguration()` |
-| 5120 | `[DF_5120]` | Runtime | `SourceException::openFailed()` |
-| 5121 | `[DF_5121]` | Runtime | `SourceException::readError()`, `SourceException::readFailed()` |
-| 5122 | `[DF_5122]` | NotFound | `SourceException::fileNotFound()` |
-| 5123 | `[DF_5123]` | Configuration | `SourceException::invalidConfiguration()` |
-| 5124 | `[DF_5124]` | StateGuard | `SourceException::cursorExhausted()` |
-| 5125 | `[DF_5125]` | Protocol | `SourceException::protocolError()` |
-| 5130 | `[DF_5130]` | Runtime / Validation | `SinkException::writeFailed()`, `SinkException::recordRejected()` |
-| 5131 | `[DF_5131]` | Runtime | `SinkException::flushFailed()`, `SinkException::ioFailed()` |
-| 5132 | `[DF_5132]` | Configuration | `SinkException::invalidConfiguration()` |
-| 5133 | `[DF_5133]` | Validation | `SinkException::unsupportedValue()` |
-| 5134 | `[DF_5134]` | StateGuard | `SinkException::notOpen()` |
+| 5100 | `[DF_5100]` | Configuration | `PipelineConfigurationException::missingSource()` |
+| 5101 | `[DF_5101]` | Configuration | `PipelineConfigurationException::missingSink()` |
+| 5102 | `[DF_5102]` | Configuration | `PipelineConfigurationException::invalidBatchSize()` |
+| 5103 | `[DF_5103]` | StateGuard | `PipelineConfigurationException::alreadyRunning()` |
+| 5104 | `[DF_5104]` | Configuration | `PipelineConfigurationException::invalidConfiguration()` |
+| 5105 | `[DF_5105]` | Runtime | `PipelineRuntimeException::checkpointFailed()` |
+| 5106 | `[DF_5106]` | Validation | `PipelineValidationException::recordRejected()` |
+| 5110 | `[DF_5110]` | Runtime | `PipelineRuntimeException::stageFailed()` |
+| 5111 | `[DF_5111]` | Runtime / Validation | `StageRuntimeException::processingFailed()`, `StageValidationException::recordInvalid()` |
+| 5112 | `[DF_5112]` | Configuration | `StageConfigurationException::undecoratable()`, `StageConfigurationException::invalidConfiguration()` |
+| 5120 | `[DF_5120]` | Runtime | `SourceRuntimeException::openFailed()` |
+| 5121 | `[DF_5121]` | Runtime | `SourceRuntimeException::readError()`, `SourceRuntimeException::readFailed()` |
+| 5122 | `[DF_5122]` | NotFound | `SourceNotFoundException::fileNotFound()` |
+| 5123 | `[DF_5123]` | Configuration | `SourceConfigurationException::invalidConfiguration()` |
+| 5124 | `[DF_5124]` | StateGuard | `SourceConfigurationException::cursorExhausted()` |
+| 5125 | `[DF_5125]` | Protocol | `SourceProtocolException::protocolError()` |
+| 5130 | `[DF_5130]` | Runtime / Validation | `SinkRuntimeException::writeFailed()`, `SinkValidationException::recordRejected()` |
+| 5131 | `[DF_5131]` | Runtime | `SinkRuntimeException::flushFailed()`, `SinkRuntimeException::ioFailed()` |
+| 5132 | `[DF_5132]` | Configuration | `SinkConfigurationException::invalidConfiguration()` |
+| 5133 | `[DF_5133]` | Validation | `SinkValidationException::unsupportedValue()` |
+| 5134 | `[DF_5134]` | StateGuard | `SinkConfigurationException::notOpen()` |
 
 ---
 

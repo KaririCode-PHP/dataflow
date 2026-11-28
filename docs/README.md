@@ -19,12 +19,15 @@
 | [ADR-013](adr/ADR-013-spec-v433-migration.md) | Migration to KaririCode Spec V4.3.3 |
 | [ADR-014](adr/ADR-014-resilience-through-contract-ports.md) | Resilience through kariricode/contract ports |
 | [ADR-015](adr/ADR-015-run-context-and-telemetry-redaction.md) | Run context, trace correlation and telemetry redaction |
-| [ADR-016](adr/ADR-016-supply-chain-and-path-repository.md) | Supply chain: committed lock, SBOM, pinned CI, contract path repository |
+| [ADR-016](adr/ADR-016-supply-chain-and-path-repository.md) | Supply chain: committed lock, SBOM, pinned CI, contract path repository (superseded by ADR-020) |
 | [ADR-017](adr/ADR-017-mapping-and-normalization-bridges.md) | Mapping and normalization bridges: hydrate, map, extract |
 | [ADR-018](adr/ADR-018-contract-exception-families.md) | kariricode/contract exception families |
 | [ADR-019](adr/ADR-019-ecosystem-retry-psr-and-state-guards.md) | Ecosystem retry policy, PSR collaborators, state-guard family |
+| [ADR-020](adr/ADR-020-toolchain-through-kcode.md) | Quality gates through KaririCode Devkit, lock from Packagist |
+| [ADR-021](adr/ADR-021-exceptions-on-the-family-bases.md) | Failures on the kariricode/exception bases, codes in DfCode, areas as interfaces |
 | [COMPETITIVE_ANALYSIS](COMPETITIVE_ANALYSIS.md) | Market comparison (pt-BR; written for V4.0, revision notes at the end) |
 
-Quality gates: `composer check` (phpstan, cs-check, complexity, test,
-test-conformance, psalm, security) and `composer infection`.
+Quality gates: `composer check` (cs-check, phpstan, psalm, complexity, the
+four suites, mutation) and `composer security`, through KaririCode Devkit
+(ADR-020).
 Benchmark: `php bench/run.php`.

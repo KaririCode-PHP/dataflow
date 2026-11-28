@@ -1,10 +1,10 @@
 # SPEC-001: KaririCode\DataFlow 6.0
 
 **Status:** Accepted
-**Version:** 6.0.0 (2026-10-02)
+**Version:** 6.0.0 (2026-11-27)
 **Conformance:** ARFA 1.3 **L1 Structural** · KaririCode Spec V4.3.3 · OWASP ASVS 5.0 L2
-**Error codes:** 5100-5199
-**Runtime dependencies:** `kariricode/contract ^2.11`, `psr/log ^3.0`, `psr/event-dispatcher ^1.0`, `psr/simple-cache ^3.0` (interfaces only; the lock resolves the contract from a path repository until it is tagged, ADR-016)
+**Error codes:** 5100-5199, prefix DF (`DfCode`)
+**Runtime dependencies:** `kariricode/contract ^2.11`, `psr/log ^3.0`, `psr/event-dispatcher ^1.0`, `psr/simple-cache ^3.0` (interfaces only) and `kariricode/exception ^2.0.2` (the family bases; it builds on the contract alone, ADR-021)
 
 ---
 
@@ -286,9 +286,11 @@ field rules (ADR-005, narrowed by ADR-014).
 
 ## 16. Error model and code registry
 
-Every exception implements exactly one `kariricode/contract` 2.11.0 family
-and carries an `ErrorKind` that refines it (ADR-018). The area classes are
-abstract; each factory instantiates a final leaf:
+Every exception is a final class on the kariricode/exception base of exactly
+one `kariricode/contract` family, carries a `DfCode` case in `$errorCode`
+and an `ErrorKind` in `$kind` that refines the family (ADR-018, ADR-021).
+The four areas and `DataFlowException` are interfaces; each final class
+owns the factories of its area and family:
 
 | Area | Configuration (also state guards) | NotFound | Validation | Protocol | Runtime |
 |------|---------------|----------|------------|----------|-----------------------------|
@@ -312,45 +314,45 @@ messages start with the bracketed form and never echo record values):
 
 | Code | Prefix | Kind | Factories |
 |------|--------|------|-----------|
-| 5100 | `[DF_5100]` | Configuration | `PipelineException::missingSource()` |
-| 5101 | `[DF_5101]` | Configuration | `PipelineException::missingSink()` |
-| 5102 | `[DF_5102]` | Configuration | `PipelineException::invalidBatchSize()` |
-| 5103 | `[DF_5103]` | StateGuard | `PipelineException::alreadyRunning()` |
-| 5104 | `[DF_5104]` | Configuration | `PipelineException::invalidConfiguration()` |
-| 5105 | `[DF_5105]` | Runtime | `PipelineException::checkpointFailed()` |
-| 5106 | `[DF_5106]` | Validation | `PipelineException::recordRejected()` |
-| 5110 | `[DF_5110]` | Runtime | `PipelineException::stageFailed()` |
-| 5111 | `[DF_5111]` | Runtime / Validation | `StageException::processingFailed()`, `StageException::recordInvalid()` |
-| 5112 | `[DF_5112]` | Configuration | `StageException::undecoratable()`, `StageException::invalidConfiguration()` |
-| 5120 | `[DF_5120]` | Runtime | `SourceException::openFailed()` |
-| 5121 | `[DF_5121]` | Runtime | `SourceException::readError()`, `SourceException::readFailed()` |
-| 5122 | `[DF_5122]` | NotFound | `SourceException::fileNotFound()` |
-| 5123 | `[DF_5123]` | Configuration | `SourceException::invalidConfiguration()` |
-| 5124 | `[DF_5124]` | StateGuard | `SourceException::cursorExhausted()` |
-| 5125 | `[DF_5125]` | Protocol | `SourceException::protocolError()` |
-| 5130 | `[DF_5130]` | Runtime / Validation | `SinkException::writeFailed()`, `SinkException::recordRejected()` |
-| 5131 | `[DF_5131]` | Runtime | `SinkException::flushFailed()`, `SinkException::ioFailed()` |
-| 5132 | `[DF_5132]` | Configuration | `SinkException::invalidConfiguration()` |
-| 5133 | `[DF_5133]` | Validation | `SinkException::unsupportedValue()` |
-| 5134 | `[DF_5134]` | StateGuard | `SinkException::notOpen()` |
+| 5100 | `[DF_5100]` | Configuration | `PipelineConfigurationException::missingSource()` |
+| 5101 | `[DF_5101]` | Configuration | `PipelineConfigurationException::missingSink()` |
+| 5102 | `[DF_5102]` | Configuration | `PipelineConfigurationException::invalidBatchSize()` |
+| 5103 | `[DF_5103]` | StateGuard | `PipelineConfigurationException::alreadyRunning()` |
+| 5104 | `[DF_5104]` | Configuration | `PipelineConfigurationException::invalidConfiguration()` |
+| 5105 | `[DF_5105]` | Runtime | `PipelineRuntimeException::checkpointFailed()` |
+| 5106 | `[DF_5106]` | Validation | `PipelineValidationException::recordRejected()` |
+| 5110 | `[DF_5110]` | Runtime | `PipelineRuntimeException::stageFailed()` |
+| 5111 | `[DF_5111]` | Runtime / Validation | `StageRuntimeException::processingFailed()`, `StageValidationException::recordInvalid()` |
+| 5112 | `[DF_5112]` | Configuration | `StageConfigurationException::undecoratable()`, `StageConfigurationException::invalidConfiguration()` |
+| 5120 | `[DF_5120]` | Runtime | `SourceRuntimeException::openFailed()` |
+| 5121 | `[DF_5121]` | Runtime | `SourceRuntimeException::readError()`, `SourceRuntimeException::readFailed()` |
+| 5122 | `[DF_5122]` | NotFound | `SourceNotFoundException::fileNotFound()` |
+| 5123 | `[DF_5123]` | Configuration | `SourceConfigurationException::invalidConfiguration()` |
+| 5124 | `[DF_5124]` | StateGuard | `SourceConfigurationException::cursorExhausted()` |
+| 5125 | `[DF_5125]` | Protocol | `SourceProtocolException::protocolError()` |
+| 5130 | `[DF_5130]` | Runtime / Validation | `SinkRuntimeException::writeFailed()`, `SinkValidationException::recordRejected()` |
+| 5131 | `[DF_5131]` | Runtime | `SinkRuntimeException::flushFailed()`, `SinkRuntimeException::ioFailed()` |
+| 5132 | `[DF_5132]` | Configuration | `SinkConfigurationException::invalidConfiguration()` |
+| 5133 | `[DF_5133]` | Validation | `SinkValidationException::unsupportedValue()` |
+| 5134 | `[DF_5134]` | StateGuard | `SinkConfigurationException::notOpen()` |
 
 ## 17. Spec V4.3.3 compliance
 
-The eight gates of §29.1 run as composer scripts; measured results and
-every judgment call are in `docs/quality/QD-V433-COMPLIANCE.md`.
+The gates of §29.1 run as composer scripts through KaririCode Devkit
+(ADR-020); measured results and every judgment call are in
+`docs/quality/QD-V433-COMPLIANCE.md`.
 
-| Gate | Threshold | Measured (6.0.0) |
+| Gate | Threshold | Measured (2026-11-27) |
 |------|-----------|----------|
-| `phpstan` | level max, 0 errors | 0 errors |
-| `cs-check` | PER Coding Style | 0 of 165 files to fix |
-| `complexity` | cyclomatic ≤ 10, parameters ≤ 4, cognitive ≤ 15 | 0 violations |
-| nesting (conformance) | ≤ 3 | 0 violations |
-| `test` | green | 368 tests on PHP 8.4.23 and 8.4.26 |
-| `test-conformance` | green; C1–C4, families of all 26 factories, `#[CoversClass]` targets | 26 tests |
+| `phpstan` | level max on `src` and `tools`, cognitive ≤ 15 | 0 errors |
+| `cs-check` | PER Coding Style | 0 of 169 files to fix |
+| `complexity` | cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4 | 630 methods, 0 violations, empty baseline |
+| `test` | green | 398 tests (unit 177, integration 27, regression 164, conformance 30) |
+| `test-conformance` | green; C1–C4, families of all 26 factories, `DfCode` against CODE-BLOCKS.md, `#[CoversClass]` targets | 30 tests |
 | `psalm` | errorLevel 1, 0 errors | 0 errors |
-| `security` | validate, audit of the lock, security group | valid; no advisories; 10 tests |
-| `infection` | MSI ≥ 80 % | 88.18 % (2022 mutants, 100 % covered) |
-| `sbom` (§32) | CycloneDX 1.5 | 4 runtime, 120 development components |
+| `security` | validate, audit of both locks, secret scan, security group | valid; no advisories; 0 secrets; 10 tests |
+| `mutation` | MSI ≥ 80 % | 88.19 % (2032 mutants, 100 % covered) |
+| `sbom` (§32) | CycloneDX 1.5 | 5 runtime, 127 development components |
 
 ## 18. Performance (measured)
 
@@ -426,22 +428,23 @@ Generated from `src/` (first docblock line of each type).
 | `src/Event/PipelineStarted.php` | final readonly class | Emitted before a run opens its source |
 | `src/Event/RecordDeadLettered.php` | final readonly class | Emitted when a decorated stage dead-letters a record |
 | `src/Event/StageExecuted.php` | final readonly class | Emitted after a decorated stage processed one record (span-shaped: stage, record, outcome, duration) |
-| `src/Exception/DataFlowException.php` | abstract class | Base exception of the DataFlow component |
+| `src/Exception/DataFlowException.php` | interface | Every failure the DataFlow component throws; declares the ErrorKind `$kind` |
+| `src/Exception/DfCode.php` | enum | The error codes of block 5100-5199 under the prefix DF |
 | `src/Exception/PipelineConfigurationException.php` | final class | Pipeline failure of the Configuration family: misconfiguration, or API misuse caught by a state guard; never worth retrying (HTTP edge: 500) |
-| `src/Exception/PipelineException.php` | abstract class | Pipeline configuration, lifecycle and halting failures (DF_5100-DF_5110) |
+| `src/Exception/PipelineException.php` | interface | Pipeline configuration, lifecycle and halting failures (DF_5100-DF_5110) |
 | `src/Exception/PipelineRuntimeException.php` | final class | Pipeline failure of the Runtime family: an infrastructure or processing fault, which a RetryPolicy may repeat (HTTP edge: 500 or 503) |
 | `src/Exception/PipelineValidationException.php` | final class | Pipeline failure of the Validation family: a record or value was rejected (HTTP edge: 422) |
 | `src/Exception/SinkConfigurationException.php` | final class | Sink failure of the Configuration family: misconfiguration, or API misuse caught by a state guard; never worth retrying (HTTP edge: 500) |
-| `src/Exception/SinkException.php` | abstract class | Sink emission failures (DF_5130-DF_5139) |
+| `src/Exception/SinkException.php` | interface | Sink emission failures (DF_5130-DF_5139) |
 | `src/Exception/SinkRuntimeException.php` | final class | Sink failure of the Runtime family: an infrastructure or processing fault, which a RetryPolicy may repeat (HTTP edge: 500 or 503) |
 | `src/Exception/SinkValidationException.php` | final class | Sink failure of the Validation family: a record or value was rejected (HTTP edge: 422) |
 | `src/Exception/SourceConfigurationException.php` | final class | Source failure of the Configuration family: misconfiguration, or API misuse caught by a state guard; never worth retrying (HTTP edge: 500) |
-| `src/Exception/SourceException.php` | abstract class | Source ingestion failures (DF_5120-DF_5129) |
+| `src/Exception/SourceException.php` | interface | Source ingestion failures (DF_5120-DF_5129) |
 | `src/Exception/SourceNotFoundException.php` | final class | Source failure of the NotFound family: a resource the caller required is absent (HTTP edge: 404) |
 | `src/Exception/SourceProtocolException.php` | final class | Source failure of the Protocol family: a remote peer violated its protocol (HTTP edge: 400 or 502) |
 | `src/Exception/SourceRuntimeException.php` | final class | Source failure of the Runtime family: an infrastructure or processing fault, which a RetryPolicy may repeat (HTTP edge: 500 or 503) |
 | `src/Exception/StageConfigurationException.php` | final class | Stage failure of the Configuration family: misconfiguration, or API misuse caught by a state guard; never worth retrying (HTTP edge: 500) |
-| `src/Exception/StageException.php` | abstract class | Record-level stage failures (DF_5111-DF_5119) |
+| `src/Exception/StageException.php` | interface | Record-level stage failures (DF_5111-DF_5119) |
 | `src/Exception/StageRuntimeException.php` | final class | Stage failure of the Runtime family: an infrastructure or processing fault, which a RetryPolicy may repeat (HTTP edge: 500 or 503) |
 | `src/Exception/StageValidationException.php` | final class | Stage failure of the Validation family: a record or value was rejected (HTTP edge: 422) |
 | `src/Integration/CircuitBreakerBridge.php` | final readonly class | Guards a stage that calls an external service with kariricode/circuit-breaker |
@@ -507,4 +510,3 @@ Generated from `src/` (first docblock line of each type).
 - L2 Reactive: a Fiber/event-loop executor with non-blocking sources.
 - A contract family for state guards: DataFlow follows the async stack's
   reading (Configuration), proposed for kariricode/contract 2.12.
-- Drop the path repository once `kariricode/contract` is tagged (ADR-016).

@@ -1,70 +1,87 @@
-# QD-V433: DataFlow 6.0.0 — KaririCode Specification V4.3.3 compliance
+# QD-V433-COMPLIANCE: kariricode/dataflow 6.0.0
 
-**Status:** Measured  
-**Date:** 2026-10-02  
-**Authors:** Walmir Silva <walmir.silva@kariricode.org>  
-**Declared:** ARFA 1.3 L1 Structural · OWASP ASVS 5.0 L2 · Spec 4.3.3 (`composer.json` → `extra.kariricode`)
+- **Status: PENDING**
+- **Date:** 2026-11-27
+- **Component:** kariricode/dataflow 6.0.0; kariricode/contract ^2.11 (2.12.1 locked, 2.11.0 lowest); kariricode/exception 2.0.2
+- **Standards:** KaririCode Spec V4.3.3 §29 (gates) and §32 (supply chain); ARFA 1.3 level 1 (Structural); OWASP ASVS 5.0 level 2
+- **Authors:** Walmir Silva <walmir.silva@kariricode.org>
 
-Every number below was produced by running the tool named next to it; none
-is estimated. Where the Specification could not be met as written, the
-reason and the decision are stated.
+Every automated gate of §29.1 passes on a local run. The status stays
+PENDING until the first CI run on GitHub passes; it then turns PASS, and
+FAIL if a gate fails. PASS covers the automated gates (G1, G4, G5, G6); G3
+needs a second reviewer (§8). No score is assigned (E-006).
 
-## 1. Environment
+## 1. Gates (Spec V4.3.3 §29.1)
+
+Measured locally on 2026-11-27 (§2).
+
+| Gate | Command | Budget | Measured | Result |
+|---|---|---|---|---|
+| Tests | `composer test` | all pass | 398 tests: unit 177, integration 27, regression 164, conformance 30 | pass |
+| Conformance | `composer test-conformance` | all pass | 30 tests (`ArfaConformanceTest`, `SpecV43ConformanceTest`, `CodeBlockRegistryTest` 3), 13,422 assertions | pass |
+| PHPStan | `composer phpstan` | level max on `src` and `tools`; one ignore rule for the duck-typed bridges (ADR-005, ADR-014) | 0 errors | pass |
+| Psalm | `composer psalm` | level 1 on `src`, no baseline | 0 errors; 98.24 % of types inferred | pass |
+| Coding standard | `composer cs-check` | PER-CS (E-045) | 0 of 169 files to fix with `@PER-CS` | pass |
+| Complexity | `composer complexity`, `composer phpstan` | cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4 per method of `src`; cognitive ≤ 15 per method of `src` and `tools` (§13) | 630 methods; empty baseline; 0 cognitive findings; soft budget: `PipelineBuilder` and `PipelineRunnerProxy` 18 public methods each (10, ADR-013), reported only | pass |
+| Mutation | `composer mutation` | MSI ≥ 80 and covered-code MSI ≥ 80 | 2,032 mutants: 1,778 killed, 13 timed out, 1 syntax error, 240 escaped, 0 not covered; MSI 88.19 %, covered-code MSI 88.19 %; mutation code coverage 100 % | pass |
+| Security | `composer security` | valid manifest, no advisory, no secret, fail-closed suite green | manifest valid; no advisories in the runtime lock or in `.kcode/composer.lock`; secret scan 0 findings (self-test 1 of 1); group `security` 10 tests | pass |
+
+The suites also pass against the lowest versions the constraints allow
+(`composer update --prefer-lowest`: kariricode/contract 2.11.0, psr/log
+3.0.0, symfony/serializer 8.1.0), on PHP 8.4 locally; CI runs them on PHP
+8.5.
+
+Coverage with PCOV, suites `unit`, `integration` and `regression`, counted
+for the classes each test names in `#[CoversClass]`: lines 83.83 %
+(1659/1979), methods 69.76 % (413/592), classes 33.33 % (34/102).
+
+`composer sbom` wrote a CycloneDX 1.5 document with 5 runtime components
+(kariricode/contract 2.12.1, kariricode/exception 2.0.2,
+psr/event-dispatcher 1.0.0, psr/log 3.0.2, psr/simple-cache 3.0.0) and 127
+development components marked `excluded`.
+
+PHPStan does not analyse `tests` and `bench`: at level max they report 327
+findings, nearly all mixed values read from fixture arrays (ADR-020, §8).
+
+## 2. Environment and Metadata
 
 | Item | Value |
-|------|-------|
-| PHP (analysis, tests, benchmark) | 8.4.23 CLI, static build, OPcache/JIT off |
-| PHP (mutation testing, second test run) | 8.4.26 CLI with pcov, system libxml |
-| Hardware | 1 vCPU |
-| Tools | PHPStan 2.2.16 · Psalm 6.19.1 · PHP-CS-Fixer 3.95.27 · PHPMD 2.15.0 · cognitive-complexity 1.2.0 · PHPUnit 11.5.56 · Infection 0.35.5 |
-| `kariricode/contract` | 2.11.0 fixture: Packagist 2.8.6 plus the interfaces added in 2.9.0, 2.10.0 and 2.11.0, rebuilt from their published signatures (ADR-014, ADR-016) |
+|---|---|
+| Runtime | PHP 8.4.28 CLI, PCOV 1.0.12 |
+| Toolchain | KaririCode Devkit 1.2.2 with the root configs (ADR-020): PHPUnit 11.5.56, PHPStan 2.3.7, Psalm 6.19.1, PHP-CS-Fixer 3.95.27, Infection 0.35.5, tomasvotruba/cognitive-complexity 1.2.0 |
+| Lock | `composer.lock` with the runtime and the symfony/* test dependencies, resolved from Packagist with a clean Composer home; no path repository |
+| `extra.kariricode` (gate G4, errata E-044) | `arfa` 1.3 level 1, `asvs` 5.0 level 2, `spec` 4.3.3, `error-code-range` DF 5100–5199 |
+| Error codes | `DfCode`, 21 codes in 5100–5139, prefix DF; CODE-BLOCKS.md row claimed, released when 6.0.0 is tagged (ADR-021) |
 
-## 2. Quality gate (§29.1)
-
-| Gate | Threshold | Measured | Verdict |
-|------|-----------|----------|---------|
-| `composer phpstan` | level max, 0 errors | 0 errors | pass |
-| `composer cs-check` | PER Coding Style | 0 of 165 files to fix | pass |
-| `composer complexity` | cyclomatic ≤ 10, parameters ≤ 4, cognitive ≤ 15 | 0 violations (worst: cyclomatic 9, cognitive 12) | pass |
-| nesting ≤ 3 (conformance suite) | tokenizer check | 0 violations after one fix (`XmlSource`) | pass |
-| `composer test` | green | 368 tests on PHP 8.4.23 and 8.4.26 | pass |
-| `composer test-conformance` | green | 26 tests | pass |
-| `composer psalm` | errorLevel 1, 0 errors | 0 errors; 97.98 % of types inferred | pass |
-| `composer security` | validate, audit, fail-closed suite | `composer.json` valid (strict); no advisories in the lock; 10 tests in group `security` | pass |
-| `composer infection` | MSI ≥ 80 % | 88.18 % (2022 mutants) | pass |
-
-The complexity tools were checked for false silence: with thresholds
-lowered to 4 they report 163 (PHPMD) and 33 (cognitive) findings.
-
-## 3. Conformance rules (§29.2)
+## 3. Conformance Rules (§29.2)
 
 | Rule | Enforced by |
 |------|-------------|
 | `declare(strict_types=1)`, one symbol per file, PSR-4 | `ArfaConformanceTest` |
-| Final concrete classes; readonly value objects, events, attributes; pure enums | `ArfaConformanceTest` |
+| Final concrete classes; readonly value objects, events, attributes; pure enums except the code table `DfCode` | `ArfaConformanceTest` |
 | No `*Interface`, `*Manager`, `*Helper`, `*Util`; no serialization methods | `ArfaConformanceTest` |
 | No zero-argument `getX()` or `setX()` (§18, E-042) | `SpecV43ConformanceTest` (reflection) |
 | No hooks on readonly state (§11, E-040) | `SpecV43ConformanceTest` (reflection) |
-| Docblock criteria (§17): C1 role, C2 preconditions and thread-safety, C3 side effects, C4 example; C5 references where they exist | `SpecV43ConformanceTest` checks C1–C4 (111 of 111 types) |
+| Docblock criteria (§17): C1 role, C2 preconditions and thread-safety, C3 side effects, C4 example; C5 references where they exist | `SpecV43ConformanceTest` checks C1–C4 |
 | No Level 2 claims (P3) in an L1 component | `SpecV43ConformanceTest` |
 | Every state guard has a `canX()` query | `SpecV43ConformanceTest` |
-| Inheritance ≤ 2 levels; no static state | `SpecV43ConformanceTest` (reflection) |
-| Nesting ≤ 3 | `SpecV43ConformanceTest` (tokenizer) |
-| Named exception factories only; codes in 5100-5199; `[DF_51xx]` prefix | `ArfaConformanceTest` |
-| Every factory declares an `ErrorKind` | `SpecV43Test` |
-| Every exception implements exactly the contract family of its kind (ADR-018, ADR-019) | `SpecV43ConformanceTest` (all 26 factories invoked) |
-| Every `#[CoversClass]` target exists (a stale one only fails under coverage) | `SpecV43ConformanceTest` |
-| Composer metadata and runtime dependencies | `ArfaConformanceTest` |
+| Inheritance ≤ 2 levels; no static state; nesting ≤ 3 | `SpecV43ConformanceTest` |
+| Every failure final, on a kariricode/exception family base, in one area; no code constants; `[DF_51xx]` prefix and `DfCode` on every factory | `ArfaConformanceTest`, `SpecV43Test` |
+| Every factory returns exactly the contract family of its kind (all 26) | `SpecV43ConformanceTest` |
+| `DfCode` matches its CODE-BLOCKS.md row and the documented layout | `CodeBlockRegistryTest` |
+| Toolchain pinned in `devkit.php`, no path repository, lock committed; runtime dependencies interface-only or built on the contract alone | `ArfaConformanceTest` |
+| Every `#[CoversClass]` target exists | `SpecV43ConformanceTest` |
 
-## 4. Error model (§8)
+## 4. Error Model (§8)
 
 Expected outcomes are values (`StageResult`, `SchemaResult`, dead letters).
-Failures carry an `ErrorKind`; state guards fail fast and each has a
-`canX()` query (SPEC-001 §16). Security paths fail closed: a failing rate
-limiter admits nothing, an allowlisted `HttpSource` refuses redirects and
-unlisted hosts, and `XmlSource` never expands external entities.
+Failures carry a `DfCode` and an `ErrorKind`; state guards fail fast and
+each has a `canX()` query (SPEC-001 §16). Security paths fail closed: a
+failing rate limiter admits nothing, an allowlisted `HttpSource` refuses
+redirects and unlisted hosts, and `XmlSource` never expands external
+entities.
 
-## 5. Security controls (ASVS 5.0, level 2 declared)
+## 5. Security Controls (ASVS 5.0, level 2 declared)
 
 | Control | Test |
 |---------|------|
@@ -75,77 +92,44 @@ unlisted hosts, and `XmlSource` never expands external entities.
 | Only http/https URLs; URLs redacted in errors | `SourcesAndSinksTest` |
 | CSV formula injection neutralised (opt-in; an ASVS level-3 item) | `SpecV43Test::testCsvSinkNeutralisesFormulasOnlyWhenAsked` |
 | Telemetry redaction (A09:2025, E-047) | `SpecV43Test`, `DecoratorContractTest` |
-| No secrets committed; bounded, stable dependency constraints | `SpecV43ConformanceTest` (group `security`) |
+| No secrets committed; bounded, stable dependency constraints | `SpecV43ConformanceTest` (group `security`), `tools/secret-scan.php` |
 
-## 6. Judgment calls
+## 6. Judgment Calls
 
 | Topic | Decision | Reason |
 |-------|----------|--------|
-| `Contract\Exception\*` | not implemented; `ErrorKind` carries the class | `kariricode/contract` does not publish it (ADR-013) |
-| `kariricode/contract` 2.10.0 | required; path repository until tagged | the ecosystem's resilience ports live there (ADR-014) |
-| Runtime dependencies | `kariricode/contract` and `psr/log`, `psr/event-dispatcher`, `psr/simple-cache` | all interface-only (checked by `ArfaConformanceTest`); logging, events and caching follow the PSRs, as kariricode/contract prescribes (ADR-019) |
+| Runtime dependencies | kariricode/contract, kariricode/exception, `psr/log`, `psr/event-dispatcher`, `psr/simple-cache` | the PSR packages and the contract are interface-only; kariricode/exception builds on the contract alone (checked by `ArfaConformanceTest`) |
 | Psalm | three scoped exceptions in `psalm.xml` | payloads are `mixed` by contract; docblock-narrowed input is still validated; duck-typed paths only |
 | PHPStan | one ignore rule, duck-typed paths only | ADR-005, narrowed by ADR-014 |
 | PER-CS 3.1 | checked with `@PER-CS`, which implements 3.0 | the only flagged difference is allowed by 3.1 (Spec E-046) |
-| Public methods ≤ 10 (soft) | `PipelineBuilder` 18, `PipelineRunnerProxy` 17 | one responsibility, the fluent configuration surface (ADR-013) |
-| Codes 5111 and 5130 | one code, two kinds each | stable codes; the kind refines them |
-| State guards | `Configuration` family | API misuse fails the same way every time; the async stack reads the contract this way and proposed it for 2.12; under the shared retry predicate a `Runtime` guard would be retried (ADR-019) |
+| Public methods ≤ 10 (soft) | `PipelineBuilder`, `PipelineRunnerProxy` over the budget | one responsibility, the fluent configuration surface (ADR-013) |
+| Codes 5111 and 5130 | one code, two families each | stable codes; the family and the kind refine them |
+| State guards | `Configuration` family | API misuse fails the same way every time; under the shared retry predicate a `Runtime` guard would be retried (ADR-019) |
 | Bridge tests against real code | Symfony ObjectMapper and ObjectNormalizer as development dependencies | the kariricode mapper and normalizer are not installable yet; their 3.1 and 4.x shapes are covered by faithful doubles (ADR-017) |
 | P5 profiles | out of scope | a process-level profiler's job; per-stage timings are correlated by trace id (ADR-015) |
 
-## 7. Mutation testing
+## 7. Mutation Testing
 
-| Measure | 5.0.0 | 5.0.1 | 5.1.0 | 6.0.0 |
-|---------|-------|-------|-------|-------|
-| Mutants (100 % covered) | 1971 | 2001 | 2069 | 2022 |
-| Killed / timed out / errored or syntax | 1729 / 12 / 3 | 1756 / 10 / 3 | 1804 / 12 / 1 | 1770 / 10 / 3 |
-| Escaped | 227 | 232 | 252 | 239 |
-| MSI | 88.48 % | 88.41 % | 87.82 % | **88.18 %** (gate: 80 %) |
+| Measure | 5.1.0 | 6.0.0 (2026-10-02) | 6.0.0 (2026-11-27) |
+|---------|-------|-------|-------|
+| Mutants (100 % covered) | 2069 | 2022 | 2032 |
+| Killed / timed out / errored or syntax | 1804 / 12 / 1 | 1770 / 10 / 3 | 1778 / 13 / 1 |
+| Escaped | 252 | 239 | 240 |
+| MSI | 87.82 % | 88.18 % | **88.19 %** (gate: 80 %) |
 
-New in 5.1.0: `MapperBridge` 32 of 42 mutants killed, `ObjectNormalizerBridge`
-20 of 23, `DataFlowServiceProvider` 3 of 4, the exception leaves and areas
-22 of 25. Changed in 6.0.0: `CachedSource` 63 of 63, `LoggingBridge` 63 of 65,
-`EventDispatcherBridge` 11 of 15, `CircuitBreakerBridge` 6 of 7.
+The 2026-11-27 run measures the failures on the kariricode/exception bases
+(ADR-021) with Infection 0.35.5 from the toolchain. Most escaped mutants
+sit in `SortStage` and `ValidatorBridge` (16 each), `BatchPipeline` (15),
+`GroupByStage`, `JsonSource` and `PipelineBuilder` (13 each). Surviving
+mutants include equivalent ones (`floor`/`ceil`/`round` all detect integral
+floats; `usleep(0)` is a no-op).
 
-The first 6.0.0 run aborted before mutating: a `#[CoversClass]` on the
-removed `RetryStrategy` only warns under coverage, and `failOnWarning` stops
-the initial run. The conformance suite now checks every target.
+## 8. Open Items
 
-New in 5.1.0: `MapperBridge` 32 of 42 mutants killed, `ObjectNormalizerBridge`
-20 of 23, `DataFlowServiceProvider` 3 of 4, the exception leaves and areas
-22 of 25.
-
-The first 5.0 run measured 76.54 % and failed the gate; the tests added
-then check documented behaviour, not implementation details. In 5.0.1 the
-two corrected bridges, which had no test before, kill 21 of 28
-(`ProcessorPipelineBridge`) and 8 of 10 (`NormalizerBridge`) mutants.
-Surviving mutants include equivalent ones (`floor`/`ceil`/`round` all
-detect integral floats; `usleep(0)` is a no-op). The weakest directories
-remain Stage and Aggregation, both 4.x code.
-
-## 8. Performance
-
-See SPEC-001 §18 (measured with `php bench/run.php` after the gates, on an
-otherwise idle machine).
-
-## 9. Supply chain (§32)
-
-| Requirement | State |
-|-------------|-------|
-| Committed `composer.lock` | yes; resolves `kariricode/contract` 2.11.0 from `../contract` until it is tagged (ADR-016) |
-| SBOM per release | `composer sbom`: CycloneDX 1.5, 4 runtime and 120 development components |
-| CI with pinned actions | `.github/workflows/ci.yml`; every action pinned by commit SHA; **not run yet** |
-| Signed release tags | at publication (`git tag -s`) |
-
-## 10. Open items
-
-- First CI run on GitHub, with `KARIRICODE_CONTRACT_REF` set to the 2.11.0
-  commit.
-- A contract family for state guards: DataFlow maps them to `Runtime`
-  (ADR-018); open question for kariricode/contract.
-- Test the bridges against the kariricode components themselves once they
-  are installable; today the Symfony implementations and faithful doubles
-  of the kariricode 3.1 and 4.x shapes stand in.
-- PSR-3/14/16 types on the logging, event and cache bridges (6.0.0).
-- Tag `kariricode/contract` and drop the path repository (ADR-016).
-- Copyright holder in `LICENSE`: personal name or the brand owner.
+| # | Item | Closes when |
+|---|---|---|
+| 1 | First CI run on GitHub | a green run on `main`; the status turns PASS |
+| 2 | `tests` and `bench` outside PHPStan (327 findings at level max) | the tests are typed and both paths join the analysis |
+| 3 | G3: independent review for P0 findings | a second reviewer signs off |
+| 4 | Test the bridges against the kariricode components themselves once they are installable | the Symfony stand-ins and doubles are replaced |
+| 5 | Copyright holder in `LICENSE`: personal name or the brand owner | decided by the maintainer |

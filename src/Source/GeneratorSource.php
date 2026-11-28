@@ -6,7 +6,7 @@ namespace KaririCode\DataFlow\Source;
 
 use KaririCode\DataFlow\Contract\Source;
 use KaririCode\DataFlow\Core\DataCursor;
-use KaririCode\DataFlow\Exception\SourceException;
+use KaririCode\DataFlow\Exception\SourceConfigurationException;
 
 /**
  * Source backed by a factory returning a Generator or any iterable.
@@ -55,7 +55,7 @@ final class GeneratorSource implements Source
         $produced = ($this->factory)();
 
         if (!is_iterable($produced)) {
-            throw SourceException::invalidConfiguration(
+            throw SourceConfigurationException::invalidConfiguration(
                 $this->sourceName,
                 'factory must return an iterable, got ' . get_debug_type($produced),
             );

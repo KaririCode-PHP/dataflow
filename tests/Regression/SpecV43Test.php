@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace KaririCode\DataFlow\Tests\Regression;
 
 use KaririCode\Contract\Resilience\RetryPolicy;
-use KaririCode\DataFlow\Tests\Fixture\RecordingLogger;
-use KaririCode\DataFlow\Tests\Fixture\RecordingDispatcher;
 use KaririCode\DataFlow\Configuration\HttpOptions;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\Stage;
@@ -16,10 +14,11 @@ use KaririCode\DataFlow\DataFlow;
 use KaririCode\DataFlow\Enum\ErrorKind;
 use KaririCode\DataFlow\Enum\ErrorPolicy;
 use KaririCode\DataFlow\Exception\DataFlowException;
+use KaririCode\DataFlow\Exception\DfCode;
 use KaririCode\DataFlow\Exception\PipelineException;
+use KaririCode\DataFlow\Exception\SinkConfigurationException;
 use KaririCode\DataFlow\Exception\SinkException;
 use KaririCode\DataFlow\Exception\SourceException;
-use KaririCode\DataFlow\Exception\StageException;
 use KaririCode\DataFlow\Exception\StageRuntimeException;
 use KaririCode\DataFlow\Integration\EventDispatcherBridge;
 use KaririCode\DataFlow\Integration\EventDispatcherObserver;
@@ -35,6 +34,8 @@ use KaririCode\DataFlow\Source\ArraySource;
 use KaririCode\DataFlow\Source\HttpSource;
 use KaririCode\DataFlow\Source\XmlSource;
 use KaririCode\DataFlow\Stage\MapStage;
+use KaririCode\DataFlow\Tests\Fixture\RecordingDispatcher;
+use KaririCode\DataFlow\Tests\Fixture\RecordingLogger;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
@@ -301,7 +302,7 @@ final class SpecV43Test extends TestCase
             $sink->write(new ImmutableRecord(0, ['a' => 1]));
             self::fail('write() before open() is a state guard breach');
         } catch (SinkException $e) {
-            self::assertSame([SinkException::NOT_OPEN, ErrorKind::StateGuard], [$e->getCode(), $e->kind]);
+            self::assertSame([DfCode::SinkNotOpen->value, ErrorKind::StateGuard], [$e->getCode(), $e->kind]);
         }
     }
 
@@ -309,10 +310,10 @@ final class SpecV43Test extends TestCase
     {
         foreach (glob(__DIR__ . '/../../src/Exception/*Exception.php') ?: [] as $file) {
             $code = (string) file_get_contents($file);
-            preg_match_all('/\w+::make\(\s*self::\w+,\s*(\S+)/', $code, $calls);
+            preg_match_all('/new self\(\s*DfCode::\w+,\s*(\S+)/', $code, $calls);
             preg_match_all('/public static function \w+\(/', $code, $factories);
 
-            self::assertCount(count($factories[0]), $calls[1], basename($file) . ': every factory goes through make()');
+            self::assertCount(count($factories[0]), $calls[1], basename($file) . ': every factory passes a DfCode case and a kind');
             foreach ($calls[1] as $kindArgument) {
                 self::assertStringStartsWith('ErrorKind::', $kindArgument, basename($file));
             }
@@ -348,7 +349,7 @@ final class SpecV43Test extends TestCase
 
         self::assertSame([\DomainException::class, \DomainException::class], $policy->seen);
         self::assertSame(1, $result->deadLetterCount);
-        self::assertInstanceOf(DataFlowException::class, SinkException::notOpen('x'));
+        self::assertInstanceOf(DataFlowException::class, SinkConfigurationException::notOpen('x'));
     }
 
     // ── Fakes ────────────────────────────────────────────────────────────

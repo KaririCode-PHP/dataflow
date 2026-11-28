@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Exception;
 
-use KaririCode\DataFlow\Enum\ErrorKind;
-
 /**
  * Record-level stage failures (DF_5111-DF_5119).
  *
@@ -14,11 +12,13 @@ use KaririCode\DataFlow\Enum\ErrorKind;
  * other Throwable escaping a stage is wrapped by processingFailed() so the
  * policy applies uniformly to built-in and custom stages.
  *
- * Preconditions: Created only through the named factories (Spec V4.3 §8);
- * messages never echo record values (E-047).
+ * Preconditions: implemented only by the final classes of this area, created
+ * through their named factories (Spec V4.3 §8); messages never echo record
+ * values (E-047).
  *
- * Concrete instances are final subclasses, one per kariricode/contract
- * exception family (ADR-018); catch this class for every stage failure.
+ * Its failures are final classes, one per kariricode/contract family, each on
+ * the kariricode/exception base of that family (ADR-018, ADR-021); catch
+ * this type for every stage failure.
  *
  * Thread-safety: immutable after construction.
  *
@@ -28,42 +28,10 @@ use KaririCode\DataFlow\Enum\ErrorKind;
  *
  * Example:
  *
- *    throw StageException::recordInvalid($this->name(), $record->index(), 'amount must be positive');
+ *    throw StageValidationException::recordInvalid($this->name(), $record->index(), 'amount must be positive');
+ *
+ * References: Spec V4.3.3 §8.4; ADR-018, ADR-021.
  *
  * @since 4.0.0
  */
-abstract class StageException extends DataFlowException
-{
-    public const int PROCESSING_FAILED     = 5111;
-    public const int INVALID_CONFIGURATION = 5112;
-
-    public static function processingFailed(string $stageName, int $recordIndex, \Throwable $cause): self
-    {
-        return StageRuntimeException::make(
-            self::PROCESSING_FAILED,
-            ErrorKind::Runtime,
-            "Stage '{$stageName}' failed on record #{$recordIndex}: {$cause->getMessage()}",
-            $cause,
-        );
-    }
-
-    public static function recordInvalid(string $stageName, int $recordIndex, string $reason): self
-    {
-        return StageValidationException::make(self::PROCESSING_FAILED, ErrorKind::Validation, "Stage '{$stageName}' rejected record #{$recordIndex}: {$reason}");
-    }
-
-    public static function undecoratable(string $decorator, string $innerName): self
-    {
-        return StageConfigurationException::make(
-            self::INVALID_CONFIGURATION,
-            ErrorKind::Configuration,
-            "Stage '{$decorator}' cannot decorate '{$innerName}': buffering and expanding stages lose "
-            . 'their capability behind a decorator and would drop records',
-        );
-    }
-
-    public static function invalidConfiguration(string $stageName, string $detail): self
-    {
-        return StageConfigurationException::make(self::INVALID_CONFIGURATION, ErrorKind::Configuration, "Stage '{$stageName}' misconfigured: {$detail}");
-    }
-}
+interface StageException extends DataFlowException {}

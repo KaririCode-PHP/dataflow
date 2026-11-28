@@ -7,7 +7,7 @@ namespace KaririCode\DataFlow\Stage;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\StatefulStage;
 use KaririCode\DataFlow\Core\StageResult;
-use KaririCode\DataFlow\Exception\StageException;
+use KaririCode\DataFlow\Exception\StageConfigurationException;
 
 /**
  * Drop records whose fingerprint was already seen in the current run.
@@ -68,7 +68,7 @@ final class DeduplicateStage implements StatefulStage
         private readonly int $capacity = 1_000_000,
     ) {
         if ($capacity < 1) {
-            throw StageException::invalidConfiguration($stageName, "capacity must be >= 1, got {$capacity}");
+            throw StageConfigurationException::invalidConfiguration($stageName, "capacity must be >= 1, got {$capacity}");
         }
 
         $this->fingerprint = $fingerprint(...);
@@ -88,7 +88,7 @@ final class DeduplicateStage implements StatefulStage
         $fields = array_values($fields);
 
         if ($fields === []) {
-            throw StageException::invalidConfiguration('deduplicate', 'at least one field is required');
+            throw StageConfigurationException::invalidConfiguration('deduplicate', 'at least one field is required');
         }
 
         return new self(

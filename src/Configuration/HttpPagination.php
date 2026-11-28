@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Configuration;
 
-use KaririCode\DataFlow\Exception\SourceException;
+use KaririCode\DataFlow\Exception\SourceConfigurationException;
 
 /**
  * How HttpSource walks pages: page-number or cursor extraction, with a page cap.
@@ -48,11 +48,11 @@ final readonly class HttpPagination
         $this->nextCursor = $nextCursor === null ? null : $nextCursor(...);
 
         if ($nextPage !== null && $nextCursor !== null) {
-            throw SourceException::invalidConfiguration('http', 'choose page-number or cursor pagination, not both');
+            throw SourceConfigurationException::invalidConfiguration('http', 'choose page-number or cursor pagination, not both');
         }
 
         if ($maxPages !== null && $maxPages < 1) {
-            throw SourceException::invalidConfiguration('http', "maxPages must be >= 1, got {$maxPages}");
+            throw SourceConfigurationException::invalidConfiguration('http', "maxPages must be >= 1, got {$maxPages}");
         }
     }
 

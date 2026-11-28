@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Configuration;
 
-use KaririCode\DataFlow\Exception\SourceException;
+use KaririCode\DataFlow\Exception\SourceConfigurationException;
 
 /**
  * CSV dialect shared by CsvSource and CsvSink: separator, enclosure, escape, header row.
@@ -38,7 +38,7 @@ final readonly class CsvDialect
         public bool $header = true,
     ) {
         if (strlen($separator) !== 1 || strlen($enclosure) !== 1 || strlen($escape) > 1 || $separator === $enclosure) {
-            throw SourceException::invalidConfiguration('csv', 'separator and enclosure must be distinct single bytes; escape must be empty or one byte');
+            throw SourceConfigurationException::invalidConfiguration('csv', 'separator and enclosure must be distinct single bytes; escape must be empty or one byte');
         }
     }
 }

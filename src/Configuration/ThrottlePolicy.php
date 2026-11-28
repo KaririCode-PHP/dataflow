@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Configuration;
 
-use KaririCode\DataFlow\Exception\SourceException;
+use KaririCode\DataFlow\Exception\SourceConfigurationException;
 
 /**
  * How RateLimiterBridge spends quota: key, cost per record and waiting budget.
@@ -35,7 +35,7 @@ final readonly class ThrottlePolicy
         public int $maxWaitSeconds = 60,
     ) {
         if ($cost < 1 || $maxWaitSeconds < 0) {
-            throw SourceException::invalidConfiguration('throttle', 'cost must be >= 1 and maxWaitSeconds >= 0');
+            throw SourceConfigurationException::invalidConfiguration('throttle', 'cost must be >= 1 and maxWaitSeconds >= 0');
         }
     }
 }

@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Sink;
 
-use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Configuration\CsvDialect;
+use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\Sink;
 use KaririCode\DataFlow\Enum\SaveMode;
+use KaririCode\DataFlow\Exception\SinkConfigurationException;
 use KaririCode\DataFlow\Exception\SinkException;
+use KaririCode\DataFlow\Exception\SinkRuntimeException;
+use KaririCode\DataFlow\Exception\SinkValidationException;
 
 /**
  * Buffered CSV writer with fixed columns (Python csv.DictWriter semantics).
@@ -104,7 +107,7 @@ final class CsvSink implements Sink
         $handle = @fopen($this->path, $appending ? 'a' : 'w');
 
         if ($handle === false) {
-            throw SinkException::ioFailed($this->name(), 'cannot open file for writing');
+            throw SinkRuntimeException::ioFailed($this->name(), 'cannot open file for writing');
         }
 
         $this->handle        = $handle;
@@ -115,7 +118,7 @@ final class CsvSink implements Sink
     private function keepsExistingFile(): bool
     {
         return match ($this->saveMode) {
-            SaveMode::ErrorIfExists  => throw SinkException::ioFailed($this->name(), 'file already exists and SaveMode::ErrorIfExists is set'),
+            SaveMode::ErrorIfExists  => throw SinkRuntimeException::ioFailed($this->name(), 'file already exists and SaveMode::ErrorIfExists is set'),
             SaveMode::IgnoreIfExists => true,
             default                  => false,
         };
@@ -129,20 +132,20 @@ final class CsvSink implements Sink
         }
 
         if ($this->handle === null) {
-            throw SinkException::notOpen($this->name());
+            throw SinkConfigurationException::notOpen($this->name());
         }
 
         $payload = $record->payload();
 
         if (!is_array($payload)) {
-            throw SinkException::recordRejected($this->name(), $record->index(), 'payload must be an array, got ' . get_debug_type($payload));
+            throw SinkValidationException::recordRejected($this->name(), $record->index(), 'payload must be an array, got ' . get_debug_type($payload));
         }
 
         $this->columns ??= array_keys($payload);
         $extra = array_diff_key($payload, array_flip($this->columns));
 
         if ($extra !== []) {
-            throw SinkException::recordRejected(
+            throw SinkValidationException::recordRejected(
                 $this->name(),
                 $record->index(),
                 'fields not in the CSV header: ' . implode(', ', array_keys($extra)),
@@ -154,7 +157,7 @@ final class CsvSink implements Sink
             try {
                 $row[] = $this->cell($payload[$column] ?? null);
             } catch (SinkException $e) {
-                throw SinkException::recordRejected($this->name(), $record->index(), "field '{$column}': {$e->getMessage()}");
+                throw SinkValidationException::recordRejected($this->name(), $record->index(), "field '{$column}': {$e->getMessage()}");
             }
         }
 
@@ -183,7 +186,7 @@ final class CsvSink implements Sink
         $this->buffer = [];
 
         if (!fflush($handle)) {
-            throw SinkException::ioFailed($this->name(), 'fflush failed');
+            throw SinkRuntimeException::ioFailed($this->name(), 'fflush failed');
         }
     }
 
@@ -225,7 +228,7 @@ final class CsvSink implements Sink
     private function put(mixed $handle, array $row): void
     {
         if (fputcsv($handle, $row, $this->dialect->separator, $this->dialect->enclosure, $this->dialect->escape) === false) {
-            throw SinkException::ioFailed($this->name(), 'fputcsv failed');
+            throw SinkRuntimeException::ioFailed($this->name(), 'fputcsv failed');
         }
     }
 
@@ -235,7 +238,7 @@ final class CsvSink implements Sink
         $reader = @fopen($this->path, 'r');
 
         if ($reader === false) {
-            throw SinkException::ioFailed($this->name(), 'cannot read existing header for append');
+            throw SinkRuntimeException::ioFailed($this->name(), 'cannot read existing header for append');
         }
 
         try {

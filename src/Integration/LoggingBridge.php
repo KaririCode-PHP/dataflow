@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace KaririCode\DataFlow\Integration;
 
 use KaririCode\DataFlow\Contract\BufferingStage;
-use Psr\Log\LoggerInterface;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\ExpandingStage;
 use KaririCode\DataFlow\Contract\RunAware;
@@ -15,7 +14,8 @@ use KaririCode\DataFlow\Core\RunContext;
 use KaririCode\DataFlow\Core\StageResult;
 use KaririCode\DataFlow\Enum\StageOutcome;
 use KaririCode\DataFlow\Exception\DataFlowException;
-use KaririCode\DataFlow\Exception\StageException;
+use KaririCode\DataFlow\Exception\StageConfigurationException;
+use Psr\Log\LoggerInterface;
 
 /**
  * PSR-3 structured logging around a stage, correlated by the run's trace id.
@@ -59,7 +59,7 @@ final class LoggingBridge implements StatefulStage, RunAware
         private readonly bool $exposeExceptionMessages = false,
     ) {
         if ($inner instanceof BufferingStage || $inner instanceof ExpandingStage) {
-            throw StageException::undecoratable('logging', $inner->name());
+            throw StageConfigurationException::undecoratable('logging', $inner->name());
         }
     }
 

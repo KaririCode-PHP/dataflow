@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Exception;
 
-use KaririCode\Contract\Exception\Runtime;
+use KaririCode\DataFlow\Enum\ErrorKind;
+use KaririCode\Exception\RuntimeException;
 
 /**
  * Pipeline failure of the Runtime family: an infrastructure or processing fault, which a RetryPolicy may repeat (HTTP edge: 500 or 503).
  *
- * Created only by PipelineException's factories. Catch PipelineException for every
+ * Created only by its named factories below. Catch PipelineException for every
  * pipeline failure, or Contract\Exception\Runtime to handle the family at
  * an edge regardless of the component that threw it.
  *
- * Preconditions: created only through PipelineException's named factories.
+ * Preconditions: created only through its named factories.
  *
  * Thread-safety: immutable after construction.
  *
@@ -26,8 +27,25 @@ use KaririCode\Contract\Exception\Runtime;
  *
  *    catch (Runtime $failure) { $edge->respond($failure); }
  *
- * References: kariricode/contract 2.11.0, namespace Exception (Spec V4.3.3 §8.4); ADR-018.
+ * References: kariricode/contract 2.11.0, namespace Exception (Spec V4.3.3
+ * §8.4); kariricode/exception 2.0, the family bases; ADR-018, ADR-021.
  *
  * @since 5.1.0
  */
-final class PipelineRuntimeException extends PipelineException implements Runtime {}
+final class PipelineRuntimeException extends RuntimeException implements PipelineException
+{
+    private function __construct(DfCode $code, public readonly ErrorKind $kind, string $message, ?\Throwable $previous = null)
+    {
+        parent::__construct(errorCode: $code, message: $message, previous: $previous);
+    }
+
+    public static function checkpointFailed(string $path, string $detail): self
+    {
+        return new self(DfCode::CheckpointFailed, ErrorKind::Runtime, "Checkpoint '{$path}' could not be persisted: {$detail}");
+    }
+
+    public static function stageFailed(string $stageName, \Throwable $cause): self
+    {
+        return new self(DfCode::StageFailed, ErrorKind::Runtime, "Stage '{$stageName}' failed: {$cause->getMessage()}", $cause);
+    }
+}

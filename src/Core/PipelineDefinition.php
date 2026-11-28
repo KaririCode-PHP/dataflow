@@ -9,7 +9,7 @@ use KaririCode\DataFlow\Contract\BufferingStage;
 use KaririCode\DataFlow\Contract\Sink;
 use KaririCode\DataFlow\Contract\Source;
 use KaririCode\DataFlow\Contract\Stage;
-use KaririCode\DataFlow\Exception\PipelineException;
+use KaririCode\DataFlow\Exception\PipelineConfigurationException;
 
 /**
  * Immutable, validated configuration of one pipeline.
@@ -48,11 +48,11 @@ final readonly class PipelineDefinition
         $name = $settings->instrumentation->name;
 
         if (!array_is_list($stages) || !array_all($stages, static fn(mixed $s): bool => $s instanceof Stage)) {
-            throw PipelineException::invalidConfiguration($name, 'stages must be a list of Stage instances');
+            throw PipelineConfigurationException::invalidConfiguration($name, 'stages must be a list of Stage instances');
         }
 
         if ($settings->recovery->checkpoint !== null && array_any($stages, static fn(Stage $s): bool => $s instanceof BufferingStage)) {
-            throw PipelineException::invalidConfiguration(
+            throw PipelineConfigurationException::invalidConfiguration(
                 $name,
                 'checkpointing cannot be combined with a BufferingStage (GroupBy/Sort): a resumed run would aggregate a partial dataset',
             );

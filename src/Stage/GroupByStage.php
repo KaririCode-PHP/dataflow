@@ -10,7 +10,9 @@ use KaririCode\DataFlow\Contract\BufferingStage;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Core\ImmutableRecord;
 use KaririCode\DataFlow\Core\StageResult;
+use KaririCode\DataFlow\Exception\StageConfigurationException;
 use KaririCode\DataFlow\Exception\StageException;
+use KaririCode\DataFlow\Exception\StageValidationException;
 
 /**
  * Hash aggregation: groups records by key fields and aggregates each group.
@@ -64,11 +66,11 @@ final class GroupByStage implements BufferingStage
         private readonly string $stageName    = 'group-by',
     ) {
         if ($groupKeys === [] || !array_all($groupKeys, static fn(mixed $k): bool => is_string($k) && $k !== '')) {
-            throw StageException::invalidConfiguration($stageName, 'at least one non-empty group key field is required');
+            throw StageConfigurationException::invalidConfiguration($stageName, 'at least one non-empty group key field is required');
         }
 
         if (!array_all($aggregations, static fn(mixed $a): bool => $a instanceof Aggregation)) {
-            throw StageException::invalidConfiguration($stageName, 'aggregations must implement Aggregation');
+            throw StageConfigurationException::invalidConfiguration($stageName, 'aggregations must implement Aggregation');
         }
 
         $outputs = array_map(static fn(Aggregation $a): string => $a->outputField(), $aggregations);
@@ -78,7 +80,7 @@ final class GroupByStage implements BufferingStage
         ]);
 
         if ($clashes !== []) {
-            throw StageException::invalidConfiguration(
+            throw StageConfigurationException::invalidConfiguration(
                 $stageName,
                 'aggregation output fields collide: ' . implode(', ', $clashes),
             );
@@ -116,7 +118,7 @@ final class GroupByStage implements BufferingStage
         $payload = $record->payload();
 
         if (!is_array($payload)) {
-            throw StageException::recordInvalid(
+            throw StageValidationException::recordInvalid(
                 $this->stageName,
                 $record->index(),
                 'payload must be an array, got ' . get_debug_type($payload),

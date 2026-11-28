@@ -7,7 +7,7 @@ namespace KaririCode\DataFlow\Stage;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\Stage;
 use KaririCode\DataFlow\Core\StageResult;
-use KaririCode\DataFlow\Exception\StageException;
+use KaririCode\DataFlow\Exception\StageRuntimeException;
 
 /**
  * Enrich record payloads by merging data from an external source.
@@ -63,7 +63,7 @@ final class EnrichStage implements Stage
         try {
             $extra = ($this->enricher)($record->payload());
         } catch (\Throwable $e) {
-            throw StageException::processingFailed($this->stageName, $record->index(), $e);
+            throw StageRuntimeException::processingFailed($this->stageName, $record->index(), $e);
         }
 
         $payload    = $record->payload();

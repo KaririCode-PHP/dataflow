@@ -8,7 +8,10 @@ use KaririCode\Contract\Processor\ProcessingResult;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\Stage;
 use KaririCode\DataFlow\Core\StageResult;
+use KaririCode\DataFlow\Exception\StageConfigurationException;
 use KaririCode\DataFlow\Exception\StageException;
+use KaririCode\DataFlow\Exception\StageRuntimeException;
+use KaririCode\DataFlow\Exception\StageValidationException;
 
 /**
  * Runs a processor or a kariricode/processor-pipeline Pipeline as a stage.
@@ -46,7 +49,7 @@ final class ProcessorPipelineBridge implements Stage
         private readonly string $stageName = 'processor-pipeline',
     ) {
         if (!method_exists($processor, 'process')) {
-            throw StageException::invalidConfiguration($stageName, 'processor must expose process(mixed $input): mixed');
+            throw StageConfigurationException::invalidConfiguration($stageName, 'processor must expose process(mixed $input): mixed');
         }
     }
 
@@ -56,13 +59,13 @@ final class ProcessorPipelineBridge implements Stage
         try {
             $result = $this->processor->process($record->payload());
         } catch (\Throwable $e) {
-            throw StageException::processingFailed($this->stageName, $record->index(), $e);
+            throw StageRuntimeException::processingFailed($this->stageName, $record->index(), $e);
         }
 
         $errors = self::errorsOf($result);
 
         if ($errors !== []) {
-            throw StageException::recordInvalid($this->stageName, $record->index(), self::describe($errors));
+            throw StageValidationException::recordInvalid($this->stageName, $record->index(), self::describe($errors));
         }
 
         return StageResult::continue($record->withPayload(self::outputOf($result)));

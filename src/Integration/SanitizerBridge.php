@@ -8,6 +8,7 @@ use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\Stage;
 use KaririCode\DataFlow\Core\StageResult;
 use KaririCode\DataFlow\Enum\ErrorPolicy;
+use KaririCode\DataFlow\Exception\StageConfigurationException;
 use KaririCode\DataFlow\Exception\StageException;
 
 /**
@@ -48,7 +49,7 @@ final class SanitizerBridge implements Stage
         private readonly string      $stageName  = 'sanitizer',
     ) {
         if (!method_exists($sanitizer, 'sanitize')) {
-            throw StageException::invalidConfiguration($stageName, 'sanitizer must expose sanitize(array $data, array $rules)');
+            throw StageConfigurationException::invalidConfiguration($stageName, 'sanitizer must expose sanitize(array $data, array $rules)');
         }
     }
 

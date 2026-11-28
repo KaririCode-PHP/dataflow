@@ -38,7 +38,8 @@ signed tags (`git tag -s`). Measured results and every judgment call live in
 
 - `declare(strict_types=1)`, one symbol per file, PSR-4, PER Coding Style 3.1.
 - Concrete classes are `final`; value objects, events and attributes are
-  `final readonly`; no property hooks on readonly state; enums are pure.
+  `final readonly`; no property hooks on readonly state; enums are pure,
+  except the code table `DfCode`.
 - No `*Interface`, `*Manager`, `*Helper`, `*Util` names; no
   `toArray()/fromArray()/jsonSerialize()`; no zero-argument `getX()` or
   `setX()` methods; no static properties; inheritance at most two levels.
@@ -49,11 +50,13 @@ signed tags (`git tag -s`). Measured results and every judgment call live in
   and `Thread-safety:` (C2), `Side effects:` (C3), an `Example:` (C4) and
   references with `@see` where they exist (C5), plus the ARFA principle or
   Spec section and `@since`; the conformance suite checks C1 to C4.
-- Exceptions: named factories only, never `throw new`; every factory sets
-  an `ErrorKind` and instantiates the leaf of its `kariricode/contract`
-  family (`SourceNotFoundException::make(…)`, ADR-018); integer code in 5100-5199 with the `[DF_51xx]` prefix;
-  messages never echo record values (E-047). A state guard ships with a
-  `canX()` query.
+- Exceptions: named factories only, never `throw new`; each failure is a
+  final class on the kariricode/exception base of its family, in one area
+  (`PipelineException`, `StageException`, `SourceException` or
+  `SinkException`, all interfaces), and its factories pass a `DfCode` case
+  and an `ErrorKind` (ADR-018, ADR-021); the base writes the `[DF_51xx]`
+  prefix; messages never echo record values (E-047). A state guard ships
+  with a `canX()` query.
 - Telemetry never carries payloads; keep redaction the default.
 - Inter-component coupling goes through `kariricode/contract` ports where
   one exists (ADR-014); logging, events and caching through PSR-3, PSR-14 and

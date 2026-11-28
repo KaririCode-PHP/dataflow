@@ -4,19 +4,18 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Tests\Regression;
 
-use KaririCode\DataFlow\Core\ImmutableRecord;
 use KaririCode\Contract\Resilience\CallNotPermittedException;
-use KaririCode\DataFlow\Tests\Fixture\RecordingDispatcher;
-use KaririCode\DataFlow\Tests\Fixture\RecordingLogger;
-use KaririCode\DataFlow\Configuration\ThrottlePolicy;
+use KaririCode\Contract\Resilience\CircuitBreaker;
 use KaririCode\Contract\Resilience\RateLimitDecision;
 use KaririCode\Contract\Resilience\RateLimiter;
-use KaririCode\Contract\Resilience\CircuitBreaker;
+use KaririCode\DataFlow\Configuration\ThrottlePolicy;
+use KaririCode\DataFlow\Core\ImmutableRecord;
 use KaririCode\DataFlow\DataFlow;
 use KaririCode\DataFlow\Enum\ErrorPolicy;
 use KaririCode\DataFlow\Enum\StageOutcome;
 use KaririCode\DataFlow\Event\PipelineCompleted;
 use KaririCode\DataFlow\Event\PipelineStarted;
+use KaririCode\DataFlow\Exception\DfCode;
 use KaririCode\DataFlow\Exception\PipelineException;
 use KaririCode\DataFlow\Exception\SourceException;
 use KaririCode\DataFlow\Exception\StageException;
@@ -34,6 +33,8 @@ use KaririCode\DataFlow\Stage\FlatMapStage;
 use KaririCode\DataFlow\Stage\GroupByStage;
 use KaririCode\DataFlow\Stage\LimitStage;
 use KaririCode\DataFlow\Stage\MapStage;
+use KaririCode\DataFlow\Tests\Fixture\RecordingDispatcher;
+use KaririCode\DataFlow\Tests\Fixture\RecordingLogger;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -107,7 +108,7 @@ final class BridgeSemanticsTest extends TestCase
         };
 
         $this->expectException(PipelineException::class);
-        $this->expectExceptionCode(PipelineException::STAGE_FAILED);
+        $this->expectExceptionCode(DfCode::StageFailed->value);
 
         DataFlow::pipeline()->from(new ArraySource([['a' => 1]]))
             ->pipe(new SanitizerBridge($engine, [], ErrorPolicy::Fail))
@@ -136,7 +137,7 @@ final class BridgeSemanticsTest extends TestCase
         };
 
         $this->expectException(StageException::class);
-        $this->expectExceptionCode(StageException::INVALID_CONFIGURATION);
+        $this->expectExceptionCode(DfCode::StageMisconfigured->value);
         (new SanitizerBridge($engine))->process($this->record(['a' => 1]));
     }
 
@@ -189,7 +190,7 @@ final class BridgeSemanticsTest extends TestCase
                 new LoggingBridge($logger, $inner);
                 self::fail('decorating ' . $inner->name() . ' must be refused');
             } catch (StageException $e) {
-                self::assertSame(StageException::INVALID_CONFIGURATION, $e->getCode());
+                self::assertSame(DfCode::StageMisconfigured->value, $e->getCode());
             }
         }
 
@@ -221,7 +222,7 @@ final class BridgeSemanticsTest extends TestCase
         $source->open();
 
         $this->expectException(SourceException::class);
-        $this->expectExceptionCode(SourceException::READ_ERROR);
+        $this->expectExceptionCode(DfCode::SourceReadError->value);
         iterator_to_array($source->cursor());
     }
 

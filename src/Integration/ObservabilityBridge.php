@@ -7,12 +7,12 @@ namespace KaririCode\DataFlow\Integration;
 use KaririCode\DataFlow\Contract\BufferingStage;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\ExpandingStage;
-use KaririCode\DataFlow\Contract\Stage;
 use KaririCode\DataFlow\Contract\RunAware;
+use KaririCode\DataFlow\Contract\Stage;
 use KaririCode\DataFlow\Contract\StatefulStage;
 use KaririCode\DataFlow\Core\RunContext;
 use KaririCode\DataFlow\Core\StageResult;
-use KaririCode\DataFlow\Exception\StageException;
+use KaririCode\DataFlow\Exception\StageConfigurationException;
 
 /**
  * Stage-level metrics for kariricode/observability (decorator, ADR-008).
@@ -50,7 +50,7 @@ final class ObservabilityBridge implements StatefulStage, RunAware
         private readonly ?object $meter = null,
     ) {
         if ($inner instanceof BufferingStage || $inner instanceof ExpandingStage) {
-            throw StageException::undecoratable('observability', $inner->name());
+            throw StageConfigurationException::undecoratable('observability', $inner->name());
         }
     }
 

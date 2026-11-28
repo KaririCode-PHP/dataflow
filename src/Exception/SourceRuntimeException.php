@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Exception;
 
-use KaririCode\Contract\Exception\Runtime;
+use KaririCode\DataFlow\Enum\ErrorKind;
+use KaririCode\Exception\RuntimeException;
 
 /**
  * Source failure of the Runtime family: an infrastructure or processing fault, which a RetryPolicy may repeat (HTTP edge: 500 or 503).
  *
- * Created only by SourceException's factories. Catch SourceException for every
+ * Created only by its named factories below. Catch SourceException for every
  * source failure, or Contract\Exception\Runtime to handle the family at
  * an edge regardless of the component that threw it.
  *
- * Preconditions: created only through SourceException's named factories.
+ * Preconditions: created only through its named factories.
  *
  * Thread-safety: immutable after construction.
  *
@@ -26,8 +27,35 @@ use KaririCode\Contract\Exception\Runtime;
  *
  *    catch (Runtime $failure) { $edge->respond($failure); }
  *
- * References: kariricode/contract 2.11.0, namespace Exception (Spec V4.3.3 §8.4); ADR-018.
+ * References: kariricode/contract 2.11.0, namespace Exception (Spec V4.3.3
+ * §8.4); kariricode/exception 2.0, the family bases; ADR-018, ADR-021.
  *
  * @since 5.1.0
  */
-final class SourceRuntimeException extends SourceException implements Runtime {}
+final class SourceRuntimeException extends RuntimeException implements SourceException
+{
+    private function __construct(DfCode $code, public readonly ErrorKind $kind, string $message, ?\Throwable $previous = null)
+    {
+        parent::__construct(errorCode: $code, message: $message, previous: $previous);
+    }
+
+    public static function openFailed(string $sourceName, \Throwable $cause): self
+    {
+        return new self(
+            DfCode::SourceOpenFailed,
+            ErrorKind::Runtime,
+            "Source '{$sourceName}' failed to open: {$cause->getMessage()}",
+            $cause,
+        );
+    }
+
+    public static function readError(string $sourceName, \Throwable $cause): self
+    {
+        return new self(DfCode::SourceReadError, ErrorKind::Runtime, "Source '{$sourceName}' read error: {$cause->getMessage()}", $cause);
+    }
+
+    public static function readFailed(string $sourceName, string $detail): self
+    {
+        return new self(DfCode::SourceReadError, ErrorKind::Runtime, "Source '{$sourceName}' read error: {$detail}");
+    }
+}

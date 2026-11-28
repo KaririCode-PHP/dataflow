@@ -13,6 +13,7 @@ use KaririCode\DataFlow\Configuration\RecoveryPolicy;
 use KaririCode\DataFlow\Enum\ErrorPolicy;
 use KaririCode\DataFlow\Enum\PipelineMode;
 use KaririCode\DataFlow\Exception\DataFlowException;
+use KaririCode\DataFlow\Exception\DfCode;
 use KaririCode\DataFlow\Exception\SinkException;
 use KaririCode\DataFlow\Schema\SchemaColumn;
 use KaririCode\DataFlow\Schema\SchemaType;
@@ -180,7 +181,7 @@ final class SettingsContractTest extends TestCase
         self::assertSame('{"a":[1,2]}', ValueFormatter::toText(['a' => [1, 2]]));
 
         $this->expectException(SinkException::class);
-        $this->expectExceptionCode(SinkException::UNSUPPORTED_VALUE);
+        $this->expectExceptionCode(DfCode::UnsupportedValue->value);
         ValueFormatter::toText(new \stdClass());
     }
 }

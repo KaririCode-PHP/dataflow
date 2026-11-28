@@ -12,10 +12,10 @@ use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\Stage;
 use KaririCode\DataFlow\Core\StageResult;
 use KaririCode\DataFlow\DataFlow;
-use KaririCode\DataFlow\Exception\PipelineException;
-use KaririCode\DataFlow\Exception\SinkException;
-use KaririCode\DataFlow\Exception\SourceException;
-use KaririCode\DataFlow\Exception\StageException;
+use KaririCode\DataFlow\Exception\PipelineConfigurationException;
+use KaririCode\DataFlow\Exception\SinkConfigurationException;
+use KaririCode\DataFlow\Exception\SourceConfigurationException;
+use KaririCode\DataFlow\Exception\StageValidationException;
 use KaririCode\DataFlow\Integration\CircuitBreakerBridge;
 use KaririCode\DataFlow\Sink\ArraySink;
 use KaririCode\DataFlow\Source\ArraySource;
@@ -52,7 +52,7 @@ final class Version6Test extends TestCase
         $invalid = new class implements Stage {
             public function process(DataRecord $record): StageResult
             {
-                throw StageException::recordInvalid('rules', $record->index(), 'email is required');
+                throw StageValidationException::recordInvalid('rules', $record->index(), 'email is required');
             }
 
             public function name(): string
@@ -68,7 +68,7 @@ final class Version6Test extends TestCase
 
     public function testStateGuardsBelongToTheConfigurationFamily(): void
     {
-        foreach ([PipelineException::alreadyRunning('p'), SourceException::cursorExhausted('s'), SinkException::notOpen('k')] as $guard) {
+        foreach ([PipelineConfigurationException::alreadyRunning('p'), SourceConfigurationException::cursorExhausted('s'), SinkConfigurationException::notOpen('k')] as $guard) {
             self::assertInstanceOf(Configuration::class, $guard);
             self::assertNotInstanceOf(Runtime::class, $guard);
             self::assertFalse((new AttemptsRetryPolicy())->shouldRetry($guard, 1), $guard::class);

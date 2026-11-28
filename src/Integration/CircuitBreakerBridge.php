@@ -8,11 +8,12 @@ use KaririCode\Contract\Resilience\CircuitBreaker;
 use KaririCode\DataFlow\Contract\BufferingStage;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\ExpandingStage;
-use KaririCode\DataFlow\Contract\Stage;
 use KaririCode\DataFlow\Contract\RunAware;
+use KaririCode\DataFlow\Contract\Stage;
 use KaririCode\DataFlow\Contract\StatefulStage;
 use KaririCode\DataFlow\Core\RunContext;
 use KaririCode\DataFlow\Core\StageResult;
+use KaririCode\DataFlow\Exception\StageConfigurationException;
 use KaririCode\DataFlow\Exception\StageException;
 
 /**
@@ -54,7 +55,7 @@ final readonly class CircuitBreakerBridge implements StatefulStage, RunAware
         private CircuitBreaker $circuitBreaker,
     ) {
         if ($inner instanceof BufferingStage || $inner instanceof ExpandingStage) {
-            throw StageException::undecoratable('circuit-breaker', $inner->name());
+            throw StageConfigurationException::undecoratable('circuit-breaker', $inner->name());
         }
     }
 
@@ -64,7 +65,7 @@ final readonly class CircuitBreakerBridge implements StatefulStage, RunAware
         $result = $this->circuitBreaker->execute(fn(): StageResult => $this->inner->process($record));
 
         if (!$result instanceof StageResult) {
-            throw StageException::invalidConfiguration(
+            throw StageConfigurationException::invalidConfiguration(
                 $this->inner->name(),
                 'circuit breaker must return the guarded callable result, got ' . get_debug_type($result),
             );

@@ -134,17 +134,27 @@ final class SpecV43ConformanceTest extends TestCase
         $checked = 0;
 
         foreach ([PipelineException::class, StageException::class, SourceException::class, SinkException::class] as $area) {
-            foreach ((new \ReflectionClass($area))->getMethods(\ReflectionMethod::IS_STATIC | \ReflectionMethod::IS_PUBLIC) as $factory) {
-                if ($factory->getDeclaringClass()->getName() !== $area) {
+            $prefix = substr((new \ReflectionClass($area))->getShortName(), 0, -strlen('Exception'));
+
+            // ADR-021: the factories live on the final classes of the area.
+            foreach (glob(__DIR__ . "/../../src/Exception/{$prefix}*Exception.php") ?: [] as $file) {
+                $class = new \ReflectionClass('KaririCode\\DataFlow\\Exception\\' . basename($file, '.php'));
+                if ($class->isInterface()) {
                     continue;
                 }
 
-                $failure     = $factory->invokeArgs(null, array_map(self::sample(...), $factory->getParameters()));
-                $implemented = array_values(array_filter($families, static fn(string $family): bool => $failure instanceof $family));
+                foreach ($class->getMethods(\ReflectionMethod::IS_STATIC) as $factory) {
+                    if (!$factory->isPublic() || $factory->getDeclaringClass()->getName() !== $class->getName()) {
+                        continue;
+                    }
 
-                self::assertInstanceOf($area, $failure);
-                self::assertSame([$expected[$failure->kind->name]], $implemented, "{$area}::{$factory->getName()}()");
-                ++$checked;
+                    $failure     = $factory->invokeArgs(null, array_map(self::sample(...), $factory->getParameters()));
+                    $implemented = array_values(array_filter($families, static fn(string $family): bool => $failure instanceof $family));
+
+                    self::assertInstanceOf($area, $failure);
+                    self::assertSame([$expected[$failure->kind->name]], $implemented, "{$class->getShortName()}::{$factory->getName()}()");
+                    ++$checked;
+                }
             }
         }
 

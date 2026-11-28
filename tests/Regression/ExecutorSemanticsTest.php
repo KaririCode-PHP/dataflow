@@ -5,17 +5,17 @@ declare(strict_types=1);
 namespace KaririCode\DataFlow\Tests\Regression;
 
 use KaririCode\DataFlow\Contract\DataRecord;
-use KaririCode\DataFlow\Tests\Fixture\AttemptsRetryPolicy;
-use KaririCode\DataFlow\Core\RunContext;
 use KaririCode\DataFlow\Contract\PipelineObserver;
 use KaririCode\DataFlow\Contract\Sink;
 use KaririCode\DataFlow\Contract\Source;
 use KaririCode\DataFlow\Core\DataCursor;
 use KaririCode\DataFlow\Core\PipelineDefinition;
 use KaririCode\DataFlow\Core\PipelineResult;
+use KaririCode\DataFlow\Core\RunContext;
 use KaririCode\DataFlow\DataFlow;
 use KaririCode\DataFlow\Enum\ErrorPolicy;
 use KaririCode\DataFlow\Enum\PipelineMode;
+use KaririCode\DataFlow\Exception\DfCode;
 use KaririCode\DataFlow\Exception\PipelineException;
 use KaririCode\DataFlow\Pipeline\BatchPipeline;
 use KaririCode\DataFlow\Resilience\Checkpoint;
@@ -34,6 +34,7 @@ use KaririCode\DataFlow\Stage\LimitStage;
 use KaririCode\DataFlow\Stage\MapStage;
 use KaririCode\DataFlow\Stage\TapStage;
 use KaririCode\DataFlow\Stage\ValidateStage;
+use KaririCode\DataFlow\Tests\Fixture\AttemptsRetryPolicy;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -95,7 +96,7 @@ final class ExecutorSemanticsTest extends TestCase
     public function testForeignExceptionHonoursFailPolicy(): void
     {
         $this->expectException(PipelineException::class);
-        $this->expectExceptionCode(PipelineException::STAGE_FAILED);
+        $this->expectExceptionCode(DfCode::StageFailed->value);
 
         DataFlow::pipeline()
             ->from(new ArraySource($this->numbers(3)))
@@ -108,7 +109,7 @@ final class ExecutorSemanticsTest extends TestCase
     public function testValidateStageFailHaltsEvenUnderDeadLetterPipelinePolicy(): void
     {
         $this->expectException(PipelineException::class);
-        $this->expectExceptionCode(PipelineException::STAGE_FAILED);
+        $this->expectExceptionCode(DfCode::StageFailed->value);
 
         DataFlow::pipeline()
             ->from(new ArraySource([['email' => '']]))
@@ -191,7 +192,7 @@ final class ExecutorSemanticsTest extends TestCase
         self::assertStringContainsString('CSV row 3 has 3 fields', $result->deadLetterRecords[0]->deadLetterReason() ?? '');
 
         $this->expectException(PipelineException::class);
-        $this->expectExceptionCode(PipelineException::RECORD_REJECTED);
+        $this->expectExceptionCode(DfCode::RecordRejected->value);
         DataFlow::pipeline()->from(new CsvSource($path))->onError(ErrorPolicy::Fail)->into(new ArraySink())->run();
     }
 
@@ -246,7 +247,7 @@ final class ExecutorSemanticsTest extends TestCase
         $pipeline = new BatchPipeline($def);
 
         $this->expectException(PipelineException::class);
-        $this->expectExceptionCode(PipelineException::ALREADY_RUNNING);
+        $this->expectExceptionCode(DfCode::PipelineAlreadyRunning->value);
         $pipeline->run();
     }
 
@@ -372,7 +373,7 @@ final class ExecutorSemanticsTest extends TestCase
     public function testCheckpointWithBufferingStageIsRejected(): void
     {
         $this->expectException(PipelineException::class);
-        $this->expectExceptionCode(PipelineException::INVALID_CONFIGURATION);
+        $this->expectExceptionCode(DfCode::PipelineMisconfigured->value);
 
         DataFlow::pipeline()->from(new ArraySource([]))->pipe(GroupByStage::by('k'))
             ->withCheckpoint(new Checkpoint('agg', $this->dir))->into(new ArraySink())->build();
@@ -435,14 +436,14 @@ final class ExecutorSemanticsTest extends TestCase
         self::assertCount(0, $sinkB->records());
 
         $this->expectException(PipelineException::class);
-        $this->expectExceptionCode(PipelineException::MISSING_SINK);
+        $this->expectExceptionCode(DfCode::PipelineMissingSink->value);
         $base->run();
     }
 
     public function testDefinitionRejectsNonStageEntries(): void
     {
         $this->expectException(PipelineException::class);
-        $this->expectExceptionCode(PipelineException::INVALID_CONFIGURATION);
+        $this->expectExceptionCode(DfCode::PipelineMisconfigured->value);
 
         new PipelineDefinition(new ArraySource([]), ['not a stage'], new ArraySink());
     }

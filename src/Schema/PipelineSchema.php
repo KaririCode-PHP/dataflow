@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\DataFlow\Schema;
 
 use KaririCode\DataFlow\Contract\DataRecord;
+use KaririCode\DataFlow\Exception\PipelineConfigurationException;
 use KaririCode\DataFlow\Exception\PipelineException;
 
 /**
@@ -80,7 +81,7 @@ final readonly class PipelineSchema
     public function add(SchemaColumn $col): self
     {
         if ($col->default !== null && $this->convert($col->name, $col->type, $col->default) instanceof SchemaViolation) {
-            throw PipelineException::invalidConfiguration(
+            throw PipelineConfigurationException::invalidConfiguration(
                 'schema',
                 "default of column '{$col->name}' is not a valid {$col->type->label()}",
             );

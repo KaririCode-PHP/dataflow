@@ -7,6 +7,11 @@ namespace KaririCode\DataFlow\Tests\Conformance;
 use KaririCode\DataFlow\Contract\BufferingStage;
 use KaririCode\DataFlow\Contract\StatefulStage;
 use KaririCode\DataFlow\Exception\DataFlowException;
+use KaririCode\DataFlow\Exception\DfCode;
+use KaririCode\DataFlow\Exception\PipelineException;
+use KaririCode\DataFlow\Exception\SinkException;
+use KaririCode\DataFlow\Exception\SourceException;
+use KaririCode\DataFlow\Exception\StageException;
 use KaririCode\DataFlow\Stage\DeduplicateStage;
 use KaririCode\DataFlow\Stage\GroupByStage;
 use KaririCode\DataFlow\Stage\LimitStage;
@@ -124,10 +129,13 @@ final class ArfaConformanceTest extends TestCase
     public function testEnumsArePure(): void
     {
         foreach (self::classes() as $class) {
-            if ($class->isEnum()) {
+            if ($class->isEnum() && $class->getName() !== DfCode::class) {
                 self::assertFalse((new \ReflectionEnum($class->getName()))->isBacked(), $class->getName());
             }
         }
+
+        // The code table is backed: kariricode/exception's ErrorCode extends \BackedEnum (ADR-021).
+        self::assertTrue((new \ReflectionEnum(DfCode::class))->isBacked());
     }
 
     public function testValueObjectsEventsAndAttributesAreReadonly(): void
@@ -163,52 +171,46 @@ final class ArfaConformanceTest extends TestCase
 
     // ── Exceptions ───────────────────────────────────────────────────────
 
-    public function testExceptionHierarchyIsShallowAndFinal(): void
+    public function testEveryFailureIsAFinalClassOnAFamilyBaseInOneArea(): void
     {
+        $areas    = [PipelineException::class, StageException::class, SourceException::class, SinkException::class];
+        $failures = 0;
+
         foreach (self::classes() as $class) {
-            if (!$class->isSubclassOf(\Throwable::class)) {
+            if (!$class->isSubclassOf(\Throwable::class) || $class->isInterface()) {
                 continue;
             }
 
-            if ($class->getName() === DataFlowException::class) {
-                self::assertTrue($class->isAbstract());
-                self::assertSame(\RuntimeException::class, $class->getParentClass()->getName());
-                continue;
-            }
-
-            // ADR-018: abstract area classes; final leaves, one per contract family.
+            // ADR-018 and ADR-021: final classes on the kariricode/exception base of
+            // their family, each in exactly one area; the areas are interfaces.
             $parent = $class->getParentClass();
-            self::assertNotFalse($parent);
-
-            if ($parent->getName() === DataFlowException::class) {
-                self::assertTrue($class->isAbstract(), $class->getName() . ' is an area class');
-                continue;
-            }
-
+            self::assertNotFalse($parent, $class->getName());
             self::assertTrue($class->isFinal(), $class->getName());
-            self::assertSame(DataFlowException::class, $parent->getParentClass() ? $parent->getParentClass()->getName() : null, $class->getName());
+            self::assertSame('KaririCode\\Exception', $parent->getNamespaceName(), $class->getName() . ' extends a kariricode/exception family base');
+            self::assertCount(1, array_filter($areas, $class->implementsInterface(...)), $class->getName() . ' belongs to one area');
+            self::assertTrue($class->implementsInterface(DataFlowException::class), $class->getName());
+            ++$failures;
+        }
+
+        self::assertSame(13, $failures, 'four areas, one class per family each uses');
+
+        foreach ($areas as $area) {
+            self::assertTrue((new \ReflectionClass($area))->isInterface(), $area);
+            self::assertContains(DataFlowException::class, (new \ReflectionClass($area))->getInterfaceNames(), $area);
         }
     }
 
-    public function testErrorCodesAreUniquePerClassAndInsideTheComponentRange(): void
+    public function testCodesLiveInDfCodeInsideTheComponentRange(): void
     {
-        $seen = [];
         foreach (self::classes() as $class) {
-            if (!$class->isSubclassOf(DataFlowException::class)) {
-                continue;
+            if ($class->isSubclassOf(DataFlowException::class) || $class->getName() === DataFlowException::class) {
+                self::assertSame([], $class->getReflectionConstants(), $class->getName() . ': codes live in DfCode, not in constants');
             }
-            foreach ($class->getReflectionConstants() as $constant) {
-                if ($constant->getDeclaringClass()->getName() !== $class->getName()) {
-                    continue; // inherited by a family leaf (ADR-018)
-                }
+        }
 
-                $code = $constant->getValue();
-                self::assertIsInt($code, $constant->getName());
-                self::assertGreaterThanOrEqual(5100, $code);
-                self::assertLessThanOrEqual(5199, $code);
-                self::assertArrayNotHasKey($code, $seen, "code {$code} reused by {$class->getName()}::{$constant->getName()}");
-                $seen[$code] = true;
-            }
+        foreach (DfCode::cases() as $case) {
+            self::assertTrue(DfCode::block()->contains($case->value), "DfCode::{$case->name} sits in 5100-5199");
+            self::assertLessThanOrEqual(5139, $case->value, 'the documented ranges end at 5139');
         }
     }
 
@@ -216,7 +218,7 @@ final class ArfaConformanceTest extends TestCase
     {
         foreach (self::classes() as $class) {
             if (!$class->isSubclassOf(DataFlowException::class)) {
-                continue; // factories live on the abstract area classes (ADR-018)
+                continue; // factories live on the final classes (ADR-021)
             }
             foreach ($class->getMethods(\ReflectionMethod::IS_PUBLIC | \ReflectionMethod::IS_STATIC) as $factory) {
                 if ($factory->getDeclaringClass()->getName() !== $class->getName()) {
@@ -231,6 +233,8 @@ final class ArfaConformanceTest extends TestCase
                 $exception = $factory->invokeArgs(null, $args);
 
                 self::assertInstanceOf($class->getName(), $exception);
+                self::assertInstanceOf(DfCode::class, $exception->errorCode, $factory->getName());
+                self::assertSame($exception->errorCode->value, $exception->getCode(), $factory->getName());
                 self::assertStringStartsWith(sprintf('[DF_%04d] ', $exception->getCode()), $exception->getMessage(), $factory->getName());
             }
         }

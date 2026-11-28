@@ -8,7 +8,7 @@ use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\Stage;
 use KaririCode\DataFlow\Core\StageResult;
 use KaririCode\DataFlow\Enum\ErrorPolicy;
-use KaririCode\DataFlow\Exception\StageException;
+use KaririCode\DataFlow\Exception\StageConfigurationException;
 
 /**
  * Stage adapter for kariricode/validator rule sets (duck-typed, ADR-008).
@@ -50,7 +50,7 @@ final class ValidatorBridge implements Stage
         private readonly string      $stageName  = 'validator',
     ) {
         if (!method_exists($validator, 'validate')) {
-            throw StageException::invalidConfiguration($stageName, 'validator must expose validate(array $data, array $rules)');
+            throw StageConfigurationException::invalidConfiguration($stageName, 'validator must expose validate(array $data, array $rules)');
         }
     }
 
@@ -70,7 +70,7 @@ final class ValidatorBridge implements Stage
         }
 
         if (!is_object($result) || (!property_exists($result, 'isValid') && !method_exists($result, 'isValid'))) {
-            throw StageException::invalidConfiguration(
+            throw StageConfigurationException::invalidConfiguration(
                 $this->stageName,
                 'validate() must return a result exposing $isValid or isValid(), got ' . get_debug_type($result),
             );

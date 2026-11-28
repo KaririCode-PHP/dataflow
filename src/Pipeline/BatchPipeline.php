@@ -7,28 +7,33 @@ namespace KaririCode\DataFlow\Pipeline;
 use KaririCode\DataFlow\Configuration\ExecutionPolicy;
 use KaririCode\DataFlow\Configuration\Instrumentation;
 use KaririCode\DataFlow\Configuration\RecoveryPolicy;
-use KaririCode\DataFlow\Contract\RunAware;
-use KaririCode\DataFlow\Core\RunContext;
-use KaririCode\DataFlow\ValueObject\RecordCounts;
-use KaririCode\DataFlow\ValueObject\RunOutcome;
 use KaririCode\DataFlow\Contract\BufferingStage;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\DeadLetterRoutingSink;
 use KaririCode\DataFlow\Contract\ExpandingStage;
 use KaririCode\DataFlow\Contract\Pipeline;
 use KaririCode\DataFlow\Contract\PipelineObserver;
+use KaririCode\DataFlow\Contract\RunAware;
 use KaririCode\DataFlow\Contract\Stage;
 use KaririCode\DataFlow\Contract\StatefulStage;
 use KaririCode\DataFlow\Core\PipelineDefinition;
 use KaririCode\DataFlow\Core\PipelineResult;
+use KaririCode\DataFlow\Core\RunContext;
 use KaririCode\DataFlow\Core\StageResult;
 use KaririCode\DataFlow\Enum\ErrorPolicy;
 use KaririCode\DataFlow\Enum\PipelineMode;
 use KaririCode\DataFlow\Enum\StageOutcome;
 use KaririCode\DataFlow\Exception\DataFlowException;
+use KaririCode\DataFlow\Exception\PipelineConfigurationException;
 use KaririCode\DataFlow\Exception\PipelineException;
+use KaririCode\DataFlow\Exception\PipelineRuntimeException;
+use KaririCode\DataFlow\Exception\PipelineValidationException;
 use KaririCode\DataFlow\Exception\StageException;
+use KaririCode\DataFlow\Exception\StageRuntimeException;
+use KaririCode\DataFlow\Exception\StageValidationException;
 use KaririCode\DataFlow\Resilience\DeadLetterQueue;
+use KaririCode\DataFlow\ValueObject\RecordCounts;
+use KaririCode\DataFlow\ValueObject\RunOutcome;
 
 /**
  * Synchronous executor of a PipelineDefinition: one source, a stage chain, one sink.
@@ -112,7 +117,7 @@ final class BatchPipeline implements Pipeline
     public function run(): PipelineResult
     {
         if ($this->running) {
-            throw PipelineException::alreadyRunning($this->def->name());
+            throw PipelineConfigurationException::alreadyRunning($this->def->name());
         }
 
         $this->running = true;
@@ -324,7 +329,7 @@ final class BatchPipeline implements Pipeline
 
             if (!array_all($expanded, static fn(mixed $out): bool => $out instanceof DataRecord)) {
                 $this->applyPolicy(
-                    StageException::recordInvalid($stage->name(), $record->index(), 'expand() must return DataRecord instances'),
+                    StageValidationException::recordInvalid($stage->name(), $record->index(), 'expand() must return DataRecord instances'),
                     $record,
                     $stage,
                 );
@@ -437,14 +442,14 @@ final class BatchPipeline implements Pipeline
         } catch (DataFlowException $e) {
             throw $e;
         } catch (\Throwable $e) {
-            throw StageException::processingFailed($stage->name(), $record->index(), $e);
+            throw StageRuntimeException::processingFailed($stage->name(), $record->index(), $e);
         }
     }
 
     private function applyPolicy(StageException $e, DataRecord $record, Stage $stage): void
     {
         match ($this->execution->errorPolicy) {
-            ErrorPolicy::Fail       => throw PipelineException::stageFailed($stage->name(), $e),
+            ErrorPolicy::Fail       => throw PipelineRuntimeException::stageFailed($stage->name(), $e),
             ErrorPolicy::Skip       => ++$this->skipped,
             ErrorPolicy::DeadLetter => $this->deadLetter($record->withDeadLetter($e->getMessage())),
         };
@@ -453,7 +458,7 @@ final class BatchPipeline implements Pipeline
     private function reject(DataRecord $record, string $reason, string $origin): void
     {
         match ($this->execution->errorPolicy) {
-            ErrorPolicy::Fail       => throw PipelineException::recordRejected($origin, $record->index(), $reason),
+            ErrorPolicy::Fail       => throw PipelineValidationException::recordRejected($origin, $record->index(), $reason),
             ErrorPolicy::Skip       => ++$this->skipped,
             ErrorPolicy::DeadLetter => $this->deadLetter($record->isDeadLetter() ? $record : $record->withDeadLetter($reason)),
         };

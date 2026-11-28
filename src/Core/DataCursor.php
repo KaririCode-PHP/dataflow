@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace KaririCode\DataFlow\Core;
 
 use KaririCode\DataFlow\Contract\DataRecord;
-use KaririCode\DataFlow\Exception\SourceException;
 use KaririCode\DataFlow\Contract\Source;
+use KaririCode\DataFlow\Exception\SourceConfigurationException;
 
 /**
  * Lazy, generator-backed cursor over a data source.
@@ -62,7 +62,7 @@ final class DataCursor implements \Iterator
     #[\Override]
     public function current(): DataRecord
     {
-        return $this->current ?? throw SourceException::cursorExhausted();
+        return $this->current ?? throw SourceConfigurationException::cursorExhausted();
     }
 
     #[\Override]

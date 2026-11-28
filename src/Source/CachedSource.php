@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace KaririCode\DataFlow\Source;
 
 use KaririCode\DataFlow\Contract\Source;
-use Psr\SimpleCache\CacheInterface;
 use KaririCode\DataFlow\Core\DataCursor;
 use KaririCode\DataFlow\Core\ImmutableRecord;
+use KaririCode\DataFlow\Exception\SourceConfigurationException;
 use KaririCode\DataFlow\Exception\SourceException;
+use Psr\SimpleCache\CacheInterface;
 
 /**
  * Caches the full record stream of an inner source (kariricode/cache or PSR-16).
@@ -63,7 +64,7 @@ final class CachedSource implements Source
         ?string                 $cacheKey = null,
     ) {
         if ($ttl < 1) {
-            throw SourceException::invalidConfiguration($this->name(), "ttl must be >= 1 second, got {$ttl}");
+            throw SourceConfigurationException::invalidConfiguration($this->name(), "ttl must be >= 1 second, got {$ttl}");
         }
 
         $this->cacheKey = $cacheKey ?? $this->deriveKey();
@@ -204,7 +205,7 @@ final class CachedSource implements Source
         try {
             $identity = serialize($this->inner);
         } catch (\Throwable) {
-            throw SourceException::invalidConfiguration(
+            throw SourceConfigurationException::invalidConfiguration(
                 $this->name(),
                 'cannot derive a cache key from a source holding closures or resources; pass $cacheKey explicitly',
             );

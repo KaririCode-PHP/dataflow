@@ -8,7 +8,11 @@ use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Core\StageResult;
 use KaririCode\DataFlow\Enum\ErrorPolicy;
 use KaririCode\DataFlow\Exception\PipelineException;
+use KaririCode\DataFlow\Exception\PipelineRuntimeException;
+use KaririCode\DataFlow\Exception\StageConfigurationException;
 use KaririCode\DataFlow\Exception\StageException;
+use KaririCode\DataFlow\Exception\StageRuntimeException;
+use KaririCode\DataFlow\Exception\StageValidationException;
 
 /**
  * Maps a bridge-level ErrorPolicy onto a StageResult or a halt.
@@ -41,7 +45,7 @@ final class PolicyRouter
     {
         $error = $cause instanceof StageException
             ? $cause
-            : StageException::processingFailed($stage, $record->index(), $cause);
+            : StageRuntimeException::processingFailed($stage, $record->index(), $cause);
 
         return self::route($policy, $stage, $record, $error);
     }
@@ -49,13 +53,13 @@ final class PolicyRouter
     /** Route a record the engine reported as invalid. */
     public static function invalid(ErrorPolicy $policy, string $stage, DataRecord $record, string $reason): StageResult
     {
-        return self::route($policy, $stage, $record, StageException::recordInvalid($stage, $record->index(), $reason));
+        return self::route($policy, $stage, $record, StageValidationException::recordInvalid($stage, $record->index(), $reason));
     }
 
     private static function route(ErrorPolicy $policy, string $stage, DataRecord $record, StageException $error): StageResult
     {
         return match ($policy) {
-            ErrorPolicy::Fail       => throw PipelineException::stageFailed($stage, $error),
+            ErrorPolicy::Fail       => throw PipelineRuntimeException::stageFailed($stage, $error),
             ErrorPolicy::Skip       => StageResult::skip($record, $error->getMessage()),
             ErrorPolicy::DeadLetter => StageResult::deadLetter($record, $error->getMessage()),
         };
@@ -86,7 +90,7 @@ final class PolicyRouter
             }
         }
 
-        throw StageException::invalidConfiguration(
+        throw StageConfigurationException::invalidConfiguration(
             $stage,
             "{$method}() returned " . get_debug_type($result) . "; expected an array or a result exposing \${$field}",
         );

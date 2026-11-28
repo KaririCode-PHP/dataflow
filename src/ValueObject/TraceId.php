@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\ValueObject;
 
-use KaririCode\DataFlow\Exception\PipelineException;
+use KaririCode\DataFlow\Exception\PipelineConfigurationException;
 
 /**
  * W3C Trace Context trace-id that correlates every signal of one pipeline run.
@@ -51,7 +51,7 @@ final readonly class TraceId
     public static function from(string $value): self
     {
         if (preg_match('/^[0-9a-f]{32}$/', $value) !== 1 || $value === self::INVALID) {
-            throw PipelineException::invalidConfiguration(
+            throw PipelineConfigurationException::invalidConfiguration(
                 'trace',
                 'trace id must be 32 lowercase hexadecimal characters and not all zeros (W3C Trace Context)',
             );

@@ -8,6 +8,7 @@ use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\Stage;
 use KaririCode\DataFlow\Core\StageResult;
 use KaririCode\DataFlow\Enum\ErrorPolicy;
+use KaririCode\DataFlow\Exception\StageConfigurationException;
 use KaririCode\DataFlow\Exception\StageException;
 
 /**
@@ -48,7 +49,7 @@ final class TransformerBridge implements Stage
         private readonly string      $stageName  = 'transformer',
     ) {
         if (!method_exists($transformer, 'transform')) {
-            throw StageException::invalidConfiguration($stageName, 'transformer must expose transform(array $data, array $rules)');
+            throw StageConfigurationException::invalidConfiguration($stageName, 'transformer must expose transform(array $data, array $rules)');
         }
     }
 

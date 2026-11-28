@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace KaririCode\DataFlow\Integration;
 
 use KaririCode\DataFlow\Contract\BufferingStage;
-use Psr\EventDispatcher\EventDispatcherInterface;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\ExpandingStage;
 use KaririCode\DataFlow\Contract\RunAware;
@@ -16,7 +15,8 @@ use KaririCode\DataFlow\Core\StageResult;
 use KaririCode\DataFlow\Enum\StageOutcome;
 use KaririCode\DataFlow\Event\RecordDeadLettered;
 use KaririCode\DataFlow\Event\StageExecuted;
-use KaririCode\DataFlow\Exception\StageException;
+use KaririCode\DataFlow\Exception\StageConfigurationException;
+use Psr\EventDispatcher\EventDispatcherInterface;
 
 /**
  * PSR-14 stage-level events around a stage, each carrying the run context.
@@ -55,7 +55,7 @@ final class EventDispatcherBridge implements StatefulStage, RunAware
         private readonly Stage $inner,
     ) {
         if ($inner instanceof BufferingStage || $inner instanceof ExpandingStage) {
-            throw StageException::undecoratable('event-dispatcher', $inner->name());
+            throw StageConfigurationException::undecoratable('event-dispatcher', $inner->name());
         }
     }
 

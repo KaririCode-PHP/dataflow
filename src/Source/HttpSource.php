@@ -9,7 +9,9 @@ use KaririCode\DataFlow\Configuration\HttpPagination;
 use KaririCode\DataFlow\Contract\Source;
 use KaririCode\DataFlow\Core\DataCursor;
 use KaririCode\DataFlow\Core\ImmutableRecord;
-use KaririCode\DataFlow\Exception\SourceException;
+use KaririCode\DataFlow\Exception\SourceConfigurationException;
+use KaririCode\DataFlow\Exception\SourceProtocolException;
+use KaririCode\DataFlow\Exception\SourceRuntimeException;
 
 /**
  * Paginated JSON REST source (page-number or cursor pagination).
@@ -79,11 +81,11 @@ final class HttpSource implements Source
         $scheme                = strtolower((string) parse_url($firstUrl, \PHP_URL_SCHEME));
 
         if (!in_array($scheme, ['http', 'https'], strict: true)) {
-            throw SourceException::invalidConfiguration($this->name(), 'only http:// and https:// URLs are supported');
+            throw SourceConfigurationException::invalidConfiguration($this->name(), 'only http:// and https:// URLs are supported');
         }
 
         if (!$options->allows((string) parse_url($firstUrl, \PHP_URL_HOST))) {
-            throw SourceException::invalidConfiguration($this->name(), 'host is not in HttpOptions::$allowedHosts');
+            throw SourceConfigurationException::invalidConfiguration($this->name(), 'host is not in HttpOptions::$allowedHosts');
         }
     }
 
@@ -166,7 +168,7 @@ final class HttpSource implements Source
             $next = ($this->pagination->nextPage)($body, $page);
 
             if ($next !== null && $next <= $page) {
-                throw SourceException::protocolError($this->name(), "pagination did not advance (page {$page} -> {$next})");
+                throw SourceProtocolException::protocolError($this->name(), "pagination did not advance (page {$page} -> {$next})");
             }
 
             return $next === null ? null : [$next, null];
@@ -179,7 +181,7 @@ final class HttpSource implements Source
         }
 
         if (isset($seen[$cursor])) {
-            throw SourceException::protocolError($this->name(), 'pagination cursor repeated');
+            throw SourceProtocolException::protocolError($this->name(), 'pagination cursor repeated');
         }
 
         $seen[$cursor] = true;
@@ -207,7 +209,7 @@ final class HttpSource implements Source
         try {
             $decoded = json_decode($raw, associative: true, flags: \JSON_THROW_ON_ERROR);
         } catch (\JsonException $e) {
-            throw SourceException::protocolError($this->name(), "invalid JSON body ({$e->getMessage()}) from " . $this->redact($url));
+            throw SourceProtocolException::protocolError($this->name(), "invalid JSON body ({$e->getMessage()}) from " . $this->redact($url));
         }
 
         return is_array($decoded) ? $decoded : ['data' => $decoded];
@@ -218,7 +220,7 @@ final class HttpSource implements Source
         $handle = curl_init($url);
 
         if ($handle === false) {
-            throw SourceException::readFailed($this->name(), 'cURL initialisation failed for ' . $this->redact($url));
+            throw SourceRuntimeException::readFailed($this->name(), 'cURL initialisation failed for ' . $this->redact($url));
         }
 
         curl_setopt_array($handle, $this->curlOptions());
@@ -227,11 +229,11 @@ final class HttpSource implements Source
         $error    = curl_error($handle);
 
         if (!is_string($response) || $error !== '') {
-            throw SourceException::readFailed($this->name(), "cURL error '{$error}' for " . $this->redact($url));
+            throw SourceRuntimeException::readFailed($this->name(), "cURL error '{$error}' for " . $this->redact($url));
         }
 
         if ($status >= 300) {
-            throw SourceException::protocolError($this->name(), "HTTP {$status} for " . $this->redact($url));
+            throw SourceProtocolException::protocolError($this->name(), "HTTP {$status} for " . $this->redact($url));
         }
 
         return $response;
@@ -273,7 +275,7 @@ final class HttpSource implements Source
         $response = @file_get_contents($url, false, $context);
 
         if ($response === false) {
-            throw SourceException::readFailed($this->name(), 'request failed for ' . $this->redact($url));
+            throw SourceRuntimeException::readFailed($this->name(), 'request failed for ' . $this->redact($url));
         }
 
         return $response;

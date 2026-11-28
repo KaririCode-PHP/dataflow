@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\DataFlow\Configuration;
 
 use KaririCode\DataFlow\Contract\PipelineObserver;
-use KaririCode\DataFlow\Exception\PipelineException;
+use KaririCode\DataFlow\Exception\PipelineConfigurationException;
 use KaririCode\DataFlow\ValueObject\TraceId;
 
 /**
@@ -47,7 +47,7 @@ final readonly class Instrumentation
         $this->progress = $progress === null ? null : $progress(...);
 
         if (!array_is_list($observers) || !array_all($observers, static fn(mixed $o): bool => $o instanceof PipelineObserver)) {
-            throw PipelineException::invalidConfiguration($name, 'observers must be a list of PipelineObserver instances');
+            throw PipelineConfigurationException::invalidConfiguration($name, 'observers must be a list of PipelineObserver instances');
         }
     }
 }

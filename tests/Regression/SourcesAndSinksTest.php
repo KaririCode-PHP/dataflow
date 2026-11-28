@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Tests\Regression;
 
-use KaririCode\DataFlow\Core\ImmutableRecord;
-use KaririCode\DataFlow\Tests\Fixture\ArrayCache;
-use PHPUnit\Framework\Attributes\Group;
-use KaririCode\DataFlow\Enum\ErrorKind;
 use KaririCode\DataFlow\Configuration\HttpOptions;
 use KaririCode\DataFlow\Configuration\HttpPagination;
 use KaririCode\DataFlow\Configuration\XmlLayout;
+use KaririCode\DataFlow\Core\ImmutableRecord;
+use KaririCode\DataFlow\Enum\ErrorKind;
 use KaririCode\DataFlow\Enum\SaveMode;
+use KaririCode\DataFlow\Exception\DfCode;
 use KaririCode\DataFlow\Exception\SinkException;
 use KaririCode\DataFlow\Exception\SourceException;
 use KaririCode\DataFlow\Sink\ArraySink;
@@ -28,7 +27,9 @@ use KaririCode\DataFlow\Source\HttpSource;
 use KaririCode\DataFlow\Source\JsonSource;
 use KaririCode\DataFlow\Source\MergeSource;
 use KaririCode\DataFlow\Source\XmlSource;
+use KaririCode\DataFlow\Tests\Fixture\ArrayCache;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -139,7 +140,7 @@ final class SourcesAndSinksTest extends TestCase
     public function testXmlSourceFailsLoudlyOnMalformedDocument(): void
     {
         $this->expectException(SourceException::class);
-        $this->expectExceptionCode(SourceException::READ_ERROR);
+        $this->expectExceptionCode(DfCode::SourceReadError->value);
         // The libxml wording differs across versions; the contract is a loud, named read error.
         $this->expectExceptionMessageMatches("/^\\[DF_5121\\] Source 'xml:bad\\.xml' read error: .+/");
         $this->drain(new XmlSource($this->file('bad.xml', '<r><item><a>1</a></item><item><a>2</a>')));
@@ -252,7 +253,7 @@ final class SourcesAndSinksTest extends TestCase
                 ));
                 self::fail('an allowlisted source must not follow redirects');
             } catch (SourceException $e) {
-                self::assertSame([ErrorKind::Protocol, SourceException::PROTOCOL_ERROR], [$e->kind, $e->getCode()]);
+                self::assertSame([ErrorKind::Protocol, DfCode::SourceProtocolError->value], [$e->kind, $e->getCode()]);
                 self::assertStringContainsString('HTTP 302', $e->getMessage());
             }
         } finally {

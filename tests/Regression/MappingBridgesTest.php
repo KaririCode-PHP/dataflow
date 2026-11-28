@@ -7,6 +7,7 @@ namespace KaririCode\DataFlow\Tests\Regression;
 use KaririCode\Contract\DI\BindableContainer;
 use KaririCode\DataFlow\Core\ImmutableRecord;
 use KaririCode\DataFlow\DataFlow;
+use KaririCode\DataFlow\Exception\DfCode;
 use KaririCode\DataFlow\Exception\StageException;
 use KaririCode\DataFlow\Integration\MapperBridge;
 use KaririCode\DataFlow\Integration\ObjectNormalizerBridge;
@@ -123,7 +124,7 @@ final class MappingBridgesTest extends TestCase
                 $build();
                 self::fail("{$case} must be refused");
             } catch (StageException $e) {
-                self::assertSame(StageException::INVALID_CONFIGURATION, $e->getCode(), $case);
+                self::assertSame(DfCode::StageMisconfigured->value, $e->getCode(), $case);
             }
         }
     }
@@ -138,7 +139,7 @@ final class MappingBridgesTest extends TestCase
         };
 
         $this->expectException(StageException::class);
-        $this->expectExceptionCode(StageException::INVALID_CONFIGURATION);
+        $this->expectExceptionCode(DfCode::StageMisconfigured->value);
         (new MapperBridge($wrong, CustomerEntity::class))->process(new ImmutableRecord(0, new CustomerRow()));
     }
 

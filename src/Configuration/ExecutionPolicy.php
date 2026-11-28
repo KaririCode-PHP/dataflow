@@ -6,7 +6,7 @@ namespace KaririCode\DataFlow\Configuration;
 
 use KaririCode\DataFlow\Enum\ErrorPolicy;
 use KaririCode\DataFlow\Enum\PipelineMode;
-use KaririCode\DataFlow\Exception\PipelineException;
+use KaririCode\DataFlow\Exception\PipelineConfigurationException;
 
 /**
  * How records move through a run: flush cadence, batch size and failure policy.
@@ -35,11 +35,11 @@ final readonly class ExecutionPolicy
         public int $flushIntervalMs = 1_000,
     ) {
         if ($batchSize < 1) {
-            throw PipelineException::invalidBatchSize($batchSize);
+            throw PipelineConfigurationException::invalidBatchSize($batchSize);
         }
 
         if ($flushIntervalMs < 1) {
-            throw PipelineException::invalidConfiguration('execution', "flush interval must be >= 1 ms, got {$flushIntervalMs}");
+            throw PipelineConfigurationException::invalidConfiguration('execution', "flush interval must be >= 1 ms, got {$flushIntervalMs}");
         }
     }
 }

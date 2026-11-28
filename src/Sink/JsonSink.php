@@ -7,7 +7,10 @@ namespace KaririCode\DataFlow\Sink;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\Sink;
 use KaririCode\DataFlow\Enum\SaveMode;
+use KaririCode\DataFlow\Exception\SinkConfigurationException;
 use KaririCode\DataFlow\Exception\SinkException;
+use KaririCode\DataFlow\Exception\SinkRuntimeException;
+use KaririCode\DataFlow\Exception\SinkValidationException;
 
 /**
  * Buffered JSON Lines writer: one JSON document per line.
@@ -69,7 +72,7 @@ final class JsonSink implements Sink
         $exists = is_file($this->path) && filesize($this->path) > 0;
 
         if ($exists && $this->saveMode === SaveMode::ErrorIfExists) {
-            throw SinkException::ioFailed($this->name(), 'file already exists and SaveMode::ErrorIfExists is set');
+            throw SinkRuntimeException::ioFailed($this->name(), 'file already exists and SaveMode::ErrorIfExists is set');
         }
 
         if ($exists && $this->saveMode === SaveMode::IgnoreIfExists) {
@@ -80,7 +83,7 @@ final class JsonSink implements Sink
         $handle = @fopen($this->path, $exists && $this->saveMode === SaveMode::Append ? 'a' : 'w');
 
         if ($handle === false) {
-            throw SinkException::ioFailed($this->name(), 'cannot open file for writing');
+            throw SinkRuntimeException::ioFailed($this->name(), 'cannot open file for writing');
         }
 
         $this->handle = $handle;
@@ -94,7 +97,7 @@ final class JsonSink implements Sink
         }
 
         if ($this->handle === null) {
-            throw SinkException::notOpen($this->name());
+            throw SinkConfigurationException::notOpen($this->name());
         }
 
         try {
@@ -103,12 +106,12 @@ final class JsonSink implements Sink
                 $this->jsonFlags | \JSON_THROW_ON_ERROR,
             );
         } catch (\JsonException $e) {
-            throw SinkException::recordRejected($this->name(), $record->index(), "not JSON-encodable: {$e->getMessage()}");
+            throw SinkValidationException::recordRejected($this->name(), $record->index(), "not JSON-encodable: {$e->getMessage()}");
         }
 
         // Unreachable with JSON_THROW_ON_ERROR; states the contract for the type checkers.
         if (!is_string($line)) {
-            throw SinkException::recordRejected($this->name(), $record->index(), 'not JSON-encodable');
+            throw SinkValidationException::recordRejected($this->name(), $record->index(), 'not JSON-encodable');
         }
 
         $this->buffer[] = $line;
@@ -127,7 +130,7 @@ final class JsonSink implements Sink
         $bytes = fwrite($handle, $chunk);
 
         if ($bytes !== strlen($chunk) || !fflush($handle)) {
-            throw SinkException::ioFailed($this->name(), 'short write (disk full or stream closed)');
+            throw SinkRuntimeException::ioFailed($this->name(), 'short write (disk full or stream closed)');
         }
 
         $this->written += count($this->buffer);

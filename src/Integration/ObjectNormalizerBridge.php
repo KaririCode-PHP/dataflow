@@ -8,7 +8,7 @@ use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\Stage;
 use KaririCode\DataFlow\Core\StageResult;
 use KaririCode\DataFlow\Enum\ErrorPolicy;
-use KaririCode\DataFlow\Exception\StageException;
+use KaririCode\DataFlow\Exception\StageConfigurationException;
 
 /**
  * Turns rows into objects (hydrate) or objects into rows (extract) with an object normalizer.
@@ -55,7 +55,7 @@ final readonly class ObjectNormalizerBridge implements Stage
     public static function hydrate(object $normalizer, string $class, ErrorPolicy $onFailure = ErrorPolicy::DeadLetter): self
     {
         if (!method_exists($normalizer, 'denormalize') || !class_exists($class)) {
-            throw StageException::invalidConfiguration('hydrate', 'normalizer must expose denormalize(array $data, string $class), and the class must exist');
+            throw StageConfigurationException::invalidConfiguration('hydrate', 'normalizer must expose denormalize(array $data, string $class), and the class must exist');
         }
 
         return new self($normalizer, $class, $onFailure);
@@ -64,7 +64,7 @@ final readonly class ObjectNormalizerBridge implements Stage
     public static function extract(object $normalizer, ErrorPolicy $onFailure = ErrorPolicy::DeadLetter): self
     {
         if (!method_exists($normalizer, 'normalize')) {
-            throw StageException::invalidConfiguration('extract', 'normalizer must expose normalize(object $object)');
+            throw StageConfigurationException::invalidConfiguration('extract', 'normalizer must expose normalize(object $object)');
         }
 
         return new self($normalizer, null, $onFailure);
@@ -92,7 +92,7 @@ final readonly class ObjectNormalizerBridge implements Stage
         $valid = $this->class === null ? is_array($converted) : $converted instanceof $this->class;
 
         if (!$valid) {
-            throw StageException::invalidConfiguration($this->name(), 'the normalizer returned ' . get_debug_type($converted));
+            throw StageConfigurationException::invalidConfiguration($this->name(), 'the normalizer returned ' . get_debug_type($converted));
         }
 
         return StageResult::continue($record->withPayload($converted));

@@ -8,7 +8,10 @@ use KaririCode\DataFlow\Configuration\CsvDialect;
 use KaririCode\DataFlow\Contract\Source;
 use KaririCode\DataFlow\Core\DataCursor;
 use KaririCode\DataFlow\Core\ImmutableRecord;
+use KaririCode\DataFlow\Exception\SourceConfigurationException;
 use KaririCode\DataFlow\Exception\SourceException;
+use KaririCode\DataFlow\Exception\SourceNotFoundException;
+use KaririCode\DataFlow\Exception\SourceRuntimeException;
 
 /**
  * Streaming CSV reader: O(1) memory, one row per record.
@@ -58,7 +61,7 @@ final class CsvSource implements Source
         private readonly int $skipRows = 0,
     ) {
         if ($skipRows < 0) {
-            throw SourceException::invalidConfiguration($this->name(), "skipRows must be >= 0, got {$skipRows}");
+            throw SourceConfigurationException::invalidConfiguration($this->name(), "skipRows must be >= 0, got {$skipRows}");
         }
     }
 
@@ -66,7 +69,7 @@ final class CsvSource implements Source
     public function open(): void
     {
         if (!is_file($this->path)) {
-            throw SourceException::fileNotFound($this->path);
+            throw SourceNotFoundException::fileNotFound($this->path);
         }
     }
 
@@ -99,8 +102,8 @@ final class CsvSource implements Source
 
         if ($handle === false) {
             throw is_file($this->path)
-                ? SourceException::readFailed($this->name(), 'file is not readable')
-                : SourceException::fileNotFound($this->path);
+                ? SourceRuntimeException::readFailed($this->name(), 'file is not readable')
+                : SourceNotFoundException::fileNotFound($this->path);
         }
 
         try {
@@ -137,7 +140,7 @@ final class CsvSource implements Source
         }
 
         if (!feof($handle)) {
-            throw SourceException::readFailed($this->name(), "read failed after row {$row}");
+            throw SourceRuntimeException::readFailed($this->name(), "read failed after row {$row}");
         }
     }
 
@@ -188,7 +191,7 @@ final class CsvSource implements Source
         $duplicates = array_unique(array_diff_assoc($headers, array_unique($headers)));
 
         if ($duplicates !== []) {
-            throw SourceException::readFailed(
+            throw SourceRuntimeException::readFailed(
                 $this->name(),
                 'duplicate header column(s): ' . implode(', ', $duplicates),
             );

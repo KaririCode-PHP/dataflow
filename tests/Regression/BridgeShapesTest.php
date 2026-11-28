@@ -8,6 +8,7 @@ use KaririCode\Contract\Processor\ProcessingResult;
 use KaririCode\DataFlow\Core\ImmutableRecord;
 use KaririCode\DataFlow\DataFlow;
 use KaririCode\DataFlow\Enum\StageOutcome;
+use KaririCode\DataFlow\Exception\DfCode;
 use KaririCode\DataFlow\Exception\StageException;
 use KaririCode\DataFlow\Integration\NormalizerBridge;
 use KaririCode\DataFlow\Integration\ProcessorPipelineBridge;
@@ -131,7 +132,7 @@ final class BridgeShapesTest extends TestCase
         };
 
         $this->expectException(StageException::class);
-        $this->expectExceptionCode(StageException::INVALID_CONFIGURATION);
+        $this->expectExceptionCode(DfCode::StageMisconfigured->value);
         NormalizerBridge::normalize($engine)->process(new ImmutableRecord(0, ['a' => 1]));
     }
 

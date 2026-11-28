@@ -8,7 +8,7 @@ use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\Stage;
 use KaririCode\DataFlow\Core\StageResult;
 use KaririCode\DataFlow\Enum\ErrorPolicy;
-use KaririCode\DataFlow\Exception\StageException;
+use KaririCode\DataFlow\Exception\StageConfigurationException;
 
 /**
  * Maps each object payload to another class through an object mapper (object → object).
@@ -54,11 +54,11 @@ final readonly class MapperBridge implements Stage
         private string $stageName = 'mapper',
     ) {
         if (!method_exists($mapper, 'map')) {
-            throw StageException::invalidConfiguration($stageName, 'mapper must expose map(object $source, string $targetClass)');
+            throw StageConfigurationException::invalidConfiguration($stageName, 'mapper must expose map(object $source, string $targetClass)');
         }
 
         if ($targetClass === null || !class_exists($targetClass)) {
-            throw StageException::invalidConfiguration($stageName, 'an existing target class is required; to turn objects into arrays use ObjectNormalizerBridge::extract()');
+            throw StageConfigurationException::invalidConfiguration($stageName, 'an existing target class is required; to turn objects into arrays use ObjectNormalizerBridge::extract()');
         }
 
         $this->targetClass = $targetClass;
@@ -104,7 +104,7 @@ final readonly class MapperBridge implements Stage
         };
 
         if (!is_object($target) || !$target instanceof $this->targetClass) {
-            throw StageException::invalidConfiguration(
+            throw StageConfigurationException::invalidConfiguration(
                 $this->stageName,
                 'map() returned ' . get_debug_type($result) . "; expected {$this->targetClass} or a result exposing \$target",
             );

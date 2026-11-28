@@ -8,6 +8,7 @@ use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\Stage;
 use KaririCode\DataFlow\Core\StageResult;
 use KaririCode\DataFlow\Exception\StageException;
+use KaririCode\DataFlow\Exception\StageRuntimeException;
 
 /**
  * Transform record payloads using a mapping closure.
@@ -63,7 +64,7 @@ final class MapStage implements Stage
         try {
             $newPayload = ($this->mapper)($record->payload());
         } catch (\Throwable $e) {
-            throw StageException::processingFailed($this->stageName, $record->index(), $e);
+            throw StageRuntimeException::processingFailed($this->stageName, $record->index(), $e);
         }
 
         return StageResult::continue($record->withPayload($newPayload));

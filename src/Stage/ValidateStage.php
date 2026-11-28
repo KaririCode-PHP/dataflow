@@ -9,7 +9,10 @@ use KaririCode\DataFlow\Contract\Stage;
 use KaririCode\DataFlow\Core\StageResult;
 use KaririCode\DataFlow\Enum\ErrorPolicy;
 use KaririCode\DataFlow\Exception\PipelineException;
+use KaririCode\DataFlow\Exception\PipelineRuntimeException;
+use KaririCode\DataFlow\Exception\StageConfigurationException;
 use KaririCode\DataFlow\Exception\StageException;
+use KaririCode\DataFlow\Exception\StageValidationException;
 
 /**
  * Validate payloads with a callable and route invalid records by policy.
@@ -74,9 +77,9 @@ final class ValidateStage implements Stage
         }
 
         return match ($this->policy) {
-            ErrorPolicy::Fail       => throw PipelineException::stageFailed(
+            ErrorPolicy::Fail       => throw PipelineRuntimeException::stageFailed(
                 $this->stageName,
-                StageException::recordInvalid($this->stageName, $record->index(), $reason),
+                StageValidationException::recordInvalid($this->stageName, $record->index(), $reason),
             ),
             ErrorPolicy::Skip       => StageResult::skip($record, $reason),
             ErrorPolicy::DeadLetter => StageResult::deadLetter($record, $reason),
@@ -99,7 +102,7 @@ final class ValidateStage implements Stage
             $result === false                 => 'validation failed',
             is_string($result)                => $result !== '' ? $result : 'validation failed',
             is_array($result)                 => $this->flatten($result),
-            default                           => throw StageException::invalidConfiguration(
+            default                           => throw StageConfigurationException::invalidConfiguration(
                 $this->stageName,
                 'validator must return bool, string or array, got ' . get_debug_type($result),
             ),

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace KaririCode\DataFlow\Tests\Unit\Integration;
 
 use KaririCode\Contract\Resilience\RateLimitDecision;
-use KaririCode\DataFlow\Tests\Fixture\RecordingLogger;
 use KaririCode\Contract\Resilience\RateLimiter;
 use KaririCode\DataFlow\Configuration\ThrottlePolicy;
 use KaririCode\DataFlow\Contract\DataRecord;
@@ -16,6 +15,7 @@ use KaririCode\DataFlow\Core\DataCursor;
 use KaririCode\DataFlow\Core\ImmutableRecord;
 use KaririCode\DataFlow\Core\RunContext;
 use KaririCode\DataFlow\Core\StageResult;
+use KaririCode\DataFlow\Exception\DfCode;
 use KaririCode\DataFlow\Exception\SourceException;
 use KaririCode\DataFlow\Exception\StageException;
 use KaririCode\DataFlow\Exception\StageValidationException;
@@ -27,6 +27,7 @@ use KaririCode\DataFlow\Source\ArraySource;
 use KaririCode\DataFlow\Stage\FlatMapStage;
 use KaririCode\DataFlow\Stage\MapStage;
 use KaririCode\DataFlow\Stage\SortStage;
+use KaririCode\DataFlow\Tests\Fixture\RecordingLogger;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -74,13 +75,13 @@ final class DecoratorContractTest extends TestCase
     public function testExceptionsAreLoggedWithContextClassCodeAndKind(): void
     {
         $logger = self::logger();
-        $bridge = new LoggingBridge($logger, self::stage(static fn(): never => throw StageException::recordInvalid('probe', 3, 'bad')));
+        $bridge = new LoggingBridge($logger, self::stage(static fn(): never => throw StageValidationException::recordInvalid('probe', 3, 'bad')));
 
         try {
             $bridge->process(new ImmutableRecord(3, []));
             self::fail('the exception must propagate unchanged');
         } catch (StageException $e) {
-            self::assertSame(StageException::PROCESSING_FAILED, $e->getCode());
+            self::assertSame(DfCode::StageProcessingFailed->value, $e->getCode());
         }
 
         [, $message, $context] = $logger->records[0];
@@ -147,7 +148,7 @@ final class DecoratorContractTest extends TestCase
                 new LoggingBridge($logger, $stage);
                 self::fail("case {$index} must be refused");
             } catch (StageException $e) {
-                self::assertSame(StageException::INVALID_CONFIGURATION, $e->getCode());
+                self::assertSame(DfCode::StageMisconfigured->value, $e->getCode());
             }
         }
     }

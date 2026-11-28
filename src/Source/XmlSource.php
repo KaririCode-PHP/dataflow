@@ -7,7 +7,10 @@ namespace KaririCode\DataFlow\Source;
 use KaririCode\DataFlow\Contract\Source;
 use KaririCode\DataFlow\Core\DataCursor;
 use KaririCode\DataFlow\Core\ImmutableRecord;
+use KaririCode\DataFlow\Exception\SourceConfigurationException;
 use KaririCode\DataFlow\Exception\SourceException;
+use KaririCode\DataFlow\Exception\SourceNotFoundException;
+use KaririCode\DataFlow\Exception\SourceRuntimeException;
 
 /**
  * Streaming XML reader: one record per matching element, O(record) memory.
@@ -63,11 +66,11 @@ final class XmlSource implements Source
     public function open(): void
     {
         if (!is_file($this->filePath)) {
-            throw SourceException::fileNotFound($this->filePath);
+            throw SourceNotFoundException::fileNotFound($this->filePath);
         }
 
         if (!extension_loaded('xmlreader') || !extension_loaded('dom')) {
-            throw SourceException::invalidConfiguration($this->name(), 'ext-xmlreader and ext-dom are required');
+            throw SourceConfigurationException::invalidConfiguration($this->name(), 'ext-xmlreader and ext-dom are required');
         }
     }
 
@@ -102,7 +105,7 @@ final class XmlSource implements Source
 
         try {
             if (!@$reader->open($this->filePath, null, \LIBXML_NONET)) {
-                throw SourceException::readFailed($this->name(), 'XMLReader could not open the file');
+                throw SourceRuntimeException::readFailed($this->name(), 'XMLReader could not open the file');
             }
 
             yield from $this->records($reader);
@@ -110,7 +113,7 @@ final class XmlSource implements Source
             $error = $this->lastLibxmlError();
 
             if ($error !== null) {
-                throw SourceException::readFailed($this->name(), "malformed XML: {$error}");
+                throw SourceRuntimeException::readFailed($this->name(), "malformed XML: {$error}");
             }
         } finally {
             $reader->close();
@@ -142,7 +145,7 @@ final class XmlSource implements Source
         $node = @$reader->expand(new \DOMDocument()); // false on malformed content
 
         if ($node === false) {
-            throw SourceException::readFailed($this->name(), $this->lastLibxmlError() ?? 'element expansion failed');
+            throw SourceRuntimeException::readFailed($this->name(), $this->lastLibxmlError() ?? 'element expansion failed');
         }
 
         return $node;

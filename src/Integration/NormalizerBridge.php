@@ -8,7 +8,7 @@ use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\Stage;
 use KaririCode\DataFlow\Core\StageResult;
 use KaririCode\DataFlow\Enum\ErrorPolicy;
-use KaririCode\DataFlow\Exception\StageException;
+use KaririCode\DataFlow\Exception\StageConfigurationException;
 
 /**
  * Stage adapter for kariricode/normalizer, in either direction (ADR-008).
@@ -47,7 +47,7 @@ final class NormalizerBridge implements Stage
         $method = $denormalize ? 'denormalize' : 'normalize';
 
         if (!method_exists($normalizer, $method)) {
-            throw StageException::invalidConfiguration($this->name(), "normalizer must expose {$method}(array \$data, array \$rules)");
+            throw StageConfigurationException::invalidConfiguration($this->name(), "normalizer must expose {$method}(array \$data, array \$rules)");
         }
     }
 

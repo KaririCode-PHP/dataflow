@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\ValueObject;
 
-use KaririCode\DataFlow\Exception\PipelineException;
+use KaririCode\DataFlow\Exception\PipelineConfigurationException;
 
 /**
  * Record tallies of one run: consumed, emitted, skipped and dead-lettered.
@@ -32,7 +32,7 @@ final readonly class RecordCounts
         public int $deadLettered = 0,
     ) {
         if (min($processed, $written, $skipped, $deadLettered) < 0) {
-            throw PipelineException::invalidConfiguration('result', 'record counts must be >= 0');
+            throw PipelineConfigurationException::invalidConfiguration('result', 'record counts must be >= 0');
         }
     }
 }

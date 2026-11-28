@@ -11,6 +11,7 @@ use KaririCode\DataFlow\Aggregation\Min;
 use KaririCode\DataFlow\Aggregation\Sum;
 use KaririCode\DataFlow\Core\ImmutableRecord;
 use KaririCode\DataFlow\Enum\StageOutcome;
+use KaririCode\DataFlow\Exception\DfCode;
 use KaririCode\DataFlow\Exception\PipelineException;
 use KaririCode\DataFlow\Exception\StageException;
 use KaririCode\DataFlow\Schema\PipelineSchema;
@@ -112,7 +113,7 @@ final class SchemaAndStagesTest extends TestCase
     public function testInvalidDefaultIsRejectedAtDefinitionTime(): void
     {
         $this->expectException(PipelineException::class);
-        $this->expectExceptionCode(PipelineException::INVALID_CONFIGURATION);
+        $this->expectExceptionCode(DfCode::PipelineMisconfigured->value);
 
         PipelineSchema::define()->optional('qty', SchemaType::Integer, default: 'many');
     }

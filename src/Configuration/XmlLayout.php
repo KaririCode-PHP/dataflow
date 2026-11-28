@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Configuration;
 
-use KaririCode\DataFlow\Exception\SinkException;
+use KaririCode\DataFlow\Exception\SinkConfigurationException;
 
 /**
  * Document layout written by XmlSink: root element, record element, encoding.
@@ -35,7 +35,7 @@ final readonly class XmlLayout
         public string $encoding = 'UTF-8',
     ) {
         if ($rootElement === '' || $recordElement === '') {
-            throw SinkException::invalidConfiguration('xml', 'root and record element names must not be empty');
+            throw SinkConfigurationException::invalidConfiguration('xml', 'root and record element names must not be empty');
         }
     }
 }

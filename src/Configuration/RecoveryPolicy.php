@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\DataFlow\Configuration;
 
 use KaririCode\Contract\Resilience\RetryPolicy;
-use KaririCode\DataFlow\Exception\PipelineException;
+use KaririCode\DataFlow\Exception\PipelineConfigurationException;
 use KaririCode\DataFlow\Resilience\Checkpoint;
 
 /**
@@ -37,7 +37,7 @@ final readonly class RecoveryPolicy
         public ?Checkpoint $checkpoint = null,
     ) {
         if ($deadLetterCapacity < 0) {
-            throw PipelineException::invalidConfiguration('recovery', "dead-letter capacity must be >= 0, got {$deadLetterCapacity}");
+            throw PipelineConfigurationException::invalidConfiguration('recovery', "dead-letter capacity must be >= 0, got {$deadLetterCapacity}");
         }
     }
 }

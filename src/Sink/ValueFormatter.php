@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\DataFlow\Sink;
 
 use KaririCode\DataFlow\Exception\SinkException;
+use KaririCode\DataFlow\Exception\SinkValidationException;
 
 /**
  * Converts payload values into the textual forms used by file sinks.
@@ -54,7 +55,7 @@ final class ValueFormatter
             $value instanceof \UnitEnum           => $value->name,
             $value instanceof \Stringable         => (string) $value,
             is_array($value)                      => self::json($value),
-            default                               => throw SinkException::unsupportedValue(get_debug_type($value)),
+            default                               => throw SinkValidationException::unsupportedValue(get_debug_type($value)),
         };
     }
 
@@ -74,7 +75,7 @@ final class ValueFormatter
         try {
             return json_encode(self::normalize($value), self::JSON_FLAGS);
         } catch (\JsonException) {
-            throw SinkException::unsupportedValue('array (not JSON-encodable)');
+            throw SinkValidationException::unsupportedValue('array (not JSON-encodable)');
         }
     }
 }

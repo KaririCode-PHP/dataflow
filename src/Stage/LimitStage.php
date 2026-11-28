@@ -7,7 +7,7 @@ namespace KaririCode\DataFlow\Stage;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\StatefulStage;
 use KaririCode\DataFlow\Core\StageResult;
-use KaririCode\DataFlow\Exception\StageException;
+use KaririCode\DataFlow\Exception\StageConfigurationException;
 
 /**
  * Halts the pipeline after emitting at most N records.
@@ -41,7 +41,7 @@ final class LimitStage implements StatefulStage
         private readonly string $stageName = 'limit',
     ) {
         if ($limit < 1) {
-            throw StageException::invalidConfiguration($stageName, "limit must be ≥ 1, got {$limit}");
+            throw StageConfigurationException::invalidConfiguration($stageName, "limit must be ≥ 1, got {$limit}");
         }
     }
 

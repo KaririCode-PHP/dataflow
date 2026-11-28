@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Exception;
 
-use KaririCode\Contract\Exception\NotFound;
+use KaririCode\DataFlow\Enum\ErrorKind;
+use KaririCode\Exception\NotFoundException;
 
 /**
  * Source failure of the NotFound family: a resource the caller required is absent (HTTP edge: 404).
  *
- * Created only by SourceException's factories. Catch SourceException for every
+ * Created only by its named factories below. Catch SourceException for every
  * source failure, or Contract\Exception\NotFound to handle the family at
  * an edge regardless of the component that threw it.
  *
- * Preconditions: created only through SourceException's named factories.
+ * Preconditions: created only through its named factories.
  *
  * Thread-safety: immutable after construction.
  *
@@ -26,8 +27,20 @@ use KaririCode\Contract\Exception\NotFound;
  *
  *    catch (NotFound $failure) { $edge->respond($failure); }
  *
- * References: kariricode/contract 2.11.0, namespace Exception (Spec V4.3.3 §8.4); ADR-018.
+ * References: kariricode/contract 2.11.0, namespace Exception (Spec V4.3.3
+ * §8.4); kariricode/exception 2.0, the family bases; ADR-018, ADR-021.
  *
  * @since 5.1.0
  */
-final class SourceNotFoundException extends SourceException implements NotFound {}
+final class SourceNotFoundException extends NotFoundException implements SourceException
+{
+    private function __construct(DfCode $code, public readonly ErrorKind $kind, string $message, ?\Throwable $previous = null)
+    {
+        parent::__construct(errorCode: $code, message: $message, previous: $previous);
+    }
+
+    public static function fileNotFound(string $path): self
+    {
+        return new self(DfCode::SourceFileNotFound, ErrorKind::NotFound, "Source file not found: {$path}");
+    }
+}

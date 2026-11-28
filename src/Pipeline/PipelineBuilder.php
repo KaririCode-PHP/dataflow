@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Pipeline;
 
+use KaririCode\Contract\Resilience\RetryPolicy;
+use KaririCode\DataFlow\Configuration\ExecutionPolicy;
+use KaririCode\DataFlow\Configuration\Instrumentation;
+use KaririCode\DataFlow\Configuration\PipelineSettings;
+use KaririCode\DataFlow\Configuration\RecoveryPolicy;
 use KaririCode\DataFlow\Contract\PipelineObserver;
 use KaririCode\DataFlow\Contract\Sink;
 use KaririCode\DataFlow\Contract\Source;
@@ -11,15 +16,10 @@ use KaririCode\DataFlow\Contract\Stage;
 use KaririCode\DataFlow\Core\PipelineDefinition;
 use KaririCode\DataFlow\Enum\ErrorPolicy;
 use KaririCode\DataFlow\Enum\PipelineMode;
-use KaririCode\DataFlow\Exception\PipelineException;
+use KaririCode\DataFlow\Exception\PipelineConfigurationException;
 use KaririCode\DataFlow\Resilience\Checkpoint;
-use KaririCode\Contract\Resilience\RetryPolicy;
-use KaririCode\DataFlow\Configuration\ExecutionPolicy;
-use KaririCode\DataFlow\Configuration\Instrumentation;
-use KaririCode\DataFlow\Configuration\PipelineSettings;
-use KaririCode\DataFlow\Configuration\RecoveryPolicy;
-use KaririCode\DataFlow\ValueObject\TraceId;
 use KaririCode\DataFlow\Schema\PipelineSchema;
+use KaririCode\DataFlow\ValueObject\TraceId;
 
 /**
  * Fluent, immutable builder for PipelineDefinition.
@@ -128,7 +128,7 @@ final class PipelineBuilder
     public function withBatchSize(int $size): self
     {
         if ($size < 1) {
-            throw PipelineException::invalidBatchSize($size);
+            throw PipelineConfigurationException::invalidBatchSize($size);
         }
 
         $clone = clone $this;
@@ -168,7 +168,7 @@ final class PipelineBuilder
     public function withDeadLetterCapacity(int $capacity): self
     {
         if ($capacity < 0) {
-            throw PipelineException::invalidConfiguration($this->name, "dead-letter capacity must be >= 0, got {$capacity}");
+            throw PipelineConfigurationException::invalidConfiguration($this->name, "dead-letter capacity must be >= 0, got {$capacity}");
         }
 
         $clone = clone $this;
@@ -180,7 +180,7 @@ final class PipelineBuilder
     public function flushEvery(int $milliseconds): self
     {
         if ($milliseconds < 1) {
-            throw PipelineException::invalidConfiguration($this->name, "flush interval must be >= 1 ms, got {$milliseconds}");
+            throw PipelineConfigurationException::invalidConfiguration($this->name, "flush interval must be >= 1 ms, got {$milliseconds}");
         }
 
         $clone = clone $this;
@@ -224,11 +224,11 @@ final class PipelineBuilder
     public function build(): PipelineDefinition
     {
         if ($this->source === null) {
-            throw PipelineException::missingSource($this->name);
+            throw PipelineConfigurationException::missingSource($this->name);
         }
 
         if ($this->sink === null) {
-            throw PipelineException::missingSink($this->name);
+            throw PipelineConfigurationException::missingSink($this->name);
         }
 
         return new PipelineDefinition($this->source, $this->stages, $this->sink, new PipelineSettings(

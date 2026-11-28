@@ -1,6 +1,6 @@
 # ADR-016: Supply Chain and the kariricode/contract Path Repository
 
-**Status:** Accepted  
+**Status:** Superseded by ADR-020 (kariricode/contract resolves from Packagist)  
 **Date:** 2026-10-02  
 **Authors:** Walmir Silva <walmir.silva@kariricode.org>  
 **Component:** KaririCode\DataFlow 5.0.1

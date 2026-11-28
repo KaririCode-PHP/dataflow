@@ -3,31 +3,31 @@
 ## Setup
 
 ```bash
-composer install
-composer check        # every gate below except mutation testing
-composer infection    # mutation testing; needs pcov or Xdebug
+composer install     # the runtime, from composer.lock (Packagist only)
+kcode init           # the toolchain pinned in devkit.php, into .kcode/
+composer check       # cs-check, phpstan, psalm, complexity, the four suites, mutation
+composer security    # validate, audit of both locks, secret scan, group security
 ```
 
-`composer install` works from the committed `composer.lock`. Until
-`kariricode/contract` 2.11.0 is tagged on Packagist, the lock resolves it
-from `../contract`: extract the 2.11.0 release archive next to this
-repository as `contract/` first (README, Development setup).
-`php bench/run.php [records]` reproduces the performance table of SPEC-001
-§18; run it on an otherwise idle machine.
+[KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`)
+installs the tools and runs this repository's configs (ADR-020). Install
+1.2.2 and check it against its published SHA-256. Mutation testing needs
+pcov or Xdebug. `php bench/run.php [records]` reproduces the performance
+table of SPEC-001 §18; run it on an otherwise idle machine.
 
 ## Quality gates (KaririCode Specification V4.3.3 §29.1)
 
 | Script | Tool | Passes when |
 |--------|------|-------------|
-| `composer phpstan` | PHPStan, level max | 0 errors |
+| `composer phpstan` | PHPStan, level max, with the cognitive-complexity rule, on `src` and `tools` | 0 errors; cognitive ≤ 15 per method |
 | `composer cs-check` | PHP-CS-Fixer `@PER-CS` | no file to fix |
-| `composer complexity` | PHPMD + cognitive-complexity extension | cyclomatic ≤ 10, parameters ≤ 4, cognitive ≤ 15 per method |
-| `composer test` | PHPUnit: Unit, Integration, Regression | green |
-| `composer test-conformance` | PHPUnit: Conformance | green (includes nesting ≤ 3) |
+| `composer complexity` | `tools/complexity.php` | cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4 per method (`tools/complexity-baseline.json` may only shrink, and is empty) |
+| `composer test` | PHPUnit: unit, integration, regression, conformance | green |
+| `composer test-conformance` | PHPUnit: conformance | green (includes nesting ≤ 3) |
 | `composer psalm` | Psalm, errorLevel 1 | 0 errors |
-| `composer security` | `composer validate --strict`, `composer audit`, PHPUnit group `security` | green |
-| `composer infection` | Infection | MSI ≥ 80 % |
-| `composer sbom` | `tools/sbom.php` | CycloneDX 1.5 SBOM of `composer.lock` in `build/` |
+| `composer security` | `composer validate --strict`, `composer audit` of both locks, secret scan, PHPUnit group `security` | green |
+| `composer mutation` | Infection | MSI ≥ 80 % and covered MSI ≥ 80 % |
+| `composer sbom` | `tools/sbom.php` | CycloneDX 1.5 SBOM of `composer.lock` in `sbom.cdx.json` |
 
 Supply chain (§32): `composer.lock` is committed, CI pins every action by
 commit SHA (`.github/workflows/ci.yml`), releases ship an SBOM and are
@@ -81,7 +81,7 @@ Ecosystem map (non-overlapping): 1000-1499 AsyncPrimitives (formerly AsyncHelper
 
 ## Pull request checklist
 
-- [ ] `composer check` passes locally; `composer infection` before a release
+- [ ] `composer check` passes locally
 - [ ] Regression test for every fixed defect
 - [ ] CHANGELOG entry; ADR when behaviour or architecture changes
 - [ ] SPEC-001 tables regenerated when codes or files change

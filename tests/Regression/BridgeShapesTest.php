@@ -78,13 +78,13 @@ final class BridgeShapesTest extends TestCase
         }
     }
 
-    public function testTheLegacySecondArgumentIsStillAcceptedAndIgnored(): void
+    public function testTheSecondArgumentNamesTheStage(): void
     {
-        $echo   = self::processorReturning(['ok' => true]);
-        $legacy = new ProcessorPipelineBridge($echo, \stdClass::class, 'legacy');
+        $echo  = self::processorReturning(['ok' => true]);
+        $named = new ProcessorPipelineBridge($echo, 'named');
 
-        self::assertSame('legacy', $legacy->name());
-        self::assertSame(['ok' => true], $legacy->process(new ImmutableRecord(0, []))->record->payload());
+        self::assertSame('named', $named->name());
+        self::assertSame(['ok' => true], $named->process(new ImmutableRecord(0, []))->record->payload());
     }
 
     // ── NormalizerBridge ─────────────────────────────────────────────────

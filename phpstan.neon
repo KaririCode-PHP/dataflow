@@ -1,8 +1,25 @@
-# Gate: composer phpstan (KaririCode Spec V4.3.3 §29.1, level max).
+# Gate: composer phpstan (KaririCode Spec V4.3.3 §29.1, level max), with the
+# cognitive-complexity rule of §13 (<= 15 per method); kcode installs both
+# (devkit.php, ADR-020).
+includes:
+    - .kcode/vendor/tomasvotruba/cognitive-complexity/config/extension.neon
+
 parameters:
     level: max
+    # tests/ and bench/ stay out: at level max they report 327 findings,
+    # nearly all mixed values read from fixture arrays (ADR-020).
     paths:
         - src
+        - tools
+    tmpDir: .phpstan.cache
+    scanDirectories:
+        - .kcode/vendor/phpunit/phpunit/src
+        - .kcode/vendor/nikic/php-parser/lib
+    cognitive_complexity:
+        function: 15
+        class: 100000
+        dependency_tree: 100000
+        dependency_tree_types: []
     phpVersion: 80400
     treatPhpDocTypesAsCertain: false
     reportUnmatchedIgnoredErrors: true

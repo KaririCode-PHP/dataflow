@@ -256,9 +256,10 @@ final class ArfaConformanceTest extends TestCase
         self::assertSame('4.3.3', $declared['spec'] ?? null);
         self::assertArrayNotHasKey('arfa', $composer['extra'], 'the V4.0 top-level extra.arfa block is superseded');
 
-        // Runtime dependencies: kariricode/contract and the PSR interfaces (ADR-019), all interface-only.
+        // Runtime dependencies: kariricode/contract and the PSR interfaces (ADR-019), all
+        // interface-only, and the exception bases of kariricode/exception (ADR-021).
         self::assertEqualsCanonicalizing(
-            ['php', 'ext-json', 'kariricode/contract', 'psr/event-dispatcher', 'psr/log', 'psr/simple-cache'],
+            ['php', 'ext-json', 'kariricode/contract', 'kariricode/exception', 'psr/event-dispatcher', 'psr/log', 'psr/simple-cache'],
             array_keys($composer['require']),
         );
         self::assertSame('>=8.4', $composer['require']['php']);
@@ -269,8 +270,33 @@ final class ArfaConformanceTest extends TestCase
             }
 
             $manifest = self::json(__DIR__ . "/../../vendor/{$package}/composer.json");
-            self::assertSame(['php'], array_keys($manifest['require'] ?? []), "{$package} must stay interface-only");
+            $expected = $package === 'kariricode/exception' ? ['php', 'kariricode/contract'] : ['php'];
+            self::assertSame($expected, array_keys($manifest['require'] ?? []), "{$package} must stay interface-only, or build on the contract alone");
         }
+    }
+
+    public function testKaririCodeDevkitInstallsThePinnedToolchain(): void
+    {
+        $devkit = require __DIR__ . '/../../devkit.php';
+        self::assertIsArray($devkit);
+        self::assertTrue($devkit['root_configs'] ?? false, 'kcode runs the configs committed at the root (§31, ADR-020)');
+
+        $tools = $devkit['tools'] ?? null;
+        self::assertIsArray($tools);
+        foreach (['phpunit', 'phpstan', 'psalm', 'php-cs-fixer', 'infection/infection', 'tomasvotruba/cognitive-complexity'] as $tool) {
+            self::assertArrayHasKey($tool, $tools);
+            self::assertIsString($tools[$tool]);
+            self::assertMatchesRegularExpression('/\A\d+\.\d+\.\d+\z/', $tools[$tool], "§32: {$tool} is pinned to one version");
+        }
+
+        $composer = self::json(__DIR__ . '/../../composer.json');
+        self::assertSame(
+            ['symfony/object-mapper', 'symfony/property-access', 'symfony/serializer'],
+            array_keys($composer['require-dev'] ?? []),
+            'the tools come from devkit.php; require-dev keeps what the mapping bridges\' tests use',
+        );
+        self::assertArrayNotHasKey('repositories', $composer, 'dependencies resolve from Packagist (§32)');
+        self::assertFileExists(__DIR__ . '/../../composer.lock', 'the lock is committed (§32)');
     }
 
     /** @return array<string, mixed> */

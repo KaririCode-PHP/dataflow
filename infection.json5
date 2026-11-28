@@ -1,20 +1,21 @@
 {
-    // Gate: composer infection (KaririCode Spec V4.3.3 §29.1: MSI >= 80% on domain code).
-    // Requires a coverage driver (pcov or Xdebug).
-    "$schema": "vendor/infection/infection/resources/schema.json",
-    "source": {
-        "directories": ["src"]
-    },
-    "timeout": 20,
+    "$schema": ".kcode/vendor/infection/infection/resources/schema.json",
+    // Spec V4.3.3 §19.4 and §29.1: MSI >= 80. The suites keep no state
+    // outside the process, so mutant runs can share the machine.
+    "source": { "directories": ["src"] },
+    "timeout": 30,
     "logs": {
         "text": "build/infection/infection.log",
-        "summary": "build/infection/summary.log",
-        "json": "build/infection/infection.json"
+        "summary": "build/infection/summary.log"
     },
-    "mutators": {
-        "@default": true
+    "tmpDir": "build/infection/tmp",
+    "phpUnit": {
+        "configDir": ".",
+        "customPath": ".kcode/vendor/bin/phpunit"
     },
-    "minMsi": 80,
+    "mutators": { "@default": true },
     "testFramework": "phpunit",
-    "testFrameworkOptions": "--testsuite=Unit,Integration,Regression"
+    "testFrameworkOptions": "--testsuite=unit,integration,regression",
+    "minMsi": 80,
+    "minCoveredMsi": 80
 }

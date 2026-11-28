@@ -41,18 +41,10 @@ use KaririCode\DataFlow\Exception\StageException;
  */
 final class ProcessorPipelineBridge implements Stage
 {
-    /**
-     * @param string $attributeClass Ignored since 5.0.1: processor-pipeline V4 has no
-     *                               per-attribute entry point. Kept so that existing
-     *                               calls compile; removed in the next major.
-     */
     public function __construct(
         private readonly object $processor,
-        string $attributeClass = '',
         private readonly string $stageName = 'processor-pipeline',
     ) {
-        unset($attributeClass);
-
         if (!method_exists($processor, 'process')) {
             throw StageException::invalidConfiguration($stageName, 'processor must expose process(mixed $input): mixed');
         }

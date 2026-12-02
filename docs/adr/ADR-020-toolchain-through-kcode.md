@@ -33,8 +33,8 @@ scan.
 | `kariricode/contract` | path repository `../contract`, version forced to 2.11.0 | Packagist, `^2.11`; no `repositories` key |
 | `composer.lock` | resolved through the path repository | resolved from Packagist with a clean Composer home; `export-ignore` |
 | Cyclomatic, parameters | PHPMD | the ecosystem's `kcode complexity` over `src`, which also measures nesting; the baseline is empty |
-| Cognitive complexity | `phpstan.complexity.neon`, level 0, on `src` | the PHPStan rule in `phpstan.neon`, on `src` and `tools` |
-| PHPStan paths | `src` | `src` and `tools`; `tests` and `bench` stay out (below) |
+| Cognitive complexity | `phpstan.complexity.neon`, level 0, on `src` | the PHPStan rule in `phpstan.neon`, on `src` |
+| PHPStan paths | `src` | `src`; `tests` and `bench` stay out (below) |
 | Mutation testing | `composer infection` | `composer mutation`, `infection.json5` against the toolchain's PHPUnit, every thread |
 | `composer security` | validate, audit, group `security` | the same, with the audit of `.kcode/composer.lock` and the secret scan with its self-test |
 | SBOM | `build/sbom.cdx.json` from the package's tool | the shared `kcode sbom`: `composer sbom` writes `sbom.cdx.json`, the toolchain marked `excluded` |

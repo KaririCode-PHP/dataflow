@@ -19,7 +19,7 @@ table of SPEC-001 §18; run it on an otherwise idle machine.
 
 | Script | Tool | Passes when |
 |--------|------|-------------|
-| `composer phpstan` | PHPStan, level max, with the cognitive-complexity rule, on `src` and `tools` | 0 errors; cognitive ≤ 15 per method |
+| `composer phpstan` | PHPStan, level max, with the cognitive-complexity rule, on `src` | 0 errors; cognitive ≤ 15 per method |
 | `composer cs-check` | PHP-CS-Fixer `@PER-CS` | no file to fix |
 | `composer complexity` | `kcode complexity` | cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4 per method (`tools/complexity-baseline.json` may only shrink, and is empty) |
 | `composer test` | PHPUnit: unit, integration, regression, conformance | green |

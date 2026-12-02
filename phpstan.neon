@@ -10,11 +10,9 @@ parameters:
     # nearly all mixed values read from fixture arrays (ADR-020).
     paths:
         - src
-        - tools
     tmpDir: .phpstan.cache
     scanDirectories:
         - .kcode/vendor/phpunit/phpunit/src
-        - .kcode/vendor/nikic/php-parser/lib
     cognitive_complexity:
         function: 15
         class: 100000

@@ -1,6 +1,6 @@
 # ADR-020: Quality Gates through KaririCode Devkit, Lock from Packagist
 
-**Status:** Accepted; supersedes ADR-016 (the path repository and the lock it produced) and the toolchain parts of ADR-012 and ADR-013  
+**Status:** Accepted; amended 2026-12-02 (KaririCode Devkit 1.3.1); supersedes ADR-016 (the path repository and the lock it produced) and the toolchain parts of ADR-012 and ADR-013  
 **Date:** 2026-11-27  
 **Authors:** Walmir Silva <walmir.silva@kariricode.org>  
 **Component:** KaririCode\DataFlow 6.0.0
@@ -21,7 +21,7 @@ the configs a component commits when `devkit.php` sets `'root_configs' =>
 true`, and installs the versions it pins into `.kcode/` with a lock of its
 own. kariricode/router, exception, circuit-breaker, rate-limiter,
 dependency-injection, authorization and observability run their gates this
-way, with one shared `tools/complexity.php`, `tools/sbom.php` and secret
+way, with one shared `kcode complexity`, `kcode sbom` and secret
 scan.
 
 ## Decision
@@ -32,12 +32,12 @@ scan.
 | `require-dev` | the tools and the symfony/* packages | the symfony/* packages only: the mapping bridges' tests need them |
 | `kariricode/contract` | path repository `../contract`, version forced to 2.11.0 | Packagist, `^2.11`; no `repositories` key |
 | `composer.lock` | resolved through the path repository | resolved from Packagist with a clean Composer home; `export-ignore` |
-| Cyclomatic, parameters | PHPMD | the ecosystem's `tools/complexity.php` over `src`, which also measures nesting; the baseline is empty |
+| Cyclomatic, parameters | PHPMD | the ecosystem's `kcode complexity` over `src`, which also measures nesting; the baseline is empty |
 | Cognitive complexity | `phpstan.complexity.neon`, level 0, on `src` | the PHPStan rule in `phpstan.neon`, on `src` and `tools` |
 | PHPStan paths | `src` | `src` and `tools`; `tests` and `bench` stay out (below) |
 | Mutation testing | `composer infection` | `composer mutation`, `infection.json5` against the toolchain's PHPUnit, every thread |
 | `composer security` | validate, audit, group `security` | the same, with the audit of `.kcode/composer.lock` and the secret scan with its self-test |
-| SBOM | `build/sbom.cdx.json` from the package's tool | the shared `tools/sbom.php`: `composer sbom` writes `sbom.cdx.json`, the toolchain marked `excluded` |
+| SBOM | `build/sbom.cdx.json` from the package's tool | the shared `kcode sbom`: `composer sbom` writes `sbom.cdx.json`, the toolchain marked `excluded` |
 | `composer check` | every gate but mutation | style, PHPStan, Psalm, complexity, the four suites, mutation |
 | Test suites | `Unit`, `Integration`, `Regression`, `Conformance` | `unit`, `integration`, `regression`, `conformance` |
 | CI | the gates on PHP 8.4 and 8.5 with the tools from `require-dev` | the gates on PHP 8.4 with pcov through kcode, pinned by version and SHA-256; the suites on PHP 8.5 with the lowest versions the constraints allow; dependency review on pull requests |
@@ -52,6 +52,13 @@ PHPStan 2.3 reports the ignored `$attributeClass` parameter of
 `ProcessorPipelineBridge`. 5.0.1 kept it "so that existing calls compile;
 removed in the next major", and 6.0.0 is that major, so it is removed:
 `new ProcessorPipelineBridge($processor, 'name')` names the stage.
+
+Amended 2026-12-02: the complexity check, the secret scan and the SBOM
+run from KaririCode Devkit 1.3.1 (`kcode complexity`, `kcode secret:scan`,
+`kcode sbom`), which ships them since 1.3.0. The copies in `tools/` are
+gone, `tools/complexity-baseline.json` lists the accepted breaches, CI
+pins kcode 1.3.1 by version and SHA-256, and the tool versions pinned in
+`devkit.php` do not change.
 
 ## Alternatives Considered
 
@@ -80,4 +87,4 @@ removed in the next major", and 6.0.0 is that major, so it is removed:
 - KaririCode Spec V4.3.3 §13, §19, §24, §29, §31, §32.
 - ADR-016 (superseded), ADR-012, ADR-013.
 - kariricode/circuit-breaker ADR-005 and kariricode/observability ADR-020 (the same move).
-- KaririCode Devkit 1.2.2: https://github.com/KaririCode-PHP/devkit/releases/tag/v1.2.2
+- KaririCode Devkit 1.3.1: https://github.com/KaririCode-PHP/devkit/releases/tag/v1.3.1

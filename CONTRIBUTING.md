@@ -11,7 +11,7 @@ composer security    # validate, audit of both locks, secret scan, group securit
 
 [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`)
 installs the tools and runs this repository's configs (ADR-020). Install
-1.2.2 and check it against its published SHA-256. Mutation testing needs
+1.3.1 and check it against its published SHA-256. Mutation testing needs
 pcov or Xdebug. `php bench/run.php [records]` reproduces the performance
 table of SPEC-001 §18; run it on an otherwise idle machine.
 
@@ -21,13 +21,13 @@ table of SPEC-001 §18; run it on an otherwise idle machine.
 |--------|------|-------------|
 | `composer phpstan` | PHPStan, level max, with the cognitive-complexity rule, on `src` and `tools` | 0 errors; cognitive ≤ 15 per method |
 | `composer cs-check` | PHP-CS-Fixer `@PER-CS` | no file to fix |
-| `composer complexity` | `tools/complexity.php` | cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4 per method (`tools/complexity-baseline.json` may only shrink, and is empty) |
+| `composer complexity` | `kcode complexity` | cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4 per method (`tools/complexity-baseline.json` may only shrink, and is empty) |
 | `composer test` | PHPUnit: unit, integration, regression, conformance | green |
 | `composer test-conformance` | PHPUnit: conformance | green (includes nesting ≤ 3) |
 | `composer psalm` | Psalm, errorLevel 1 | 0 errors |
 | `composer security` | `composer validate --strict`, `composer audit` of both locks, secret scan, PHPUnit group `security` | green |
 | `composer mutation` | Infection | MSI ≥ 80 % and covered MSI ≥ 80 % |
-| `composer sbom` | `tools/sbom.php` | CycloneDX 1.5 SBOM of `composer.lock` in `sbom.cdx.json` |
+| `composer sbom` | `kcode sbom` | CycloneDX 1.5 SBOM of `composer.lock` in `sbom.cdx.json` |
 
 Supply chain (§32): `composer.lock` is committed, CI pins every action by
 commit SHA (`.github/workflows/ci.yml`), releases ship an SBOM and are

@@ -80,7 +80,7 @@ composer require kariricode/event-dispatcher  # EventDispatcherBridge
 
 Contributors work from the committed `composer.lock`, resolved from
 Packagist. Install [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit)
-1.2.2 once, then run `composer install`, `kcode init` (the toolchain pinned
+1.3.1 once, then run `composer install`, `kcode init` (the toolchain pinned
 in `devkit.php`) and `composer check` (CONTRIBUTING.md, ADR-020).
 
 ### Upgrading from 5.1 to 6.0

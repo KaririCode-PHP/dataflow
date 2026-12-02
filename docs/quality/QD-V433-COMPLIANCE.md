@@ -13,6 +13,12 @@ dependencies, at `d3df261`. The status turns FAIL if a gate fails. PASS
 covers the automated gates (G1, G4, G5, G6); G3 needs a second reviewer
 (§8). No score is assigned (E-006).
 
+Toolchain amended 2026-12-02: the complexity check, the secret scan and
+the SBOM run from KaririCode Devkit 1.3.1 (`kcode complexity`,
+`kcode secret:scan` with its self-test, `kcode sbom`), and CI pins kcode
+1.3.1 by version and SHA-256. The copies in `tools/` are gone; the tool
+versions pinned in `devkit.php` do not change.
+
 ## 1. Gates (Spec V4.3.3 §29.1)
 
 Measured locally on 2026-11-27 (§2). CI reported the same tests and MSI
@@ -95,7 +101,7 @@ entities.
 | Only http/https URLs; URLs redacted in errors | `SourcesAndSinksTest` |
 | CSV formula injection neutralised (opt-in; an ASVS level-3 item) | `SpecV43Test::testCsvSinkNeutralisesFormulasOnlyWhenAsked` |
 | Telemetry redaction (A09:2025, E-047) | `SpecV43Test`, `DecoratorContractTest` |
-| No secrets committed; bounded, stable dependency constraints | `SpecV43ConformanceTest` (group `security`), `tools/secret-scan.php` |
+| No secrets committed; bounded, stable dependency constraints | `SpecV43ConformanceTest` (group `security`), `kcode secret:scan` |
 
 ## 6. Judgment Calls
 

@@ -1,16 +1,41 @@
-# KaririCode\DataFlow
+# KaririCode DataFlow
 
-[![PHP 8.4+](https://img.shields.io/badge/PHP-8.4%2B-blue)](https://www.php.net/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![ARFA 1.3 Level 1](https://img.shields.io/badge/ARFA_1.3-Level_1_(Core)-orange)](docs/spec/SPEC-001-dataflow.md)
-[![Version](https://img.shields.io/badge/version-6.0.0-brightgreen)](CHANGELOG.md)
+[![CI](https://github.com/KaririCode-PHP/dataflow/actions/workflows/ci.yml/badge.svg)](https://github.com/KaririCode-PHP/dataflow/actions/workflows/ci.yml)
+[![PHP](https://img.shields.io/badge/PHP-%3E%3D8.4-777BB4)](composer.json)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
+[![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%202-blue)](#conformance)
+
+Synchronous ETL and streaming pipelines with schema coercion, dead-letter routing and checkpoints.
 
 ETL/streaming pipeline orchestration for PHP 8.4+ — immutable records, generator
 streaming, schema validation, FlatMap/GroupBy/BranchSink, HTTP/XML sources, and 12
 KaririCode ecosystem bridges.
 
+## Contents
 
-## 1. Why
+- [Overview](#overview)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Sources and sinks](#sources-and-sinks)
+- [Stages and schema](#stages-and-schema)
+- [Execution, errors and resilience](#execution-errors-and-resilience)
+- [Ecosystem bridges](#ecosystem-bridges)
+- [Custom components](#custom-components)
+- [Configuration](#configuration)
+- [Architecture](#architecture)
+- [Ecosystem](#ecosystem)
+- [Errors](#errors)
+- [Conformance](#conformance)
+- [Development](#development)
+- [Documentation](#documentation)
+- [Security](#security)
+- [Contributing](#contributing)
+- [Changelog](#changelog)
+- [License](#license)
+
+## Overview
 
 KaririCode\DataFlow is the **orchestration layer** of the KaririCode data processing
 ecosystem. It answers the question: *"How do I apply a sequence of transformations to a
@@ -37,9 +62,18 @@ large dataset without loading it all into memory?"*
 | Attribute-driven processing chains | kariricode/processor-pipeline |
 | Circuit breaking for external calls | kariricode/circuit-breaker |
 
----
+## Requirements
 
-## 2. Installation
+- PHP >=8.4
+- `ext-json`
+- [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.11
+- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.0.2
+- [psr/event-dispatcher](https://packagist.org/packages/psr/event-dispatcher)
+  ^1.0
+- [psr/log](https://packagist.org/packages/psr/log) ^3.0
+- [psr/simple-cache](https://packagist.org/packages/psr/simple-cache) ^3.0
+
+## Installation
 
 ```bash
 composer require kariricode/dataflow
@@ -92,7 +126,7 @@ in `devkit.php`) and `composer check` (CONTRIBUTING.md, ADR-020).
 | logger, dispatcher or cache "with the right methods" | a PSR-3 `LoggerInterface`, PSR-14 `EventDispatcherInterface`, PSR-16 `CacheInterface` |
 | state guards in the `Runtime` family | `Configuration` family (never retried) |
 | open circuit reported by `isOpen()` as a Validation failure | the breaker's `CallNotPermittedException` (Runtime, with `retryAfterSeconds`) wrapped as DF_5111 |
-| `SourceException::fileNotFound()` and the other factories called on an area | the same factory on its final class: `SourceNotFoundException::fileNotFound()` (README §9 lists each) |
+| `SourceException::fileNotFound()` and the other factories called on an area | the same factory on its final class: `SourceNotFoundException::fileNotFound()` (the Errors section lists each) |
 | `SourceException::FILE_NOT_FOUND` and the other code constants | `DfCode::SourceFileNotFound->value`; `$e->errorCode` is the `DfCode` case |
 | `DataFlowException`, `PipelineException`, `StageException`, `SourceException`, `SinkException` as classes | interfaces: `catch` and `instanceof` work as before, `new` and `extends` do not |
 | every failure a `\RuntimeException` | the SPL parent follows the family: Configuration and Validation failures are `\LogicException`s (ADR-021) |
@@ -143,9 +177,7 @@ ran successfully:
 - `FlatMapStage::process()` throws; the executor uses `expand()`.
 - `DeadLetterQueue::count()` includes records beyond capacity.
 
----
-
-## 3. Quick Start
+## Usage
 
 ### CSV to JSON — filter, transform, validate
 
@@ -275,9 +307,7 @@ DataFlow::pipeline()->from($source)->...->run();
 followed (fail closed); a denied rate-limit decision waits for its
 `retryAfter`, up to `maxWaitSeconds`.
 
----
-
-## 4. Sources and Sinks
+## Sources and sinks
 
 ### Sources
 
@@ -360,9 +390,7 @@ BranchSink::pairs([
 ]);
 ```
 
----
-
-## 5. Stages and Schema
+## Stages and schema
 
 ### Stages
 
@@ -489,9 +517,7 @@ $schema = PipelineSchema::define()
 
 Schema violations dispatch via the pipeline `ErrorPolicy` (default: `DeadLetter`).
 
----
-
-## 6. Execution, Errors and Resilience
+## Execution, errors and resilience
 
 ### Pipeline modes
 
@@ -640,9 +666,7 @@ the same trace id is on the result (`$result->traceId->value`), every
 event and every `LoggingBridge` entry. Observers are fail-open: an
 exception inside an observer never changes the outcome of a run.
 
----
-
-## 7. Ecosystem Bridges
+## Ecosystem bridges
 
 Resilience bridges are typed on `kariricode/contract` ports
 (`RateLimiter`, `CircuitBreaker`, `RetryPolicy`); logging, events and caching
@@ -739,9 +763,7 @@ $stage = new LoggingBridge(
 );
 ```
 
----
-
-## 8. Custom Components
+## Custom components
 
 ### Custom Stage
 
@@ -873,83 +895,28 @@ final class Percentile95 implements Aggregation
 }
 ```
 
----
+## Configuration
 
-## 9. Error Codes
+Every option is a builder (or `DataFlow::pipeline()`) method; `build()`
+groups them into `PipelineSettings` (SPEC-001 §4). The defaults are checked
+by `SettingsContractTest`.
 
-`getCode()` returns the integer; every message starts with the bracketed code,
-e.g. `[DF_5110] Stage 'validate' failed: ...`. DataFlow owns the range
-5100-5199 of the KaririCode ecosystem allocation.
+| Method | Setting | Default |
+|--------|---------|---------|
+| `named()` | pipeline name (logs, events, checkpoint file) | `'unnamed'` |
+| `inMode()` | `PipelineMode`: Batch, MicroBatch or Stream | Batch |
+| `withBatchSize()` | records per flush and checkpoint boundary | 500 |
+| `flushEvery()` | MicroBatch flush interval, ms | 1 000 |
+| `onError()` | `ErrorPolicy`: DeadLetter, Skip or Fail | DeadLetter |
+| `withRetry()` | any `Contract\Resilience\RetryPolicy`, e.g. `BackoffRetryPolicy::default()` | none |
+| `withDeadLetterCapacity()` | dead letters retained in memory | 10 000 |
+| `withCheckpoint()` | resumable runs (ADR-011) | none |
+| `withSchema()` | `PipelineSchema` gate before the stages | none |
+| `observedBy()` | `PipelineObserver` list | none |
+| `withProgressReporter()` | `callable(int $processed, int $total)` | none |
+| `withTraceId()` | W3C trace id to join an upstream trace | generated per run |
 
-```php
-try {
-    $pipeline->run();
-} catch (PipelineException $e) {
-    if ($e->getCode() === DfCode::StageFailed->value) { /* ... */ }
-}
-```
-
-Every exception is a final class on the kariricode/exception base of one
-`kariricode/contract` family (`Contract\Exception\Validation`, `NotFound`,
-`Configuration`, `Protocol` or `Runtime`), so an edge maps it without knowing
-DataFlow. It carries `$e->errorCode` (`DfCode`) and `$e->kind` (`ErrorKind`),
-which refines the family; state guards belong to `Configuration` and are
-never retried (ADR-019, ADR-021). `catch (SourceException $e)` catches every
-source failure; the concrete class is one such as
-`SourceNotFoundException`. Every state guard has a
-query that avoids it: `isRunning()`, `canBuild()`, `valid()`, `isOpen()`.
-
-| Code | Prefix | Kind | Factories |
-|------|--------|------|-----------|
-| 5100 | `[DF_5100]` | Configuration | `PipelineConfigurationException::missingSource()` |
-| 5101 | `[DF_5101]` | Configuration | `PipelineConfigurationException::missingSink()` |
-| 5102 | `[DF_5102]` | Configuration | `PipelineConfigurationException::invalidBatchSize()` |
-| 5103 | `[DF_5103]` | StateGuard | `PipelineConfigurationException::alreadyRunning()` |
-| 5104 | `[DF_5104]` | Configuration | `PipelineConfigurationException::invalidConfiguration()` |
-| 5105 | `[DF_5105]` | Runtime | `PipelineRuntimeException::checkpointFailed()` |
-| 5106 | `[DF_5106]` | Validation | `PipelineValidationException::recordRejected()` |
-| 5110 | `[DF_5110]` | Runtime | `PipelineRuntimeException::stageFailed()` |
-| 5111 | `[DF_5111]` | Runtime / Validation | `StageRuntimeException::processingFailed()`, `StageValidationException::recordInvalid()` |
-| 5112 | `[DF_5112]` | Configuration | `StageConfigurationException::undecoratable()`, `StageConfigurationException::invalidConfiguration()` |
-| 5120 | `[DF_5120]` | Runtime | `SourceRuntimeException::openFailed()` |
-| 5121 | `[DF_5121]` | Runtime | `SourceRuntimeException::readError()`, `SourceRuntimeException::readFailed()` |
-| 5122 | `[DF_5122]` | NotFound | `SourceNotFoundException::fileNotFound()` |
-| 5123 | `[DF_5123]` | Configuration | `SourceConfigurationException::invalidConfiguration()` |
-| 5124 | `[DF_5124]` | StateGuard | `SourceConfigurationException::cursorExhausted()` |
-| 5125 | `[DF_5125]` | Protocol | `SourceProtocolException::protocolError()` |
-| 5130 | `[DF_5130]` | Runtime / Validation | `SinkRuntimeException::writeFailed()`, `SinkValidationException::recordRejected()` |
-| 5131 | `[DF_5131]` | Runtime | `SinkRuntimeException::flushFailed()`, `SinkRuntimeException::ioFailed()` |
-| 5132 | `[DF_5132]` | Configuration | `SinkConfigurationException::invalidConfiguration()` |
-| 5133 | `[DF_5133]` | Validation | `SinkValidationException::unsupportedValue()` |
-| 5134 | `[DF_5134]` | StateGuard | `SinkConfigurationException::notOpen()` |
-
----
-
----
-
-## 10. Ecosystem Position
-
-```
-                 kariricode/contract (interfaces only)
-                 Resilience: RateLimiter · CircuitBreaker · RetryPolicy
-                                   ▲ typed (ADR-014)
-                                   │
- validator, sanitizer,        ┌──────────┐        PSR-3 logger
- transformer, normalizer, ◀── │ DataFlow │ ──▶   PSR-14 dispatcher
- mapper, processor-pipeline   └──────────┘        PSR-16 cache (typed)
- (duck-typed, ADR-005)                            meter (duck-typed)
-```
-
-DataFlow consumes the other components and nothing depends on it. It is a
-synchronous ARFA 1.3 L1 component; its error codes are 5100-5199. Its runtime
-dependencies are `kariricode/contract` and the PSR-3, PSR-14 and PSR-16
-interfaces, all interface-only; every engine is optional and is checked when
-its bridge is built. Retries use any contract `RetryPolicy`, typically
-kariricode/async-primitives' `BackoffRetryPolicy`.
-
----
-
-## 11. Architecture
+## Architecture
 
 ```
 DataFlow::pipeline()
@@ -997,31 +964,127 @@ pipeline executor calls `finalize()` after the source is exhausted (ADR-009).
 | [ADR-021](docs/adr/ADR-021-exceptions-on-the-family-bases.md) | Failures on the kariricode/exception bases, codes in DfCode, areas as interfaces |
 | [Competitive Analysis](docs/COMPETITIVE_ANALYSIS.md) | Gap analysis vs flow-php and php-etl |
 
----
+## Ecosystem
 
-## 12. Configuration
+```
+                 kariricode/contract (interfaces only)
+                 Resilience: RateLimiter · CircuitBreaker · RetryPolicy
+                                   ▲ typed (ADR-014)
+                                   │
+ validator, sanitizer,        ┌──────────┐        PSR-3 logger
+ transformer, normalizer, ◀── │ DataFlow │ ──▶   PSR-14 dispatcher
+ mapper, processor-pipeline   └──────────┘        PSR-16 cache (typed)
+ (duck-typed, ADR-005)                            meter (duck-typed)
+```
 
-Every option is a builder (or `DataFlow::pipeline()`) method; `build()`
-groups them into `PipelineSettings` (SPEC-001 §4). The defaults are checked
-by `SettingsContractTest`.
+DataFlow consumes the other components and nothing depends on it. It is a
+synchronous ARFA 1.3 L1 component; its error codes are 5100-5199. Its runtime
+dependencies are `kariricode/contract` and the PSR-3, PSR-14 and PSR-16
+interfaces, all interface-only; every engine is optional and is checked when
+its bridge is built. Retries use any contract `RetryPolicy`, typically
+kariricode/async-primitives' `BackoffRetryPolicy`.
 
-| Method | Setting | Default |
-|--------|---------|---------|
-| `named()` | pipeline name (logs, events, checkpoint file) | `'unnamed'` |
-| `inMode()` | `PipelineMode`: Batch, MicroBatch or Stream | Batch |
-| `withBatchSize()` | records per flush and checkpoint boundary | 500 |
-| `flushEvery()` | MicroBatch flush interval, ms | 1 000 |
-| `onError()` | `ErrorPolicy`: DeadLetter, Skip or Fail | DeadLetter |
-| `withRetry()` | any `Contract\Resilience\RetryPolicy`, e.g. `BackoffRetryPolicy::default()` | none |
-| `withDeadLetterCapacity()` | dead letters retained in memory | 10 000 |
-| `withCheckpoint()` | resumable runs (ADR-011) | none |
-| `withSchema()` | `PipelineSchema` gate before the stages | none |
-| `observedBy()` | `PipelineObserver` list | none |
-| `withProgressReporter()` | `callable(int $processed, int $total)` | none |
-| `withTraceId()` | W3C trace id to join an upstream trace | generated per run |
+## Errors
 
----
+`getCode()` returns the integer; every message starts with the bracketed code,
+e.g. `[DF_5110] Stage 'validate' failed: ...`. DataFlow owns the range
+5100-5199 of the KaririCode ecosystem allocation.
 
-## 13. License
+```php
+try {
+    $pipeline->run();
+} catch (PipelineException $e) {
+    if ($e->getCode() === DfCode::StageFailed->value) { /* ... */ }
+}
+```
 
-MIT © [Walmir Silva](mailto:walmir.silva@kariricode.org) — [KaririCode Framework](https://kariricode.org)
+Every exception is a final class on the kariricode/exception base of one
+`kariricode/contract` family (`Contract\Exception\Validation`, `NotFound`,
+`Configuration`, `Protocol` or `Runtime`), so an edge maps it without knowing
+DataFlow. It carries `$e->errorCode` (`DfCode`) and `$e->kind` (`ErrorKind`),
+which refines the family; state guards belong to `Configuration` and are
+never retried (ADR-019, ADR-021). `catch (SourceException $e)` catches every
+source failure; the concrete class is one such as
+`SourceNotFoundException`. Every state guard has a
+query that avoids it: `isRunning()`, `canBuild()`, `valid()`, `isOpen()`.
+
+| Code | Prefix | Kind | Factories |
+|------|--------|------|-----------|
+| 5100 | `[DF_5100]` | Configuration | `PipelineConfigurationException::missingSource()` |
+| 5101 | `[DF_5101]` | Configuration | `PipelineConfigurationException::missingSink()` |
+| 5102 | `[DF_5102]` | Configuration | `PipelineConfigurationException::invalidBatchSize()` |
+| 5103 | `[DF_5103]` | StateGuard | `PipelineConfigurationException::alreadyRunning()` |
+| 5104 | `[DF_5104]` | Configuration | `PipelineConfigurationException::invalidConfiguration()` |
+| 5105 | `[DF_5105]` | Runtime | `PipelineRuntimeException::checkpointFailed()` |
+| 5106 | `[DF_5106]` | Validation | `PipelineValidationException::recordRejected()` |
+| 5110 | `[DF_5110]` | Runtime | `PipelineRuntimeException::stageFailed()` |
+| 5111 | `[DF_5111]` | Runtime / Validation | `StageRuntimeException::processingFailed()`, `StageValidationException::recordInvalid()` |
+| 5112 | `[DF_5112]` | Configuration | `StageConfigurationException::undecoratable()`, `StageConfigurationException::invalidConfiguration()` |
+| 5120 | `[DF_5120]` | Runtime | `SourceRuntimeException::openFailed()` |
+| 5121 | `[DF_5121]` | Runtime | `SourceRuntimeException::readError()`, `SourceRuntimeException::readFailed()` |
+| 5122 | `[DF_5122]` | NotFound | `SourceNotFoundException::fileNotFound()` |
+| 5123 | `[DF_5123]` | Configuration | `SourceConfigurationException::invalidConfiguration()` |
+| 5124 | `[DF_5124]` | StateGuard | `SourceConfigurationException::cursorExhausted()` |
+| 5125 | `[DF_5125]` | Protocol | `SourceProtocolException::protocolError()` |
+| 5130 | `[DF_5130]` | Runtime / Validation | `SinkRuntimeException::writeFailed()`, `SinkValidationException::recordRejected()` |
+| 5131 | `[DF_5131]` | Runtime | `SinkRuntimeException::flushFailed()`, `SinkRuntimeException::ioFailed()` |
+| 5132 | `[DF_5132]` | Configuration | `SinkConfigurationException::invalidConfiguration()` |
+| 5133 | `[DF_5133]` | Validation | `SinkValidationException::unsupportedValue()` |
+| 5134 | `[DF_5134]` | StateGuard | `SinkConfigurationException::notOpen()` |
+
+## Conformance
+
+| Standard | Declared in `composer.json` |
+|---|---|
+| KaririCode Specification | V4.3.3 |
+| ARFA | 1.3, level 1 |
+| OWASP ASVS | 5.0, level 2 |
+| Error codes | DF 5100–5199 |
+
+The quality gates and their latest results:
+[QD-V433-COMPLIANCE](docs/quality/QD-V433-COMPLIANCE.md).
+
+## Development
+
+The tools come from
+[KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`); nothing
+is in `require-dev`.
+
+```bash
+composer install   # the runtime dependencies
+kcode init         # the toolchain pinned in devkit.php, into .kcode/
+composer check     # every gate: style, static analysis, complexity, tests, mutation
+composer test      # the test suites
+composer mutation  # mutation testing
+composer security  # Composer audit and the secret scan
+composer sbom      # CycloneDX SBOM
+```
+
+## Documentation
+
+- [SPEC-001: KaririCode\DataFlow 6.0](docs/spec/SPEC-001-dataflow.md)
+- [Architecture decision records](docs/adr) (21)
+- [QD-V433-COMPLIANCE: kariricode/dataflow 6.0.0](docs/quality/QD-V433-COMPLIANCE.md)
+- [KaririCode\DataFlow — Competitive Analysis & Roadmap](docs/COMPETITIVE_ANALYSIS.md)
+- [DataFlow documentation index](docs/README.md)
+
+## Security
+
+Report a vulnerability privately through
+[GitHub security advisories](https://github.com/KaririCode-PHP/dataflow/security/advisories/new);
+please do not open a public issue.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup and the code rules.
+Questions and bug reports go to
+[GitHub issues](https://github.com/KaririCode-PHP/dataflow/issues); pull
+requests must pass `composer check`.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE) © Walmir Silva

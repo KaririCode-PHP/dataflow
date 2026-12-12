@@ -24,6 +24,8 @@ enum StageOutcome { case Continue; case Skip; case DeadLetter; case Stop; }
 `StageResult` uses static factories rather than the constructor:
 
 ```php
+use KaririCode\DataFlow\Core\StageResult;
+
 StageResult::continue($record)         // pass to next stage
 StageResult::skip($record, 'reason')   // drop silently
 StageResult::deadLetter($record, 'r')  // route to DLQ

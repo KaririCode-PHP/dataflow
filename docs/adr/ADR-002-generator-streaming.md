@@ -39,6 +39,8 @@ final class DataCursor implements \Iterator
 `CsvSource` implements streaming via `fgetcsv()` inside a generator; it never loads the full file:
 
 ```php
+use KaririCode\DataFlow\Core\DataCursor;
+
 return new DataCursor((function () use ($path): \Generator {
     $handle = fopen($path, 'r');
     // yields one array per line

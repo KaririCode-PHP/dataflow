@@ -22,6 +22,8 @@ could detect to trigger finalization.
 Introduce `Contract\BufferingStage extends Stage` with two additional methods:
 
 ```php
+use KaririCode\DataFlow\Contract\Stage;
+
 interface BufferingStage extends Stage
 {
     /** @return DataRecord[] */

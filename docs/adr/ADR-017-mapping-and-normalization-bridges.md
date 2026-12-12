@@ -46,6 +46,12 @@ objects is a processing step. They belong to different components.
 A typical flow:
 
 ```php
+use KaririCode\DataFlow\Source\CsvSource;
+use KaririCode\DataFlow\DataFlow;
+use KaririCode\DataFlow\Sink\JsonSink;
+use KaririCode\DataFlow\Integration\MapperBridge;
+use KaririCode\DataFlow\Integration\ObjectNormalizerBridge;
+
 DataFlow::pipeline()
     ->from(new CsvSource('customers.csv'))
     ->pipe(ObjectNormalizerBridge::hydrate($normalizer, CustomerRow::class))

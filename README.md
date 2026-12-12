@@ -183,6 +183,7 @@ ran successfully:
 ### CSV to JSON — filter, transform, validate
 
 ```php
+// illustrative — needs the setup of your application
 use KaririCode\DataFlow\DataFlow;
 use KaririCode\DataFlow\Source\CsvSource;
 use KaririCode\DataFlow\Sink\JsonSink;
@@ -215,8 +216,12 @@ echo $result->summary();
 ### Flat expansion — invoices to line items
 
 ```php
+// illustrative — needs the setup of your application
 use KaririCode\DataFlow\Stage\FlatMapStage;
 use KaririCode\DataFlow\Stage\DropStage;
+use KaririCode\DataFlow\Sink\CsvSink;
+use KaririCode\DataFlow\DataFlow;
+use KaririCode\DataFlow\Source\JsonSource;
 
 $result = DataFlow::pipeline()
     ->named('invoice-items')
@@ -235,10 +240,16 @@ $result = DataFlow::pipeline()
 ### GroupBy aggregation — revenue by country
 
 ```php
+// illustrative — needs the setup of your application
 use KaririCode\DataFlow\Stage\GroupByStage;
 use KaririCode\DataFlow\Aggregation\Sum;
 use KaririCode\DataFlow\Aggregation\Count;
 use KaririCode\DataFlow\Aggregation\Avg;
+use KaririCode\DataFlow\Source\CsvSource;
+use KaririCode\DataFlow\DataFlow;
+use KaririCode\DataFlow\Sink\JsonSink;
+use KaririCode\DataFlow\Schema\PipelineSchema;
+use KaririCode\DataFlow\Schema\SchemaType;
 
 $result = DataFlow::pipeline()
     ->named('revenue-by-country')
@@ -263,7 +274,14 @@ $result = DataFlow::pipeline()
 ### Branch routing — valid vs rejected
 
 ```php
+// illustrative — needs the setup of your application
 use KaririCode\DataFlow\Sink\BranchSink;
+use KaririCode\DataFlow\Sink\CsvSink;
+use KaririCode\DataFlow\Source\CsvSource;
+use KaririCode\DataFlow\DataFlow;
+use KaririCode\DataFlow\Sink\JsonSink;
+use KaririCode\DataFlow\Schema\PipelineSchema;
+use KaririCode\DataFlow\Schema\SchemaType;
 
 $result = DataFlow::pipeline()
     ->named('validated-import')
@@ -283,11 +301,13 @@ $result = DataFlow::pipeline()
 ### Paginated HTTP source with rate limiting
 
 ```php
+// illustrative — a fragment of a larger file
 use KaririCode\DataFlow\Configuration\HttpOptions;
 use KaririCode\DataFlow\Configuration\HttpPagination;
 use KaririCode\DataFlow\Configuration\ThrottlePolicy;
 use KaririCode\DataFlow\Integration\RateLimiterBridge;
 use KaririCode\DataFlow\Source\HttpSource;
+use KaririCode\DataFlow\DataFlow;
 
 // $rateLimiter implements KaririCode\Contract\Resilience\RateLimiter.
 $source = new RateLimiterBridge(
@@ -324,6 +344,17 @@ followed (fail closed); a denied rate-limit decision waits for its
 | `CachedSource` | Wraps any source | O(n) first / O(1) cached | PSR-16 store (e.g. kariricode/cache) |
 
 ```php
+// illustrative — needs the setup of your application
+use KaririCode\DataFlow\Source\CachedSource;
+use KaririCode\DataFlow\Configuration\CsvDialect;
+use KaririCode\DataFlow\Source\CsvSource;
+use KaririCode\DataFlow\Source\GeneratorSource;
+use KaririCode\DataFlow\Configuration\HttpPagination;
+use KaririCode\DataFlow\Source\HttpSource;
+use KaririCode\DataFlow\Source\JsonSource;
+use KaririCode\DataFlow\Source\MergeSource;
+use KaririCode\DataFlow\Source\XmlSource;
+
 // PHP generator (database, API, custom I/O)
 new GeneratorSource(function (): \Generator {
     foreach ($pdo->query('SELECT * FROM orders') as $row) {
@@ -366,6 +397,14 @@ new CachedSource($expensiveSource, $cache, ttl: 3600);
 | `BranchSink` | Routes to N sinks | First-match predicate routing |
 
 ```php
+// illustrative — $brSink comes from your application or an earlier example
+use KaririCode\DataFlow\Sink\ArraySink;
+use KaririCode\DataFlow\Sink\BranchSink;
+use KaririCode\DataFlow\Sink\CsvSink;
+use KaririCode\DataFlow\Enum\SaveMode;
+use KaririCode\DataFlow\Configuration\XmlLayout;
+use KaririCode\DataFlow\Sink\XmlSink;
+
 // Collect to array
 $sink = new ArraySink();
 // ... run pipeline ...
@@ -398,6 +437,11 @@ BranchSink::pairs([
 #### Field transformation (V4.1)
 
 ```php
+// illustrative — a fragment of a larger file
+use KaririCode\DataFlow\Stage\DropStage;
+use KaririCode\DataFlow\Stage\RenameStage;
+use KaririCode\DataFlow\Stage\SelectStage;
+
 // Retain only declared fields
 SelectStage::fields('id', 'email', 'name')
 
@@ -411,6 +455,9 @@ RenameStage::map(['first_name' => 'name', 'email_address' => 'email'])
 #### FlatMap — expand one record to N (V4.1)
 
 ```php
+// illustrative — a fragment of a larger file
+use KaririCode\DataFlow\Stage\FlatMapStage;
+
 // One invoice -> N line items
 new FlatMapStage(fn($p) => array_map(
     fn($item) => ['invoice_id' => $p['id'], ...$item],
@@ -427,6 +474,14 @@ new FlatMapStage(fn($p) => array_map(
 #### GroupBy — aggregate groups (V4.1)
 
 ```php
+// illustrative — a fragment of a larger file
+use KaririCode\DataFlow\Aggregation\Avg;
+use KaririCode\DataFlow\Aggregation\Collect;
+use KaririCode\DataFlow\Aggregation\Count;
+use KaririCode\DataFlow\Stage\GroupByStage;
+use KaririCode\DataFlow\Aggregation\Max;
+use KaririCode\DataFlow\Aggregation\Sum;
+
 // Simple count by key
 GroupByStage::by('status')
 
@@ -451,6 +506,10 @@ GroupByStage::byWith(
 #### Flow control
 
 ```php
+// illustrative — a fragment of a larger file
+use KaririCode\DataFlow\Stage\LimitStage;
+use KaririCode\DataFlow\Stage\SortStage;
+
 // Stop after first N records
 new LimitStage(1000)
 
@@ -462,6 +521,16 @@ SortStage::byDesc('created_at')
 #### Classic stages
 
 ```php
+// illustrative — a fragment of a larger file
+use KaririCode\DataFlow\Contract\DataRecord;
+use KaririCode\DataFlow\Stage\DeduplicateStage;
+use KaririCode\DataFlow\Stage\EnrichStage;
+use KaririCode\DataFlow\Enum\ErrorPolicy;
+use KaririCode\DataFlow\Stage\FilterStage;
+use KaririCode\DataFlow\Stage\MapStage;
+use KaririCode\DataFlow\Stage\TapStage;
+use KaririCode\DataFlow\Stage\ValidateStage;
+
 // Predicate filter
 new FilterStage(fn($p) => $p['country'] === 'BR')
 
@@ -523,7 +592,9 @@ Schema violations dispatch via the pipeline `ErrorPolicy` (default: `DeadLetter`
 ### Pipeline modes
 
 ```php
+// illustrative — a fragment of a larger file
 use KaririCode\DataFlow\Enum\PipelineMode;
+use KaririCode\DataFlow\DataFlow;
 
 // Batch (default): flush every 500 records
 DataFlow::pipeline()->inMode(PipelineMode::Batch)->withBatchSize(1000)...
@@ -538,6 +609,9 @@ DataFlow::pipeline()->inMode(PipelineMode::MicroBatch)->withBatchSize(100)->flus
 Progress reporting:
 
 ```php
+// illustrative — a fragment of a larger file
+use KaririCode\DataFlow\DataFlow;
+
 DataFlow::pipeline()
     ->withProgress(fn(int $processed, int $written, int $dlq) =>
         printf("\rProcessed: %d  Written: %d  DLQ: %d", $processed, $written, $dlq)
@@ -550,7 +624,9 @@ DataFlow::pipeline()
 ### Error handling
 
 ```php
+// illustrative — a fragment of a larger file
 use KaririCode\DataFlow\Enum\ErrorPolicy;
+use KaririCode\DataFlow\DataFlow;
 
 // Fail: halt immediately on any stage exception
 DataFlow::pipeline()->onError(ErrorPolicy::Fail)...
@@ -577,6 +653,13 @@ To persist dead letters, route them to a sink — the dead-letter-output pattern
 of Apache Beam and Kafka Connect:
 
 ```php
+// illustrative — $schema comes from your application or an earlier example
+use KaririCode\DataFlow\Sink\BranchSink;
+use KaririCode\DataFlow\Sink\CsvSink;
+use KaririCode\DataFlow\Source\CsvSource;
+use KaririCode\DataFlow\DataFlow;
+use KaririCode\DataFlow\Sink\JsonSink;
+
 DataFlow::pipeline()
     ->from(new CsvSource('/data/in.csv'))
     ->withSchema($schema)
@@ -590,6 +673,11 @@ DataFlow::pipeline()
 #### Inspecting the dead-letter queue
 
 ```php
+// illustrative — a fragment of a larger file
+use KaririCode\DataFlow\Sink\BranchSink;
+use KaririCode\DataFlow\DataFlow;
+use KaririCode\DataFlow\Core\PipelineResult;
+
 $result = DataFlow::pipeline()...->run();
 
 printf("Success rate: %.1f%%\n", $result->successRate() * 100);
@@ -614,7 +702,9 @@ foreach ($result->deadLetterRecords as $record) {
 #### Retry policy
 
 ```php
+// illustrative — a fragment of a larger file
 use KaririCode\AsyncPrimitives\Retry\BackoffRetryPolicy;
+use KaririCode\DataFlow\DataFlow;
 
 DataFlow::pipeline()->withRetry(BackoffRetryPolicy::default())...->run();
 // 3 attempts, exponential backoff with full jitter; never sooner than a breaker's retryAfterSeconds
@@ -630,7 +720,12 @@ kariricode/async-primitives.
 #### Checkpoint — resumable pipelines
 
 ```php
+// illustrative — $transform comes from your application or an earlier example
 use KaririCode\DataFlow\Resilience\Checkpoint;
+use KaririCode\DataFlow\Source\CsvSource;
+use KaririCode\DataFlow\DataFlow;
+use KaririCode\DataFlow\Sink\JsonSink;
+use KaririCode\DataFlow\Enum\SaveMode;
 
 $result = DataFlow::pipeline()
     ->from(new CsvSource('/data/users.csv'))
@@ -653,7 +748,10 @@ cannot be combined with GroupBy/Sort (rejected at build time, `DF_5104`).
 #### Lifecycle observers
 
 ```php
+// illustrative — a fragment of a larger file
 use KaririCode\DataFlow\Integration\EventDispatcherObserver;
+use KaririCode\DataFlow\DataFlow;
+use KaririCode\DataFlow\Contract\PipelineObserver;
 
 DataFlow::pipeline()
     ->withTraceId($incomingTraceId)                              // optional: join the caller's W3C trace
@@ -678,6 +776,7 @@ package is required: install only what you use.
 ### Data processing bridges
 
 ```php
+// illustrative — a fragment of a larger file
 use KaririCode\DataFlow\Integration\ValidatorBridge;
 use KaririCode\DataFlow\Integration\SanitizerBridge;
 use KaririCode\DataFlow\Integration\TransformerBridge;
@@ -706,6 +805,9 @@ new MapperBridge($mapper, UserEntity::class)            // object → object (AD
 > directly.
 >
 > ```php
+use KaririCode\DataFlow\Integration\MapperBridge;
+use KaririCode\DataFlow\Integration\ObjectNormalizerBridge;
+
 > ->pipe(ObjectNormalizerBridge::hydrate($normalizer, CustomerRow::class)) // array → object
 > ->pipe(new MapperBridge($mapper, Customer::class))                       // object → object
 > ->pipe(ObjectNormalizerBridge::extract($normalizer))                     // object → array
@@ -714,9 +816,11 @@ new MapperBridge($mapper, UserEntity::class)            // object → object (AD
 ### Observability bridges
 
 ```php
+// illustrative — a fragment of a larger file
 use KaririCode\DataFlow\Integration\LoggingBridge;
 use KaririCode\DataFlow\Integration\EventDispatcherBridge;
 use KaririCode\DataFlow\Integration\ObservabilityBridge;
+use KaririCode\DataFlow\Event\StageExecuted;
 
 // Log each stage outcome (PSR-3) with trace_id; messages redacted by default
 new LoggingBridge($logger, $innerStage)
@@ -733,9 +837,11 @@ new ObservabilityBridge($innerStage, $observability->meter('dataflow'))
 ### Reliability bridges
 
 ```php
+// illustrative — a fragment of a larger file
 use KaririCode\DataFlow\Integration\CircuitBreakerBridge;
 use KaririCode\DataFlow\Integration\RateLimiterBridge;
 use KaririCode\DataFlow\Source\CachedSource;
+use KaririCode\DataFlow\Configuration\ThrottlePolicy;
 
 // Protect an external call; an open circuit follows the pipeline ErrorPolicy
 new CircuitBreakerBridge($enrichStage, $circuitBreaker)            // Contract\Resilience\CircuitBreaker
@@ -752,6 +858,12 @@ new CachedSource($httpSource, $cache, ttl: 300)
 Cross-cutting concerns compose via decoration — no inheritance required:
 
 ```php
+// illustrative — $logger comes from your application or an earlier example
+use KaririCode\DataFlow\Integration\CircuitBreakerBridge;
+use KaririCode\DataFlow\Integration\EventDispatcherBridge;
+use KaririCode\DataFlow\Integration\LoggingBridge;
+use KaririCode\DataFlow\Integration\ValidatorBridge;
+
 $stage = new LoggingBridge(
     logger: $logger,
     inner: new EventDispatcherBridge(
@@ -802,6 +914,7 @@ final class CurrencyConversionStage implements Stage
 ### Custom FlatMap Stage (1 → N)
 
 ```php
+// illustrative — a fragment that needs the surrounding application
 use KaririCode\DataFlow\Contract\ExpandingStage;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Core\ImmutableRecord;
@@ -992,6 +1105,10 @@ e.g. `[DF_5110] Stage 'validate' failed: ...`. DataFlow owns the range
 5100-5199 of the KaririCode ecosystem allocation.
 
 ```php
+// illustrative — $pipeline comes from your application or an earlier example
+use KaririCode\DataFlow\Exception\DfCode;
+use KaririCode\DataFlow\Exception\PipelineException;
+
 try {
     $pipeline->run();
 } catch (PipelineException $e) {

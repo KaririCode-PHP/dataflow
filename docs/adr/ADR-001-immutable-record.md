@@ -33,6 +33,8 @@ A data pipeline processes records produced by a source, transforms them through 
 DataRecord is modelled as a PHP 8.4 `readonly` class (`ImmutableRecord`). All mutation methods (`withPayload`, `withTag`, `withDeadLetter`) return new instances. The original record is never modified.
 
 ```php
+use KaririCode\DataFlow\Contract\DataRecord;
+
 final readonly class ImmutableRecord implements DataRecord
 {
     public function withPayload(mixed $payload): static

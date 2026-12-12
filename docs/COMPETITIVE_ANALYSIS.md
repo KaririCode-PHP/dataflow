@@ -136,6 +136,13 @@
 **Por que crítico:** Flow PHP e qualquer ETL enterprise de qualidade exige schema. Sem schema, DataFlow não pode garantir type safety, gerar erros inteligíveis, ou integrar com downstream typed.
 
 ```php
+// illustrative — needs the setup of your application
+use KaririCode\DataFlow\Source\CsvSource;
+use KaririCode\DataFlow\DataFlow;
+use KaririCode\DataFlow\Sink\JsonSink;
+use KaririCode\DataFlow\Schema\PipelineSchema;
+use KaririCode\DataFlow\Schema\SchemaType;
+
 // Como deve ficar:
 $schema = PipelineSchema::define()
     ->column('id',         SchemaType::Integer,  required: true)
@@ -159,6 +166,14 @@ DataFlow::pipeline()
 **Por que crítico:** O pattern mais comum em ETL enterprise é separar registros válidos dos inválidos em tempo real, sem re-processar. Flow PHP chama de `to_branch()`.
 
 ```php
+// illustrative — needs the setup of your application
+use KaririCode\DataFlow\Sink\BranchSink;
+use KaririCode\DataFlow\Sink\CsvSink;
+use KaririCode\DataFlow\Source\CsvSource;
+use KaririCode\DataFlow\DataFlow;
+use KaririCode\DataFlow\Enum\ErrorPolicy;
+use KaririCode\DataFlow\Stage\ValidateStage;
+
 // Como deve ficar:
 DataFlow::pipeline()
     ->from(new CsvSource('/data/orders.csv'))
@@ -178,6 +193,14 @@ DataFlow::pipeline()
 **Por que crítico:** Manipulação de schema é o caso de uso mais básico de ETL — projecting fields. Sem isso, todo MapStage precisa reconstruir o payload completo.
 
 ```php
+// illustrative — needs the setup of your application
+use KaririCode\DataFlow\Source\CsvSource;
+use KaririCode\DataFlow\DataFlow;
+use KaririCode\DataFlow\Stage\DropStage;
+use KaririCode\DataFlow\Sink\JsonSink;
+use KaririCode\DataFlow\Stage\RenameStage;
+use KaririCode\DataFlow\Stage\SelectStage;
+
 // Como deve ficar:
 DataFlow::pipeline()
     ->from(new CsvSource('/data/users.csv'))
@@ -195,6 +218,9 @@ DataFlow::pipeline()
 **Por que crítico:** Qualquer transformação que expande um registro para múltiplos (ex: uma fatura → N linhas de item) é impossível com MapStage puro.
 
 ```php
+// illustrative — a fragment of a larger file
+use KaririCode\DataFlow\Stage\FlatMapStage;
+
 // Como deve ficar:
 ->pipe(new FlatMapStage(fn(array $p): array => $p['items'])) // fatura → itens
 ```
@@ -206,6 +232,11 @@ DataFlow::pipeline()
 **Por que crítico:** ETL real frequentemente combina múltiplos arquivos/tabelas. Sem merge, é necessário criar pipelines separados e recombinar manualmente.
 
 ```php
+// illustrative — a fragment of a larger file
+use KaririCode\DataFlow\Source\CsvSource;
+use KaririCode\DataFlow\Source\GeneratorSource;
+use KaririCode\DataFlow\Source\MergeSource;
+
 // Como deve ficar:
 ->from(MergeSource::of(
     new CsvSource('/data/users-2024.csv'),
@@ -291,12 +322,18 @@ DataRecord ──► ValidatorBridge ──► SanitizerBridge ──► Transfo
 **Exemplo de uso com bridges completas:**
 
 ```php
+// illustrative — $schema comes from your application or an earlier example
 use KaririCode\DataFlow\DataFlow;
 use KaririCode\DataFlow\Integration\ValidatorBridge;
 use KaririCode\DataFlow\Integration\SanitizerBridge;
 use KaririCode\DataFlow\Integration\TransformerBridge;
 use KaririCode\DataFlow\Integration\MapperBridge;
 use KaririCode\DataFlow\Integration\EventDispatcherBridge;
+use KaririCode\DataFlow\Sink\BranchSink;
+use KaririCode\DataFlow\Sink\CsvSink;
+use KaririCode\DataFlow\Source\CsvSource;
+use KaririCode\DataFlow\Enum\ErrorPolicy;
+use KaririCode\DataFlow\Stage\SelectStage;
 
 $result = DataFlow::pipeline()
     ->named('user-import-v2')
@@ -318,6 +355,10 @@ $result = DataFlow::pipeline()
 ### 6.3 ValidatorBridge — Especificação
 
 ```php
+// illustrative — a fragment that needs the surrounding application
+use KaririCode\DataFlow\Enum\ErrorPolicy;
+use KaririCode\DataFlow\Contract\Stage;
+
 /**
  * Wraps kariricode/validator as a DataFlow Stage.
  * Applies all 57 built-in rules via DTO attribute scanning or programmatic rule set.
@@ -338,6 +379,10 @@ final class ValidatorBridge implements Stage
 O `kariricode/cache` implementa SIEVE (algoritmo de cache O(1) com alta hit rate). Para DataFlow:
 
 ```php
+// illustrative — needs the setup of your application
+use KaririCode\DataFlow\Source\CachedSource;
+use KaririCode\DataFlow\Source\HttpSource;
+
 // Wrap qualquer Source com cache de resultados (sessão ou TTL)
 $cachedSource = new CachedSource(
     source: new HttpSource('https://api.example.com/users'),
@@ -350,6 +395,13 @@ $cachedSource = new CachedSource(
 ### 6.5 EventDispatcher Lifecycle Events
 
 ```php
+// illustrative — a fragment of a larger file
+use KaririCode\DataFlow\Event\PipelineCompleted;
+use KaririCode\DataFlow\Event\PipelineFailed;
+use KaririCode\DataFlow\Event\PipelineStarted;
+use KaririCode\DataFlow\Event\RecordDeadLettered;
+use KaririCode\DataFlow\Event\StageExecuted;
+
 // Eventos emitidos pelo pipeline quando EventDispatcherBridge está ativo:
 PipelineStarted::class    // pipeline name, source, mode
 StageExecuted::class      // stage name, record index, outcome, elapsed_μs

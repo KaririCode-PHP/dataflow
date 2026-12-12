@@ -55,6 +55,10 @@ public function __construct(object $component, ...) {
 This allows composing multiple cross-cutting concerns without inheritance:
 
 ```php
+use KaririCode\DataFlow\Integration\EventDispatcherBridge;
+use KaririCode\DataFlow\Integration\LoggingBridge;
+use KaririCode\DataFlow\Integration\ValidatorBridge;
+
 new LoggingBridge(
     $logger,
     new EventDispatcherBridge($dispatcher,

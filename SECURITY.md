@@ -11,9 +11,11 @@ Security-relevant behaviour:
 
 - **HTTP source.** `HttpSource` accepts only `http://` and `https://` URLs,
   redirects included (at most 5), so the stream-wrapper fallback never
-  reads `file://`. It does not restrict hosts: a URL built from user input
-  can reach internal addresses (SSRF), so build URL templates from
-  configuration, never from request data.
+  reads `file://`. Hosts are open unless you set
+  `HttpOptions::$allowedHosts`: with it, any other host is refused and
+  redirects are not followed (fail closed). Without it, a URL built from
+  user input can reach internal addresses (SSRF): set the list, and build
+  URL templates from configuration, never from request data.
 - **Logged URLs.** Error messages carry the URL without its query string or
   credentials, so an API key passed as a query parameter does not reach logs
   or dead-letter reasons.

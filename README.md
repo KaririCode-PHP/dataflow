@@ -27,6 +27,7 @@ KaririCode ecosystem bridges.
 - [Configuration](#configuration)
 - [Architecture](#architecture)
 - [Ecosystem](#ecosystem)
+- [Limits](#limits)
 - [Errors](#errors)
 - [Conformance](#conformance)
 - [Compatibility](#compatibility)
@@ -1098,6 +1099,13 @@ dependencies are `kariricode/contract` and the PSR-3, PSR-14 and PSR-16
 interfaces, all interface-only; every engine is optional and is checked when
 its bridge is built. Retries use any contract `RetryPolicy`, typically
 kariricode/async-primitives' `BackoffRetryPolicy`.
+
+## Limits
+
+- `GroupByStage` and `SortStage` buffer the whole dataset in memory before they emit ([ADR-009](docs/adr/ADR-009-buffering-stage.md)).
+- The dead-letter queue keeps a bounded number of records in memory; durable storage is out of its scope, so route dead letters to a sink ([ADR-004](docs/adr/ADR-004-dead-letter-queue.md)).
+- Records are immutable arrays: each change copies the payload, O(n) in its size ([ADR-001](docs/adr/ADR-001-immutable-record.md)).
+- `HttpSource` reaches any host unless `HttpOptions::$allowedHosts` is set ([SECURITY.md](SECURITY.md)).
 
 ## Errors
 

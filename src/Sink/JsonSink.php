@@ -44,6 +44,8 @@ use KaririCode\DataFlow\Exception\SinkValidationException;
  * @see https://jsonlines.org/
  * @see https://www.rfc-editor.org/rfc/rfc8259
  * @since 4.0.0
+ *
+ * @api
  */
 final class JsonSink implements Sink
 {

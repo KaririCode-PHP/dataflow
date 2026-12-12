@@ -44,6 +44,8 @@ use KaririCode\DataFlow\Exception\StageValidationException;
  *
  * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/Sequencer.html
  * @since 4.1.0
+ *
+ * @api
  */
 final class FlatMapStage implements ExpandingStage
 {

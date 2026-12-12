@@ -41,6 +41,8 @@ use KaririCode\DataFlow\Enum\StageOutcome;
  *
  * @see https://fsharpforfunandprofit.com/rop/
  * @since 4.0.0
+ *
+ * @api
  */
 final readonly class StageResult
 {

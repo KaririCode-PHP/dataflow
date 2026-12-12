@@ -24,6 +24,8 @@ namespace KaririCode\DataFlow\Attribute;
  * registration) to locate and describe pipeline classes.
  *
  * @since 4.0.0
+ *
+ * @api
  */
 #[\Attribute(\Attribute::TARGET_CLASS)]
 final readonly class PipelineStage

@@ -28,6 +28,8 @@ use KaririCode\DataFlow\ValueObject\TraceId;
  *    new Instrumentation('import-users', [new EventDispatcherObserver($dispatcher)])
  *
  * @since 5.0.0
+ *
+ * @api
  */
 final readonly class Instrumentation
 {

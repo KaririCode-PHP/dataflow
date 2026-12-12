@@ -42,6 +42,8 @@ use KaririCode\DataFlow\Exception\StageRuntimeException;
  *
  * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/DataEnricher.html
  * @since 4.0.0
+ *
+ * @api
  */
 final class EnrichStage implements Stage
 {

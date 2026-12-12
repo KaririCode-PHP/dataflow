@@ -31,6 +31,8 @@ use KaririCode\DataFlow\Contract\Aggregation;
  *
  * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/Aggregator.html
  * @since 4.1.0
+ *
+ * @api
  */
 final class First implements Aggregation
 {

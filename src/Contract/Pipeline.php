@@ -26,6 +26,8 @@ use KaririCode\DataFlow\Core\PipelineResult;
  *   (new BatchPipeline($def))->run();
  *
  * @since 4.0.0
+ *
+ * @api
  */
 interface Pipeline
 {

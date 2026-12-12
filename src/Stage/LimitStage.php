@@ -31,6 +31,8 @@ use KaririCode\DataFlow\Exception\StageConfigurationException;
  *    new LimitStage(1000) // stops pipeline after 1000 records
  *
  * @since 4.1.0
+ *
+ * @api
  */
 final class LimitStage implements StatefulStage
 {

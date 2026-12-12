@@ -22,6 +22,8 @@ namespace KaririCode\DataFlow\Schema;
  *   SchemaViolation::typeMismatch('age', SchemaType::Integer, 'thirty')
  *
  * @since 4.1.0
+ *
+ * @api
  */
 final readonly class SchemaViolation
 {

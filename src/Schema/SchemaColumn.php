@@ -23,6 +23,8 @@ namespace KaririCode\DataFlow\Schema;
  *   SchemaColumn::optional('locale', SchemaType::String, default: 'pt-BR')
  *
  * @since 4.1.0
+ *
+ * @api
  */
 final readonly class SchemaColumn
 {

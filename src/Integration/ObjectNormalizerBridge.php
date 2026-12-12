@@ -41,6 +41,8 @@ use KaririCode\DataFlow\Exception\StageConfigurationException;
  *
  * @see https://docs.spring.io/spring-batch/reference/readers-and-writers/flat-files/file-item-reader.html
  * @since 5.1.0
+ *
+ * @api
  */
 final readonly class ObjectNormalizerBridge implements Stage
 {

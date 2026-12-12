@@ -51,6 +51,8 @@ use KaririCode\DataFlow\Core\StageResult;
  *
  * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/WireTap.html
  * @since 4.0.0
+ *
+ * @api
  */
 final class TapStage implements Stage
 {

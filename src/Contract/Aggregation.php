@@ -38,6 +38,8 @@ namespace KaririCode\DataFlow\Contract;
  *
  * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/Aggregator.html
  * @since 4.1.0
+ *
+ * @api
  */
 interface Aggregation
 {

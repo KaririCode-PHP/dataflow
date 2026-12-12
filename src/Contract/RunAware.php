@@ -27,6 +27,8 @@ use KaririCode\DataFlow\Core\RunContext;
  *    public function beginRun(RunContext $run): void { $this->run = $run; }
  *
  * @since 5.0.0
+ *
+ * @api
  */
 interface RunAware
 {

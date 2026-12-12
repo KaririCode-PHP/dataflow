@@ -36,6 +36,8 @@ use KaririCode\DataFlow\ValueObject\TraceId;
  *    $result->summary(); // processed=1000 written=990 skipped=0 dead-letter=10 ...
  *
  * @since 4.0.0
+ *
+ * @api
  */
 final readonly class PipelineResult
 {

@@ -53,6 +53,8 @@ use KaririCode\DataFlow\Pipeline\PipelineBuilder;
  *    ->run();
  *
  * @since 4.0.0
+ *
+ * @api
  */
 final class DataFlow
 {

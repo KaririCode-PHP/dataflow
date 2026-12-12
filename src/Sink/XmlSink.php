@@ -59,6 +59,8 @@ use KaririCode\DataFlow\Exception\SinkValidationException;
  * @see https://www.php.net/manual/en/book.xmlwriter.php
  * @see https://www.w3.org/TR/xml/
  * @since 4.1.0
+ *
+ * @api
  */
 final class XmlSink implements Sink
 {

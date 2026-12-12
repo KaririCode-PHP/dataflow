@@ -20,6 +20,8 @@ namespace KaririCode\DataFlow\Enum;
  *    ->inMode(PipelineMode::Stream) // flush after every record
  *
  * @since 4.0.0
+ *
+ * @api
  */
 enum PipelineMode
 {

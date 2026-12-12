@@ -34,6 +34,8 @@ use KaririCode\DataFlow\Exception\StageConfigurationException;
  *    NormalizerBridge::normalize($normalizer, ['phone' => ['e164']])
  *
  * @since 4.0.0
+ *
+ * @api
  */
 final class NormalizerBridge implements Stage
 {

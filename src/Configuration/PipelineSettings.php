@@ -25,6 +25,8 @@ use KaririCode\DataFlow\Schema\PipelineSchema;
  *
  * @see https://refactoring.com/catalog/introduceParameterObject.html
  * @since 5.0.0
+ *
+ * @api
  */
 final readonly class PipelineSettings
 {

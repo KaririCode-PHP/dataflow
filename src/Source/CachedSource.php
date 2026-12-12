@@ -48,6 +48,8 @@ use Psr\SimpleCache\CacheInterface;
  *
  * @see https://www.php-fig.org/psr/psr-16/
  * @since 4.1.0
+ *
+ * @api
  */
 final class CachedSource implements Source
 {

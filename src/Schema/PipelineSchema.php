@@ -36,6 +36,8 @@ use KaririCode\DataFlow\Exception\PipelineException;
  *        ->optional('born', SchemaType::DateTime, nullable: true)
  *
  * @since 4.1.0
+ *
+ * @api
  */
 final readonly class PipelineSchema
 {

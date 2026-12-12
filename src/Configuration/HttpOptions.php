@@ -31,6 +31,8 @@ use KaririCode\DataFlow\Exception\SourceConfigurationException;
  *
  * @see https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html
  * @since 5.0.0
+ *
+ * @api
  */
 final readonly class HttpOptions
 {

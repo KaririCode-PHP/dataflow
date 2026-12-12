@@ -35,6 +35,8 @@ use KaririCode\DataFlow\Exception\PipelineConfigurationException;
  *    new PipelineDefinition(source: $src, stages: [$filter], sink: $sink)
  *
  * @since 4.0.0
+ *
+ * @api
  */
 final readonly class PipelineDefinition
 {

@@ -41,6 +41,8 @@ use KaririCode\Exception\ErrorCode;
  * @see https://github.com/KaririCode-PHP/exception/blob/main/CODE-BLOCKS.md
  *
  * @since 6.0.0
+ *
+ * @api
  */
 enum DfCode: int implements ErrorCode
 {

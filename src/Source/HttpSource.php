@@ -62,6 +62,8 @@ use KaririCode\DataFlow\Exception\SourceRuntimeException;
  *
  * @see https://www.rfc-editor.org/rfc/rfc9110
  * @since 4.1.0
+ *
+ * @api
  */
 final class HttpSource implements Source
 {

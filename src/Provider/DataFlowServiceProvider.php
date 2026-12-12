@@ -31,6 +31,8 @@ use KaririCode\DataFlow\Pipeline\PipelineBuilder;
  *
  * @see https://www.php-fig.org/psr/psr-11/
  * @since 4.0.0
+ *
+ * @api
  */
 final class DataFlowServiceProvider implements ServiceProvider
 {

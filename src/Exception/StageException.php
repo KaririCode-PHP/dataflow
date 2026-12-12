@@ -33,5 +33,7 @@ namespace KaririCode\DataFlow\Exception;
  * References: Spec V4.3.3 §8.4; ADR-018, ADR-021.
  *
  * @since 4.0.0
+ *
+ * @api
  */
 interface StageException extends DataFlowException {}

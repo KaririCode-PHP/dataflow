@@ -34,6 +34,8 @@ use KaririCode\DataFlow\Contract\DataRecord;
  *   $r3 = $record->withTag('processed');
  *
  * @since 4.0.0
+ *
+ * @api
  */
 final readonly class ImmutableRecord implements DataRecord
 {

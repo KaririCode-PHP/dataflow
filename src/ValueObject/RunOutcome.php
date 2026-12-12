@@ -22,6 +22,8 @@ use KaririCode\DataFlow\Contract\DataRecord;
  *    new RunOutcome($queue->all(), stoppedReason: 'limit reached')
  *
  * @since 5.0.0
+ *
+ * @api
  */
 final readonly class RunOutcome
 {

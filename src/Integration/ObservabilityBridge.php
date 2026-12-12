@@ -42,6 +42,8 @@ use KaririCode\DataFlow\Exception\StageConfigurationException;
  *
  * @see https://opentelemetry.io/docs/specs/otel/metrics/
  * @since 4.0.0
+ *
+ * @api
  */
 final class ObservabilityBridge implements StatefulStage, RunAware
 {

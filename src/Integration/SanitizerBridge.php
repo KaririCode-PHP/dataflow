@@ -38,6 +38,8 @@ use KaririCode\DataFlow\Exception\StageException;
  *    new SanitizerBridge($sanitizer, ['email' => ['trim', 'lowercase']])
  *
  * @since 4.0.0
+ *
+ * @api
  */
 final class SanitizerBridge implements Stage
 {

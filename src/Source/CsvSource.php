@@ -50,6 +50,8 @@ use KaririCode\DataFlow\Exception\SourceRuntimeException;
  *
  * @see https://www.rfc-editor.org/rfc/rfc4180
  * @since 4.0.0
+ *
+ * @api
  */
 final class CsvSource implements Source
 {

@@ -45,6 +45,8 @@ use Psr\EventDispatcher\EventDispatcherInterface;
  *
  * @see https://www.php-fig.org/psr/psr-14/
  * @since 4.0.0
+ *
+ * @api
  */
 final class EventDispatcherBridge implements StatefulStage, RunAware
 {

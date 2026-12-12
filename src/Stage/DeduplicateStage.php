@@ -51,6 +51,8 @@ use KaririCode\DataFlow\Exception\StageConfigurationException;
  *
  * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/IdempotentReceiver.html
  * @since 4.0.0
+ *
+ * @api
  */
 final class DeduplicateStage implements StatefulStage
 {

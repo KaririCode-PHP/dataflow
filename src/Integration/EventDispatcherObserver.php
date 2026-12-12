@@ -35,6 +35,8 @@ use KaririCode\DataFlow\Event\PipelineStarted;
  *
  * @see https://www.php-fig.org/psr/psr-14/
  * @since 4.2.0
+ *
+ * @api
  */
 final readonly class EventDispatcherObserver implements PipelineObserver
 {

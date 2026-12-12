@@ -32,6 +32,8 @@ use KaririCode\DataFlow\Core\PipelineResult;
  *    ->observedBy(new EventDispatcherObserver($psr14Dispatcher))
  *
  * @since 4.2.0
+ *
+ * @api
  */
 interface PipelineObserver
 {

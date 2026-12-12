@@ -30,6 +30,8 @@ use KaririCode\DataFlow\Exception\PipelineConfigurationException;
  *
  * @see https://www.w3.org/TR/trace-context/#trace-id
  * @since 5.0.0
+ *
+ * @api
  */
 final readonly class TraceId
 {

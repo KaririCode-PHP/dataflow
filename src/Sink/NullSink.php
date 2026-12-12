@@ -26,6 +26,8 @@ use KaririCode\DataFlow\Contract\Sink;
  *    new NullSink() // discard all records (dry-run mode)
  *
  * @since 4.0.0
+ *
+ * @api
  */
 final class NullSink implements Sink
 {

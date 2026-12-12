@@ -57,6 +57,8 @@ use KaririCode\DataFlow\Exception\SinkValidationException;
  * @see https://www.rfc-editor.org/rfc/rfc4180
  * @see https://owasp.org/www-community/attacks/CSV_Injection
  * @since 4.0.0
+ *
+ * @api
  */
 final class CsvSink implements Sink
 {

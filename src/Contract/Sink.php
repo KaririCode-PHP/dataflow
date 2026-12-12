@@ -41,6 +41,8 @@ namespace KaririCode\DataFlow\Contract;
  *   new CsvSink('/out.csv')
  *
  * @since 4.0.0
+ *
+ * @api
  */
 interface Sink
 {

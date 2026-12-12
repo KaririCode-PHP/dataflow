@@ -42,6 +42,8 @@ use KaririCode\DataFlow\Schema\PipelineSchema;
  *    DataFlow::pipeline()->named('x')->from($src)->pipe($stage)->into($sink)->run();
  *
  * @since 4.0.0
+ *
+ * @api
  */
 final readonly class PipelineRunnerProxy
 {

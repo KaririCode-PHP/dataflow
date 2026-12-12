@@ -31,6 +31,8 @@ use KaririCode\DataFlow\Exception\SourceConfigurationException;
  *    new GeneratorSource(function (): \Generator { foreach ($pdo->query($sql) as $row) yield $row; })
  *
  * @since 4.0.0
+ *
+ * @api
  */
 final class GeneratorSource implements Source
 {

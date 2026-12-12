@@ -45,6 +45,8 @@ use KaririCode\DataFlow\Core\StageResult;
  *
  * @see https://wiki.php.net/rfc/stable_sorting
  * @since 4.1.0
+ *
+ * @api
  */
 final class SortStage implements BufferingStage
 {

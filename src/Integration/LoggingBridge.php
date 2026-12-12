@@ -47,6 +47,8 @@ use Psr\Log\LoggerInterface;
  *
  * @see https://www.php-fig.org/psr/psr-3/
  * @since 4.0.0
+ *
+ * @api
  */
 final class LoggingBridge implements StatefulStage, RunAware
 {

@@ -44,6 +44,8 @@ use KaririCode\DataFlow\Core\DataCursor;
  *   new CsvSource('/in.csv')
  *
  * @since 4.0.0
+ *
+ * @api
  */
 interface Source
 {

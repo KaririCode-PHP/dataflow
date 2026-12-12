@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Integration;
 
+use KaririCode\Contract\Result\ValidationResult;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\Stage;
 use KaririCode\DataFlow\Core\StageResult;
@@ -13,8 +14,9 @@ use KaririCode\DataFlow\Exception\StageConfigurationException;
 /**
  * Stage adapter for kariricode/validator rule sets (duck-typed, ADR-008).
  *
- * Calls validate($payload, $rules) and requires a result exposing
- * isValid(). Failure reasons are built from the kariricode/validator API
+ * Calls validate($payload, $rules). A kariricode/contract ValidationResult
+ * (validator 3.2 and later) is read through `$isValid` and `$errors`;
+ * any other result must expose isValid(). Failure reasons are built from the kariricode/validator API
  * (failedFields() + errorsFor($field) → ValidationError::$message) and
  * fall back to getErrors() for other engines. A non-array payload is
  * invalid: validation is never bypassed silently.
@@ -71,6 +73,12 @@ final class ValidatorBridge implements Stage
             return PolicyRouter::failure($this->onFailure, $this->stageName, $record, $e);
         }
 
+        if ($result instanceof ValidationResult) {
+            return $result->isValid
+                ? StageResult::continue($record)
+                : PolicyRouter::invalid($this->onFailure, $this->stageName, $record, self::describeResult($result));
+        }
+
         if (!is_object($result) || (!property_exists($result, 'isValid') && !method_exists($result, 'isValid'))) {
             throw StageConfigurationException::invalidConfiguration(
                 $this->stageName,
@@ -90,6 +98,24 @@ final class ValidatorBridge implements Stage
     }
 
     // ── Internal ─────────────────────────────────────────────────────────
+
+    /** Every message of a kariricode/contract ValidationResult, grouped by field in the order the rules ran. */
+    private static function describeResult(ValidationResult $result): string
+    {
+        $messages = [];
+
+        foreach ($result->errors as $error) {
+            $messages[$error->field][] = $error->message;
+        }
+
+        $parts = [];
+
+        foreach ($messages as $field => $texts) {
+            $parts[] = $field . ': ' . implode(', ', $texts);
+        }
+
+        return $parts === [] ? 'validation failed' : implode('; ', $parts);
+    }
 
     /** Spec V4.3.3 E-042 property ($isValid) first, then the pre-4.3 method. */
     private static function isValid(object $result): bool

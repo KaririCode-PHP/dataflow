@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Integration;
 
+use KaririCode\Contract\Result\SanitizationResult;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\Stage;
 use KaririCode\DataFlow\Core\StageResult;
@@ -15,8 +16,9 @@ use KaririCode\DataFlow\Exception\StageException;
  * Stage adapter for kariricode/sanitizer (duck-typed, ADR-008).
  *
  * Calls sanitize($payload, $rules) and replaces the payload with the result,
- * which may be an array, a 4.x result exposing $sanitizedData, its pre-4.x
- * getter or getData(); any other shape raises StageException (DF_5112) rather than silently keeping the
+ * which may be a kariricode/contract SanitizationResult (sanitizer 2.2 and later), a
+ * result exposing $sanitized (sanitizer 2.0 and 2.1), an array, a result exposing
+ * $sanitizedData, its getter or getData(); any other shape raises StageException (DF_5112) rather than silently keeping the
  * original payload. Non-array payloads pass through unchanged (field rules
  * do not apply to scalars).
  *
@@ -71,7 +73,7 @@ final class SanitizerBridge implements Stage
         }
 
         return StageResult::continue(
-            $record->withPayload(PolicyRouter::payloadOf($result, $this->stageName, 'sanitize', 'sanitizedData')),
+            $record->withPayload(self::payloadOf($result, $this->stageName)),
         );
     }
 
@@ -79,5 +81,25 @@ final class SanitizerBridge implements Stage
     public function name(): string
     {
         return $this->stageName;
+    }
+
+    // ── Internal ─────────────────────────────────────────────────────────
+
+    /**
+     * The sanitized data: through the kariricode/contract SanitizationResult first,
+     * then the `$sanitized` property sanitizer 2.0.0 and later expose without
+     * the contract, then the names of the engines before it (ADR-008).
+     *
+     * @return array<array-key, mixed>
+     */
+    private static function payloadOf(mixed $result, string $stage): array
+    {
+        if ($result instanceof SanitizationResult) {
+            return $result->sanitized;
+        }
+
+        $data = is_object($result) && property_exists($result, 'sanitized') ? $result->sanitized : null;
+
+        return is_array($data) ? $data : PolicyRouter::payloadOf($result, $stage, 'sanitize', 'sanitizedData');
     }
 }

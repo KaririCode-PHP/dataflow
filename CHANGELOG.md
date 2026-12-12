@@ -7,6 +7,35 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [6.1.0] — 2026-12-12
+
+The rule-engine bridges read the result contracts of kariricode/contract
+2.13.0 (its ADR-010), which repairs two of them for the current engines.
+
+### Fixed
+
+- `SanitizerBridge` and `TransformerBridge` threw StageConfigurationException
+  (DF_5112) on every array record with sanitizer 2.0 or later and
+  transformer 3.0 or later: they looked for `$sanitizedData`,
+  `$transformedData` and their getters, the names before those releases,
+  while the results expose `$sanitized` and `$transformed`. They now read
+  the contract first, then those two properties, then the older names.
+  The suite missed it because its fakes kept the old names;
+  `tests/Regression/ResultContractsTest.php` covers both shapes.
+
+### Added
+
+- `ValidatorBridge` reads a `KaririCode\Contract\Result\ValidationResult`
+  (validator 3.2 and later) through `$isValid` and `$errors`; the reason of
+  a rejected record lists the messages by field, as before. Other results
+  keep the duck-typed path.
+
+### Changed
+
+- Requires kariricode/contract ^2.13.
+
+---
+
 ## [6.0.0] — 2026-11-27
 
 Aligned with the ecosystem's retry policy and the PSR collaborators

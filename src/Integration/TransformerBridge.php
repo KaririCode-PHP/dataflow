@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Integration;
 
+use KaririCode\Contract\Result\TransformationResult;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\Stage;
 use KaririCode\DataFlow\Core\StageResult;
@@ -15,8 +16,9 @@ use KaririCode\DataFlow\Exception\StageException;
  * Stage adapter for kariricode/transformer (duck-typed, ADR-008).
  *
  * Calls transform($payload, $rules) and replaces the payload with the result,
- * which may be an array, a 4.x result exposing $transformedData, its pre-4.x
- * getter or getData(); any other shape raises StageException (DF_5112) rather than silently keeping the
+ * which may be a kariricode/contract TransformationResult (transformer 3.2 and later), a
+ * result exposing $transformed (transformer 3.0 and 3.1), an array, a result exposing
+ * $transformedData, its getter or getData(); any other shape raises StageException (DF_5112) rather than silently keeping the
  * original payload. Non-array payloads pass through unchanged (field rules
  * do not apply to scalars).
  *
@@ -71,7 +73,7 @@ final class TransformerBridge implements Stage
         }
 
         return StageResult::continue(
-            $record->withPayload(PolicyRouter::payloadOf($result, $this->stageName, 'transform', 'transformedData')),
+            $record->withPayload(self::payloadOf($result, $this->stageName)),
         );
     }
 
@@ -79,5 +81,25 @@ final class TransformerBridge implements Stage
     public function name(): string
     {
         return $this->stageName;
+    }
+
+    // ── Internal ─────────────────────────────────────────────────────────
+
+    /**
+     * The transformed data: through the kariricode/contract TransformationResult first,
+     * then the `$transformed` property transformer 3.0.0 and later expose without
+     * the contract, then the names of the engines before it (ADR-008).
+     *
+     * @return array<array-key, mixed>
+     */
+    private static function payloadOf(mixed $result, string $stage): array
+    {
+        if ($result instanceof TransformationResult) {
+            return $result->transformed;
+        }
+
+        $data = is_object($result) && property_exists($result, 'transformed') ? $result->transformed : null;
+
+        return is_array($data) ? $data : PolicyRouter::payloadOf($result, $stage, 'transform', 'transformedData');
     }
 }

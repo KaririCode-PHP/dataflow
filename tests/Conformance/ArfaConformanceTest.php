@@ -257,7 +257,7 @@ final class ArfaConformanceTest extends TestCase
         // Spec V4.3 §4 / gate G4: arfa.level and asvs.level are required; spec is recommended (E-044).
         self::assertSame(['version' => '1.3', 'level' => 1], $declared['arfa'] ?? null, 'synchronous component: ARFA L1 (Structural)');
         self::assertSame(['version' => '5.0', 'level' => 2], $declared['asvs'] ?? null);
-        self::assertSame('4.3.3', $declared['spec'] ?? null);
+        self::assertSame('4.6.0', $declared['spec'] ?? null);
         self::assertArrayNotHasKey('arfa', $composer['extra'], 'the V4.0 top-level extra.arfa block is superseded');
 
         // Runtime dependencies: kariricode/contract and the PSR interfaces (ADR-019), all

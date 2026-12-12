@@ -113,7 +113,7 @@
                 "version": "5.0",
                 "level": 2
             },
-            "spec": "4.3.3",
+            "spec": "4.6.0",
             "error-code-range": "DF 5100–5199"
         },
         "branch-alias": {

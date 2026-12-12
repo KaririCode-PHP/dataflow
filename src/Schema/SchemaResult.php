@@ -27,6 +27,8 @@ use KaririCode\DataFlow\Contract\DataRecord;
  *    if (!$result->isValid()) { echo $result->reason(); }
  *
  * @since 4.2.0
+ *
+ * @api
  */
 final readonly class SchemaResult
 {

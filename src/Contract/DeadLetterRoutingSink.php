@@ -34,6 +34,8 @@ namespace KaririCode\DataFlow\Contract;
  *
  * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/DeadLetterChannel.html
  * @since 4.2.0
+ *
+ * @api
  */
 interface DeadLetterRoutingSink extends Sink
 {

@@ -27,6 +27,8 @@ use KaririCode\DataFlow\Contract\Sink;
  *    $sink = new ArraySink(); // for tests — $sink->records() after run()
  *
  * @since 4.0.0
+ *
+ * @api
  */
 final class ArraySink implements Sink
 {

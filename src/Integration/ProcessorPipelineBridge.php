@@ -41,6 +41,8 @@ use KaririCode\DataFlow\Exception\StageValidationException;
  * Processor\Processor and Processor\ProcessingResult.
  *
  * @since 4.0.0
+ *
+ * @api
  */
 final class ProcessorPipelineBridge implements Stage
 {

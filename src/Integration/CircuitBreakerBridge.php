@@ -47,6 +47,8 @@ use KaririCode\DataFlow\Exception\StageException;
  *
  * @see https://martinfowler.com/bliki/CircuitBreaker.html
  * @since 4.0.0
+ *
+ * @api
  */
 final readonly class CircuitBreakerBridge implements StatefulStage, RunAware
 {

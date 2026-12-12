@@ -37,6 +37,8 @@ use KaririCode\DataFlow\Exception\StageConfigurationException;
  *    new ValidatorBridge($engine, ['email' => ['required', 'email']])
  *
  * @since 4.0.0
+ *
+ * @api
  */
 final class ValidatorBridge implements Stage
 {

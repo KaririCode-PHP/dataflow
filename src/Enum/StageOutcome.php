@@ -20,6 +20,8 @@ namespace KaririCode\DataFlow\Enum;
  *    return StageResult::continue($record); // Continue
  *
  * @since 4.0.0
+ *
+ * @api
  */
 enum StageOutcome
 {

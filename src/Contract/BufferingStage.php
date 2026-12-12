@@ -33,6 +33,8 @@ namespace KaririCode\DataFlow\Contract;
  *    SortStage::byDesc('created_at')
  *
  * @since 4.1.1
+ *
+ * @api
  */
 interface BufferingStage extends StatefulStage
 {

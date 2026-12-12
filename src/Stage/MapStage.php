@@ -44,6 +44,8 @@ use KaririCode\DataFlow\Exception\StageRuntimeException;
  *
  * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/MessageTranslator.html
  * @since 4.0.0
+ *
+ * @api
  */
 final class MapStage implements Stage
 {

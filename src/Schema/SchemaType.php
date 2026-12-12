@@ -30,6 +30,8 @@ namespace KaririCode\DataFlow\Schema;
  *    PipelineSchema::define()->column('price', SchemaType::Float)
  *
  * @since 4.1.0
+ *
+ * @api
  */
 enum SchemaType
 {

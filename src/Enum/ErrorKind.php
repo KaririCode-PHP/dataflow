@@ -32,6 +32,8 @@ namespace KaririCode\DataFlow\Enum;
  * References: KaririCode Spec V4.3.3 §8.1 (failure taxonomy).
  *
  * @since 5.0.0
+ *
+ * @api
  */
 enum ErrorKind
 {

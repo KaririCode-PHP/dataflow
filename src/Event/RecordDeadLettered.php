@@ -29,6 +29,8 @@ use KaririCode\DataFlow\Core\RunContext;
  *
  * @see https://www.php-fig.org/psr/psr-14/
  * @since 4.0.0
+ *
+ * @api
  */
 final readonly class RecordDeadLettered
 {

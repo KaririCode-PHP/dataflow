@@ -31,6 +31,8 @@ use KaririCode\Exception\ValidationException;
  * §8.4); kariricode/exception 2.0, the family bases; ADR-018, ADR-021.
  *
  * @since 5.1.0
+ *
+ * @api
  */
 final class StageValidationException extends ValidationException implements StageException
 {

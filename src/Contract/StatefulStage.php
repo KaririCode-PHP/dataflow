@@ -28,6 +28,8 @@ namespace KaririCode\DataFlow\Contract;
  *    $limit = new LimitStage(100);   // reset() by the executor per run
  *
  * @since 4.2.0
+ *
+ * @api
  */
 interface StatefulStage extends Stage
 {

@@ -34,6 +34,8 @@ use KaririCode\DataFlow\Exception\SinkValidationException;
  *    ValueFormatter::toText(new \DateTimeImmutable('2024-01-15')); // 2024-01-15T00:00:00+00:00
  *
  * @since 4.2.0
+ *
+ * @api
  */
 final class ValueFormatter
 {

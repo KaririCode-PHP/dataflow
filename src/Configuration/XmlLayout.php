@@ -26,6 +26,8 @@ use KaririCode\DataFlow\Exception\SinkConfigurationException;
  *
  * @see https://www.w3.org/TR/xml/#NT-Name
  * @since 5.0.0
+ *
+ * @api
  */
 final readonly class XmlLayout
 {

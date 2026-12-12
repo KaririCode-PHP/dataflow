@@ -30,6 +30,8 @@ use KaririCode\DataFlow\Core\StageResult;
  *
  * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/ContentFilter.html
  * @since 4.1.0
+ *
+ * @api
  */
 final class SelectStage implements Stage
 {

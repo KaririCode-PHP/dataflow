@@ -25,6 +25,8 @@ use KaririCode\DataFlow\Exception\SourceConfigurationException;
  *    HttpPagination::byCursor(static fn(array $body): ?string => $body['next'] ?? null, maxPages: 100)
  *
  * @since 5.0.0
+ *
+ * @api
  */
 final readonly class HttpPagination
 {

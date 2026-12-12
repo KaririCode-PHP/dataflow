@@ -44,6 +44,8 @@ use KaririCode\DataFlow\Exception\PipelineRuntimeException;
  *
  * @see https://pubs.opengroup.org/onlinepubs/9799919799/functions/rename.html
  * @since 4.0.0
+ *
+ * @api
  */
 final class Checkpoint
 {

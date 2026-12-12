@@ -40,6 +40,8 @@ use KaririCode\DataFlow\Exception\StageConfigurationException;
  *
  * @see https://symfony.com/doc/current/object_mapper.html
  * @since 4.0.0
+ *
+ * @api
  */
 final readonly class MapperBridge implements Stage
 {

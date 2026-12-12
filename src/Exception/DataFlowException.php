@@ -38,6 +38,8 @@ use KaririCode\DataFlow\Enum\ErrorKind;
  * References: Spec V4.3.3 §8.1, §8.4; ADR-018, ADR-021.
  *
  * @since 4.0.0
+ *
+ * @api
  */
 interface DataFlowException extends ExceptionInterface
 {

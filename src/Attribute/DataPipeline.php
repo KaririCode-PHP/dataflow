@@ -23,6 +23,8 @@ namespace KaririCode\DataFlow\Attribute;
  *   #[DataPipeline(name: 'user-import', mode: PipelineMode::Batch)]
  *
  * @since 4.0.0
+ *
+ * @api
  */
 #[\Attribute(\Attribute::TARGET_CLASS)]
 final readonly class DataPipeline

@@ -66,6 +66,8 @@ use KaririCode\DataFlow\ValueObject\RunOutcome;
  *
  * @see https://beam.apache.org/documentation/patterns/bigqueryio/
  * @since 4.0.0
+ *
+ * @api
  */
 final class BatchPipeline implements Pipeline
 {

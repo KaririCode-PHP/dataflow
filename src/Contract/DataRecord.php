@@ -36,6 +36,8 @@ namespace KaririCode\DataFlow\Contract;
  *   $r2 = $record->withPayload(['name' => 'Alice']);
  *
  * @since 4.0.0
+ *
+ * @api
  */
 interface DataRecord
 {

@@ -58,6 +58,8 @@ use KaririCode\DataFlow\Core\StageResult;
  *
  * @see https://fsharpforfunandprofit.com/rop/
  * @since 4.0.0
+ *
+ * @api
  */
 interface Stage
 {

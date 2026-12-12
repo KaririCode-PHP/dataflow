@@ -23,6 +23,8 @@ namespace KaririCode\DataFlow\Enum;
  *
  * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/DeadLetterChannel.html
  * @since 4.0.0
+ *
+ * @api
  */
 enum ErrorPolicy
 {

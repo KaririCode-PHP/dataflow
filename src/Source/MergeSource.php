@@ -32,6 +32,8 @@ use KaririCode\DataFlow\Core\ImmutableRecord;
  *    MergeSource::of(new CsvSource('jan.csv'), new CsvSource('feb.csv'))
  *
  * @since 4.1.0
+ *
+ * @api
  */
 final class MergeSource implements Source
 {

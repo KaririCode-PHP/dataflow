@@ -52,6 +52,8 @@ use KaririCode\DataFlow\Exception\StageValidationException;
  *    )
  *
  * @since 4.0.0
+ *
+ * @api
  */
 final class ValidateStage implements Stage
 {

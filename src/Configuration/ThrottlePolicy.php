@@ -25,6 +25,8 @@ use KaririCode\DataFlow\Exception\SourceConfigurationException;
  *    new ThrottlePolicy(key: 'api:crm', cost: 1, maxWaitSeconds: 30)
  *
  * @since 5.0.0
+ *
+ * @api
  */
 final readonly class ThrottlePolicy
 {

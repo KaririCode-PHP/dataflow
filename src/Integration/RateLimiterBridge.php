@@ -38,6 +38,8 @@ use KaririCode\DataFlow\Exception\SourceRuntimeException;
  *
  * @see https://www.ietf.org/archive/id/draft-ietf-httpapi-ratelimit-headers-09.html
  * @since 4.0.0
+ *
+ * @api
  */
 final readonly class RateLimiterBridge implements Source
 {

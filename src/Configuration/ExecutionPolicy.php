@@ -25,6 +25,8 @@ use KaririCode\DataFlow\Exception\PipelineConfigurationException;
  *    new ExecutionPolicy(PipelineMode::MicroBatch, batchSize: 1_000, flushIntervalMs: 500)
  *
  * @since 5.0.0
+ *
+ * @api
  */
 final readonly class ExecutionPolicy
 {

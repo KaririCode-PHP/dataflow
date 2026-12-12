@@ -54,6 +54,8 @@ use KaririCode\DataFlow\Exception\SourceRuntimeException;
  * @see https://www.php.net/manual/en/book.xmlreader.php
  * @see https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html
  * @since 4.1.0
+ *
+ * @api
  */
 final class XmlSource implements Source
 {

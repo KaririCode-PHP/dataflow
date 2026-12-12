@@ -38,6 +38,8 @@ use KaririCode\DataFlow\Exception\StageException;
  *    new TransformerBridge($transformer, ['name' => ['snake_case']])
  *
  * @since 4.0.0
+ *
+ * @api
  */
 final class TransformerBridge implements Stage
 {

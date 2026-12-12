@@ -24,6 +24,8 @@ namespace KaririCode\DataFlow\Schema;
  *    new SchemaColumn('locale', SchemaType::String, presence: Presence::optional('pt-BR'))
  *
  * @since 5.0.0
+ *
+ * @api
  */
 final readonly class Presence
 {

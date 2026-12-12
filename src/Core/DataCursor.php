@@ -44,6 +44,8 @@ use KaririCode\DataFlow\Exception\SourceConfigurationException;
  * @since 4.0.0
  *
  * @implements \Iterator<int, DataRecord>
+ *
+ * @api
  */
 final class DataCursor implements \Iterator
 {

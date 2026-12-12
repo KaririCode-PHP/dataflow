@@ -28,6 +28,8 @@ use KaririCode\DataFlow\Core\ImmutableRecord;
  *    new ArraySource([['id' => 1], ['id' => 2]])
  *
  * @since 4.0.0
+ *
+ * @api
  */
 final class ArraySource implements Source
 {

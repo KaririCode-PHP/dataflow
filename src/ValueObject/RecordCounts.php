@@ -22,6 +22,8 @@ use KaririCode\DataFlow\Exception\PipelineConfigurationException;
  *    new RecordCounts(processed: 100, written: 97, skipped: 1, deadLettered: 2)
  *
  * @since 5.0.0
+ *
+ * @api
  */
 final readonly class RecordCounts
 {

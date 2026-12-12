@@ -56,6 +56,8 @@ use KaririCode\DataFlow\Exception\SinkValidationException;
  *
  * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/ContentBasedRouter.html
  * @since 4.1.0
+ *
+ * @api
  */
 final class BranchSink implements DeadLetterRoutingSink
 {

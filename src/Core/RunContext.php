@@ -30,6 +30,8 @@ use KaririCode\DataFlow\ValueObject\TraceId;
  *
  * @see https://www.w3.org/TR/trace-context/
  * @since 5.0.0
+ *
+ * @api
  */
 final readonly class RunContext
 {

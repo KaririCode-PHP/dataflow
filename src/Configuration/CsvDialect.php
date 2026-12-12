@@ -28,6 +28,8 @@ use KaririCode\DataFlow\Exception\SourceConfigurationException;
  *
  * @see https://www.rfc-editor.org/rfc/rfc4180
  * @since 5.0.0
+ *
+ * @api
  */
 final readonly class CsvDialect
 {

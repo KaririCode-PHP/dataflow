@@ -35,6 +35,8 @@ use KaririCode\DataFlow\Exception\StageValidationException;
  *    return PolicyRouter::invalid($this->onFailure, $this->stageName, $record, $reason);
  *
  * @since 4.2.0
+ *
+ * @api
  */
 final class PolicyRouter
 {

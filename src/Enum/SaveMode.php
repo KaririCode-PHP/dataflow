@@ -20,6 +20,8 @@ namespace KaririCode\DataFlow\Enum;
  *    new CsvSink('/out.csv', saveMode: SaveMode::Overwrite)
  *
  * @since 4.1.0
+ *
+ * @api
  */
 enum SaveMode
 {

@@ -47,6 +47,8 @@ use KaririCode\DataFlow\ValueObject\TraceId;
  *
  * @see https://refactoring.com/catalog/introduceParameterObject.html
  * @since 4.0.0
+ *
+ * @api
  */
 final class PipelineBuilder
 {

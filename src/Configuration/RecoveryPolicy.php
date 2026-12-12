@@ -28,6 +28,8 @@ use KaririCode\DataFlow\Resilience\Checkpoint;
  *    new RecoveryPolicy(BackoffRetryPolicy::default(), deadLetterCapacity: 50_000) // kariricode/async-primitives
  *
  * @since 5.0.0
+ *
+ * @api
  */
 final readonly class RecoveryPolicy
 {

@@ -25,9 +25,9 @@ KaririCode ecosystem bridges.
 - [Ecosystem bridges](#ecosystem-bridges)
 - [Custom components](#custom-components)
 - [Configuration](#configuration)
+- [Limits](#limits)
 - [Architecture](#architecture)
 - [Ecosystem](#ecosystem)
-- [Limits](#limits)
 - [Errors](#errors)
 - [Conformance](#conformance)
 - [Compatibility](#compatibility)
@@ -1032,6 +1032,13 @@ by `SettingsContractTest`.
 | `withProgressReporter()` | `callable(int $processed, int $total)` | none |
 | `withTraceId()` | W3C trace id to join an upstream trace | generated per run |
 
+## Limits
+
+- `GroupByStage` and `SortStage` buffer the whole dataset in memory before they emit ([ADR-009](docs/adr/ADR-009-buffering-stage.md)).
+- The dead-letter queue keeps a bounded number of records in memory; durable storage is out of its scope, so route dead letters to a sink ([ADR-004](docs/adr/ADR-004-dead-letter-queue.md)).
+- Records are immutable arrays: each change copies the payload, O(n) in its size ([ADR-001](docs/adr/ADR-001-immutable-record.md)).
+- `HttpSource` reaches any host unless `HttpOptions::$allowedHosts` is set ([SECURITY.md](SECURITY.md)).
+
 ## Architecture
 
 ```
@@ -1056,6 +1063,7 @@ pipeline executor calls `finalize()` after the source is exhausted (ADR-009).
 | Document | Description |
 |---|---|
 | [SPEC-001](docs/spec/SPEC-001-dataflow.md) | Full specification: architecture, contracts, modes, error model, measured gates |
+| [QD-V460-COMPLIANCE](docs/quality/QD-V460-COMPLIANCE.md) | Spec 4.6.0 compliance: every gate measured |
 | [QD-V433-COMPLIANCE](docs/quality/QD-V433-COMPLIANCE.md) | Spec V4.3.3 compliance: every gate measured, every judgment call |
 | [ADR-001](docs/adr/ADR-001-immutable-record.md) | Why records are PHP 8.4 `readonly` — alternatives and trade-offs |
 | [ADR-002](docs/adr/ADR-002-generator-streaming.md) | Generator-backed O(1) streaming — design rationale |
@@ -1099,13 +1107,6 @@ dependencies are `kariricode/contract` and the PSR-3, PSR-14 and PSR-16
 interfaces, all interface-only; every engine is optional and is checked when
 its bridge is built. Retries use any contract `RetryPolicy`, typically
 kariricode/async-primitives' `BackoffRetryPolicy`.
-
-## Limits
-
-- `GroupByStage` and `SortStage` buffer the whole dataset in memory before they emit ([ADR-009](docs/adr/ADR-009-buffering-stage.md)).
-- The dead-letter queue keeps a bounded number of records in memory; durable storage is out of its scope, so route dead letters to a sink ([ADR-004](docs/adr/ADR-004-dead-letter-queue.md)).
-- Records are immutable arrays: each change copies the payload, O(n) in its size ([ADR-001](docs/adr/ADR-001-immutable-record.md)).
-- `HttpSource` reaches any host unless `HttpOptions::$allowedHosts` is set ([SECURITY.md](SECURITY.md)).
 
 ## Errors
 
@@ -1165,13 +1166,10 @@ This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | V4.3.3 |
+| KaririCode Specification | 4.6.0 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 2 |
 | Error codes | DF 5100–5199 |
-
-The quality gates and their latest results:
-[QD-V433-COMPLIANCE](docs/quality/QD-V433-COMPLIANCE.md).
 
 ## Compatibility
 
@@ -1197,6 +1195,7 @@ composer sbom      # CycloneDX SBOM
 
 - [SPEC-001: KaririCode\DataFlow 6.0](docs/spec/SPEC-001-dataflow.md)
 - [Architecture decision records](docs/adr) (21)
+- [QD-V460-COMPLIANCE: kariricode/dataflow](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/dataflow 6.0.0](docs/quality/QD-V433-COMPLIANCE.md)
 - [KaririCode\DataFlow — Competitive Analysis & Roadmap](docs/COMPETITIVE_ANALYSIS.md)
 - [DataFlow documentation index](docs/README.md)

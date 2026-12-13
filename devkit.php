@@ -8,6 +8,7 @@ declare(strict_types=1);
 // The symfony/* packages are not tools: the mapping bridges' tests need
 // them, so they stay in require-dev and resolve in the same tree.
 return [
+    'quality_profile' => 'kariricode',
     'root_configs' => true,
     'tools' => [
         'phpunit' => '11.5.56',

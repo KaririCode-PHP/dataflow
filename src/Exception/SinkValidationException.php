@@ -44,14 +44,14 @@ final class SinkValidationException extends ValidationException implements SinkE
     public static function recordRejected(string $sinkName, int $recordIndex, string $reason): self
     {
         return new self(
-            DfCode::SinkWriteFailed,
-            ErrorKind::Validation,
-            "Sink '{$sinkName}' cannot write record #{$recordIndex}: {$reason}",
+            code: DfCode::SinkWriteFailed,
+            kind: ErrorKind::Validation,
+            message: "Sink '{$sinkName}' cannot write record #{$recordIndex}: {$reason}",
         );
     }
 
     public static function unsupportedValue(string $type): self
     {
-        return new self(DfCode::UnsupportedValue, ErrorKind::Validation, "Value of type {$type} cannot be represented as text.");
+        return new self(code: DfCode::UnsupportedValue, kind: ErrorKind::Validation, message: "Value of type {$type} cannot be represented as text.");
     }
 }

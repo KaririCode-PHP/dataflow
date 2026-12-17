@@ -85,7 +85,7 @@ final readonly class ImmutableRecord implements DataRecord
     #[\Override]
     public function withPayload(mixed $payload): static
     {
-        return new self($this->index, $payload, $this->tags, $this->deadLetterReason);
+        return new self(index: $this->index, payload: $payload, tags: $this->tags, deadLetterReason: $this->deadLetterReason);
     }
 
     /** Tags are a set: adding an existing tag returns an equal record. */
@@ -96,7 +96,7 @@ final readonly class ImmutableRecord implements DataRecord
             return $this;
         }
 
-        return new self($this->index, $this->payload, [...$this->tags, $tag], $this->deadLetterReason);
+        return new self(index: $this->index, payload: $this->payload, tags: [...$this->tags, $tag], deadLetterReason: $this->deadLetterReason);
     }
 
     /** Marks the record as dead-lettered; the 'dead-letter' tag is added once. */
@@ -107,7 +107,7 @@ final readonly class ImmutableRecord implements DataRecord
             ? $this->tags
             : [...$this->tags, self::DEAD_LETTER_TAG];
 
-        return new self($this->index, $this->payload, $tags, $reason);
+        return new self(index: $this->index, payload: $this->payload, tags: $tags, deadLetterReason: $reason);
     }
 
     // ── Convenience ──────────────────────────────────────────────────────

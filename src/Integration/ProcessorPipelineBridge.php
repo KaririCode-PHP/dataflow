@@ -61,13 +61,13 @@ final class ProcessorPipelineBridge implements Stage
         try {
             $result = $this->processor->process($record->payload());
         } catch (\Throwable $e) {
-            throw StageRuntimeException::processingFailed($this->stageName, $record->index(), $e);
+            throw StageRuntimeException::processingFailed(stageName: $this->stageName, recordIndex: $record->index(), cause: $e);
         }
 
         $errors = self::errorsOf($result);
 
         if ($errors !== []) {
-            throw StageValidationException::recordInvalid($this->stageName, $record->index(), self::describe($errors));
+            throw StageValidationException::recordInvalid(stageName: $this->stageName, recordIndex: $record->index(), reason: self::describe($errors));
         }
 
         return StageResult::continue($record->withPayload(self::outputOf($result)));

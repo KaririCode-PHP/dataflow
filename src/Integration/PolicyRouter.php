@@ -47,15 +47,15 @@ final class PolicyRouter
     {
         $error = $cause instanceof StageException
             ? $cause
-            : StageRuntimeException::processingFailed($stage, $record->index(), $cause);
+            : StageRuntimeException::processingFailed(stageName: $stage, recordIndex: $record->index(), cause: $cause);
 
-        return self::route($policy, $stage, $record, $error);
+        return self::route(policy: $policy, stage: $stage, record: $record, error: $error);
     }
 
     /** Route a record the engine reported as invalid. */
     public static function invalid(ErrorPolicy $policy, string $stage, DataRecord $record, string $reason): StageResult
     {
-        return self::route($policy, $stage, $record, StageValidationException::recordInvalid($stage, $record->index(), $reason));
+        return self::route(policy: $policy, stage: $stage, record: $record, error: StageValidationException::recordInvalid(stageName: $stage, recordIndex: $record->index(), reason: $reason));
     }
 
     private static function route(ErrorPolicy $policy, string $stage, DataRecord $record, StageException $error): StageResult

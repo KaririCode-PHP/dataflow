@@ -12,10 +12,10 @@ use KaririCode\DataFlow\Exception\PipelineException;
 use KaririCode\DataFlow\Exception\SinkException;
 use KaririCode\DataFlow\Exception\SourceException;
 use KaririCode\DataFlow\Exception\StageException;
-use KaririCode\DataFlow\Stage\DeduplicateStage;
-use KaririCode\DataFlow\Stage\GroupByStage;
-use KaririCode\DataFlow\Stage\LimitStage;
-use KaririCode\DataFlow\Stage\SortStage;
+use KaririCode\DataFlow\Core\Stage\DeduplicateStage;
+use KaririCode\DataFlow\Core\Stage\GroupByStage;
+use KaririCode\DataFlow\Core\Stage\LimitStage;
+use KaririCode\DataFlow\Core\Stage\SortStage;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
@@ -141,7 +141,7 @@ final class ArfaConformanceTest extends TestCase
     public function testValueObjectsEventsAndAttributesAreReadonly(): void
     {
         $readonly = ['Core\\ImmutableRecord', 'Core\\StageResult', 'Core\\PipelineResult', 'Core\\PipelineDefinition',
-            'Schema\\PipelineSchema', 'Schema\\SchemaColumn', 'Schema\\SchemaViolation', 'Schema\\SchemaResult', 'PipelineRunnerProxy'];
+            'Core\\Schema\\PipelineSchema', 'Core\\Schema\\SchemaColumn', 'Core\\Schema\\SchemaViolation', 'Core\\Schema\\SchemaResult', 'PipelineRunnerProxy'];
 
         foreach (self::classes() as $class) {
             $relative = substr($class->getName(), strlen(self::NAMESPACE));

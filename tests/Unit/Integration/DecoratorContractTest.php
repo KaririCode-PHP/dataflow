@@ -21,12 +21,12 @@ use KaririCode\DataFlow\Exception\StageException;
 use KaririCode\DataFlow\Exception\StageValidationException;
 use KaririCode\DataFlow\Integration\LoggingBridge;
 use KaririCode\DataFlow\Integration\RateLimiterBridge;
-use KaririCode\DataFlow\Pipeline\PipelineBuilder;
-use KaririCode\DataFlow\Sink\ArraySink;
-use KaririCode\DataFlow\Source\ArraySource;
-use KaririCode\DataFlow\Stage\FlatMapStage;
-use KaririCode\DataFlow\Stage\MapStage;
-use KaririCode\DataFlow\Stage\SortStage;
+use KaririCode\DataFlow\Core\Pipeline\PipelineBuilder;
+use KaririCode\DataFlow\Core\Sink\ArraySink;
+use KaririCode\DataFlow\Core\Source\ArraySource;
+use KaririCode\DataFlow\Core\Stage\FlatMapStage;
+use KaririCode\DataFlow\Core\Stage\MapStage;
+use KaririCode\DataFlow\Core\Stage\SortStage;
 use KaririCode\DataFlow\Tests\Fixture\RecordingLogger;
 use PHPUnit\Framework\TestCase;
 

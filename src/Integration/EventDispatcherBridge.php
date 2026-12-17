@@ -73,10 +73,10 @@ final class EventDispatcherBridge implements StatefulStage, RunAware
             return $result;
         }
 
-        $this->dispatch(new StageExecuted($run, $this->inner->name(), $result, $elapsed));
+        $this->dispatch(new StageExecuted(run: $run, stageName: $this->inner->name(), result: $result, elapsedMicroseconds: $elapsed));
 
         if ($result->outcome === StageOutcome::DeadLetter) {
-            $this->dispatch(new RecordDeadLettered($run, $result->record, $this->inner->name()));
+            $this->dispatch(new RecordDeadLettered(run: $run, record: $result->record, stageName: $this->inner->name()));
         }
 
         return $result;

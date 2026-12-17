@@ -16,11 +16,11 @@ use KaririCode\DataFlow\Exception\SourceException;
 use KaririCode\DataFlow\Exception\StageException;
 use KaririCode\DataFlow\Contract\Pipeline;
 use KaririCode\DataFlow\Core\DataCursor;
-use KaririCode\DataFlow\Pipeline\BatchPipeline;
-use KaririCode\DataFlow\Pipeline\PipelineBuilder;
-use KaririCode\DataFlow\Sink\CsvSink;
-use KaririCode\DataFlow\Sink\JsonSink;
-use KaririCode\DataFlow\Sink\XmlSink;
+use KaririCode\DataFlow\Core\Pipeline\BatchPipeline;
+use KaririCode\DataFlow\Core\Pipeline\PipelineBuilder;
+use KaririCode\DataFlow\Core\Sink\CsvSink;
+use KaririCode\DataFlow\Core\Sink\JsonSink;
+use KaririCode\DataFlow\Core\Sink\XmlSink;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 

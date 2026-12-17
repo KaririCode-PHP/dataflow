@@ -45,9 +45,9 @@ final readonly class RunContext
     public static function begin(PipelineDefinition $definition): self
     {
         return new self(
-            $definition->settings->instrumentation->traceId ?? TraceId::generate(),
-            $definition,
-            new \DateTimeImmutable(),
+            traceId: $definition->settings->instrumentation->traceId ?? TraceId::generate(),
+            definition: $definition,
+            startedAt: new \DateTimeImmutable(),
         );
     }
 

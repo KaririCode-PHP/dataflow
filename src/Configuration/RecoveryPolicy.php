@@ -6,7 +6,7 @@ namespace KaririCode\DataFlow\Configuration;
 
 use KaririCode\Contract\Resilience\RetryPolicy;
 use KaririCode\DataFlow\Exception\PipelineConfigurationException;
-use KaririCode\DataFlow\Resilience\Checkpoint;
+use KaririCode\DataFlow\Core\Resilience\Checkpoint;
 
 /**
  * How a run recovers: stage retries, dead-letter retention and checkpoints.

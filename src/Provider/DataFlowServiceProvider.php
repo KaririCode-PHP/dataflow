@@ -6,7 +6,7 @@ namespace KaririCode\DataFlow\Provider;
 
 use KaririCode\Contract\DI\BindableContainer;
 use KaririCode\Contract\DI\ServiceProvider;
-use KaririCode\DataFlow\Pipeline\PipelineBuilder;
+use KaririCode\DataFlow\Core\Pipeline\PipelineBuilder;
 
 /**
  * Service provider for dependency injection container registration.

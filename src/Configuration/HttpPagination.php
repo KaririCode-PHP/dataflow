@@ -67,7 +67,7 @@ final readonly class HttpPagination
     /** @param callable(array<array-key, mixed>): ?string $next */
     public static function byCursor(callable $next, string $cursorParam = 'cursor', ?int $maxPages = null): self
     {
-        return new self(null, $next, $cursorParam, $maxPages);
+        return new self(nextPage: null, nextCursor: $next, cursorParam: $cursorParam, maxPages: $maxPages);
     }
 
     public function reachedLimit(int $pagesRead): bool

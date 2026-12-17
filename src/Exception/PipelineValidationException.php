@@ -43,6 +43,6 @@ final class PipelineValidationException extends ValidationException implements P
 
     public static function recordRejected(string $origin, int $recordIndex, string $reason): self
     {
-        return new self(DfCode::RecordRejected, ErrorKind::Validation, "Record #{$recordIndex} rejected by {$origin}: {$reason}");
+        return new self(code: DfCode::RecordRejected, kind: ErrorKind::Validation, message: "Record #{$recordIndex} rejected by {$origin}: {$reason}");
     }
 }

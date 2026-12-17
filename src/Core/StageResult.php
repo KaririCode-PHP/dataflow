@@ -61,21 +61,21 @@ final readonly class StageResult
 
     public static function skip(DataRecord $record, string $reason = ''): self
     {
-        return new self($record, StageOutcome::Skip, $reason === '' ? null : $reason);
+        return new self(record: $record, outcome: StageOutcome::Skip, reason: $reason === '' ? null : $reason);
     }
 
     public static function deadLetter(DataRecord $record, string $reason): self
     {
         return new self(
-            $record->withDeadLetter($reason),
-            StageOutcome::DeadLetter,
-            $reason,
+            record: $record->withDeadLetter($reason),
+            outcome: StageOutcome::DeadLetter,
+            reason: $reason,
         );
     }
 
     public static function stop(DataRecord $record, string $reason = ''): self
     {
-        return new self($record, StageOutcome::Stop, $reason === '' ? null : $reason);
+        return new self(record: $record, outcome: StageOutcome::Stop, reason: $reason === '' ? null : $reason);
     }
 
     // ── Convenience predicates ───────────────────────────────────────────

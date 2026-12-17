@@ -44,15 +44,15 @@ final class StageConfigurationException extends ConfigurationException implement
     public static function undecoratable(string $decorator, string $innerName): self
     {
         return new self(
-            DfCode::StageMisconfigured,
-            ErrorKind::Configuration,
-            "Stage '{$decorator}' cannot decorate '{$innerName}': buffering and expanding stages lose "
+            code: DfCode::StageMisconfigured,
+            kind: ErrorKind::Configuration,
+            message: "Stage '{$decorator}' cannot decorate '{$innerName}': buffering and expanding stages lose "
                 . 'their capability behind a decorator and would drop records',
         );
     }
 
     public static function invalidConfiguration(string $stageName, string $detail): self
     {
-        return new self(DfCode::StageMisconfigured, ErrorKind::Configuration, "Stage '{$stageName}' misconfigured: {$detail}");
+        return new self(code: DfCode::StageMisconfigured, kind: ErrorKind::Configuration, message: "Stage '{$stageName}' misconfigured: {$detail}");
     }
 }

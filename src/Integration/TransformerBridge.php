@@ -69,7 +69,7 @@ final class TransformerBridge implements Stage
         try {
             $result = $this->transformer->transform($payload, $this->fieldRules);
         } catch (\Throwable $e) {
-            return PolicyRouter::failure($this->onFailure, $this->stageName, $record, $e);
+            return PolicyRouter::failure(policy: $this->onFailure, stage: $this->stageName, record: $record, cause: $e);
         }
 
         return StageResult::continue(
@@ -100,6 +100,6 @@ final class TransformerBridge implements Stage
 
         $data = is_object($result) && property_exists($result, 'transformed') ? $result->transformed : null;
 
-        return is_array($data) ? $data : PolicyRouter::payloadOf($result, $stage, 'transform', 'transformedData');
+        return is_array($data) ? $data : PolicyRouter::payloadOf(result: $result, stage: $stage, method: 'transform', field: 'transformedData');
     }
 }

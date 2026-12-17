@@ -56,13 +56,13 @@ final class NormalizerBridge implements Stage
     /** @param array<string, list<string>> $fieldRules */
     public static function normalize(object $normalizer, array $fieldRules = []): self
     {
-        return new self($normalizer, $fieldRules, denormalize: false);
+        return new self(normalizer: $normalizer, fieldRules: $fieldRules, denormalize: false);
     }
 
     /** @param array<string, list<string>> $fieldRules */
     public static function denormalize(object $normalizer, array $fieldRules = []): self
     {
-        return new self($normalizer, $fieldRules, denormalize: true);
+        return new self(normalizer: $normalizer, fieldRules: $fieldRules, denormalize: true);
     }
 
     #[\Override]
@@ -79,10 +79,10 @@ final class NormalizerBridge implements Stage
         try {
             $result = $this->normalizer->{$method}($payload, $this->fieldRules);
         } catch (\Throwable $e) {
-            return PolicyRouter::failure($this->onFailure, $this->name(), $record, $e);
+            return PolicyRouter::failure(policy: $this->onFailure, stage: $this->name(), record: $record, cause: $e);
         }
 
-        return StageResult::continue($record->withPayload(PolicyRouter::payloadOf($result, $this->name(), $method, 'normalizedData')));
+        return StageResult::continue($record->withPayload(PolicyRouter::payloadOf(result: $result, stage: $this->name(), method: $method, field: 'normalizedData')));
     }
 
     #[\Override]

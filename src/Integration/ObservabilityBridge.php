@@ -63,7 +63,7 @@ final class ObservabilityBridge implements StatefulStage, RunAware
         $result = $this->inner->process($record);
 
         if ($this->meter !== null) {
-            $this->measure($this->meter, $result, (float) (hrtime(true) - $start) / 1_000_000.0);
+            $this->measure(meter: $this->meter, result: $result, durationMs: (float) (hrtime(true) - $start) / 1_000_000.0);
         }
 
         return $result;

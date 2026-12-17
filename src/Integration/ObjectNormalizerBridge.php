@@ -60,7 +60,7 @@ final readonly class ObjectNormalizerBridge implements Stage
             throw StageConfigurationException::invalidConfiguration('hydrate', 'normalizer must expose denormalize(array $data, string $class), and the class must exist');
         }
 
-        return new self($normalizer, $class, $onFailure);
+        return new self(normalizer: $normalizer, class: $class, onFailure: $onFailure);
     }
 
     public static function extract(object $normalizer, ErrorPolicy $onFailure = ErrorPolicy::DeadLetter): self
@@ -69,7 +69,7 @@ final readonly class ObjectNormalizerBridge implements Stage
             throw StageConfigurationException::invalidConfiguration('extract', 'normalizer must expose normalize(object $object)');
         }
 
-        return new self($normalizer, null, $onFailure);
+        return new self(normalizer: $normalizer, class: null, onFailure: $onFailure);
     }
 
     #[\Override]
@@ -80,7 +80,7 @@ final readonly class ObjectNormalizerBridge implements Stage
         if ($this->class === null ? !is_object($payload) : !is_array($payload)) {
             $expected = $this->class === null ? 'an object' : 'an array';
 
-            return PolicyRouter::invalid($this->onFailure, $this->name(), $record, "expected {$expected} payload, got " . get_debug_type($payload));
+            return PolicyRouter::invalid(policy: $this->onFailure, stage: $this->name(), record: $record, reason: "expected {$expected} payload, got " . get_debug_type($payload));
         }
 
         try {
@@ -88,7 +88,7 @@ final readonly class ObjectNormalizerBridge implements Stage
                 ? $this->normalizer->normalize($payload)
                 : $this->normalizer->denormalize($payload, $this->class);
         } catch (\Throwable $e) {
-            return PolicyRouter::failure($this->onFailure, $this->name(), $record, $e);
+            return PolicyRouter::failure(policy: $this->onFailure, stage: $this->name(), record: $record, cause: $e);
         }
 
         $valid = $this->class === null ? is_array($converted) : $converted instanceof $this->class;

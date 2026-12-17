@@ -43,30 +43,30 @@ final class PipelineConfigurationException extends ConfigurationException implem
 
     public static function missingSource(string $name): self
     {
-        return new self(DfCode::PipelineMissingSource, ErrorKind::Configuration, "Pipeline '{$name}' has no source configured.");
+        return new self(code: DfCode::PipelineMissingSource, kind: ErrorKind::Configuration, message: "Pipeline '{$name}' has no source configured.");
     }
 
     public static function missingSink(string $name): self
     {
-        return new self(DfCode::PipelineMissingSink, ErrorKind::Configuration, "Pipeline '{$name}' has no sink configured.");
+        return new self(code: DfCode::PipelineMissingSink, kind: ErrorKind::Configuration, message: "Pipeline '{$name}' has no sink configured.");
     }
 
     public static function invalidBatchSize(int $size): self
     {
-        return new self(DfCode::InvalidBatchSize, ErrorKind::Configuration, "Batch size must be >= 1; got {$size}.");
+        return new self(code: DfCode::InvalidBatchSize, kind: ErrorKind::Configuration, message: "Batch size must be >= 1; got {$size}.");
     }
 
     public static function alreadyRunning(string $name): self
     {
         return new self(
-            DfCode::PipelineAlreadyRunning,
-            ErrorKind::StateGuard,
-            "Pipeline '{$name}' is already running; run() is not re-entrant.",
+            code: DfCode::PipelineAlreadyRunning,
+            kind: ErrorKind::StateGuard,
+            message: "Pipeline '{$name}' is already running; run() is not re-entrant.",
         );
     }
 
     public static function invalidConfiguration(string $name, string $detail): self
     {
-        return new self(DfCode::PipelineMisconfigured, ErrorKind::Configuration, "Pipeline '{$name}' misconfigured: {$detail}");
+        return new self(code: DfCode::PipelineMisconfigured, kind: ErrorKind::Configuration, message: "Pipeline '{$name}' misconfigured: {$detail}");
     }
 }

@@ -44,10 +44,10 @@ final class StageRuntimeException extends RuntimeException implements StageExcep
     public static function processingFailed(string $stageName, int $recordIndex, \Throwable $cause): self
     {
         return new self(
-            DfCode::StageProcessingFailed,
-            ErrorKind::Runtime,
-            "Stage '{$stageName}' failed on record #{$recordIndex}: {$cause->getMessage()}",
-            $cause,
+            code: DfCode::StageProcessingFailed,
+            kind: ErrorKind::Runtime,
+            message: "Stage '{$stageName}' failed on record #{$recordIndex}: {$cause->getMessage()}",
+            previous: $cause,
         );
     }
 }

@@ -6,17 +6,17 @@ namespace KaririCode\DataFlow\Tests\Integration;
 
 use KaririCode\DataFlow\DataFlow;
 use KaririCode\DataFlow\Enum\ErrorPolicy;
-use KaririCode\DataFlow\Schema\PipelineSchema;
-use KaririCode\DataFlow\Schema\SchemaType;
-use KaririCode\DataFlow\Sink\ArraySink;
-use KaririCode\DataFlow\Sink\BranchSink;
-use KaririCode\DataFlow\Source\ArraySource;
-use KaririCode\DataFlow\Source\MergeSource;
-use KaririCode\DataFlow\Stage\DropStage;
-use KaririCode\DataFlow\Stage\FlatMapStage;
-use KaririCode\DataFlow\Stage\LimitStage;
-use KaririCode\DataFlow\Stage\RenameStage;
-use KaririCode\DataFlow\Stage\SelectStage;
+use KaririCode\DataFlow\Core\Schema\PipelineSchema;
+use KaririCode\DataFlow\Core\Schema\SchemaType;
+use KaririCode\DataFlow\Core\Sink\ArraySink;
+use KaririCode\DataFlow\Core\Sink\BranchSink;
+use KaririCode\DataFlow\Core\Source\ArraySource;
+use KaririCode\DataFlow\Core\Source\MergeSource;
+use KaririCode\DataFlow\Core\Stage\DropStage;
+use KaririCode\DataFlow\Core\Stage\FlatMapStage;
+use KaririCode\DataFlow\Core\Stage\LimitStage;
+use KaririCode\DataFlow\Core\Stage\RenameStage;
+use KaririCode\DataFlow\Core\Stage\SelectStage;
 use PHPUnit\Framework\TestCase;
 
 final class V41PipelineIntegrationTest extends TestCase

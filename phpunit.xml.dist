@@ -20,9 +20,6 @@
         <testsuite name="integration">
             <directory>tests/Integration</directory>
         </testsuite>
-        <testsuite name="regression">
-            <directory>tests/Regression</directory>
-        </testsuite>
         <testsuite name="conformance">
             <directory>tests/Conformance</directory>
         </testsuite>

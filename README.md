@@ -705,7 +705,7 @@ foreach ($result->deadLetterRecords as $record) {
 
 ```php
 // illustrative — a fragment of a larger file
-use KaririCode\AsyncPrimitives\Retry\BackoffRetryPolicy;
+use KaririCode\AsyncPrimitives\Core\Retry\BackoffRetryPolicy;
 use KaririCode\DataFlow\DataFlow;
 
 DataFlow::pipeline()->withRetry(BackoffRetryPolicy::default())...->run();

@@ -118,7 +118,7 @@
             "error-code-range": "DF 5100–5199"
         },
         "branch-alias": {
-            "dev-main": "6.x-dev"
+            "dev-main": "7.x-dev"
         }
     },
     "minimum-stability": "stable",

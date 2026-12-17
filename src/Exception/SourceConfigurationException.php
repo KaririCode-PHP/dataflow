@@ -43,11 +43,11 @@ final class SourceConfigurationException extends ConfigurationException implemen
 
     public static function invalidConfiguration(string $sourceName, string $detail): self
     {
-        return new self(DfCode::SourceMisconfigured, ErrorKind::Configuration, "Source '{$sourceName}' misconfigured: {$detail}");
+        return new self(code: DfCode::SourceMisconfigured, kind: ErrorKind::Configuration, message: "Source '{$sourceName}' misconfigured: {$detail}");
     }
 
     public static function cursorExhausted(): self
     {
-        return new self(DfCode::CursorExhausted, ErrorKind::StateGuard, 'current() called on an exhausted cursor.');
+        return new self(code: DfCode::CursorExhausted, kind: ErrorKind::StateGuard, message: 'current() called on an exhausted cursor.');
     }
 }

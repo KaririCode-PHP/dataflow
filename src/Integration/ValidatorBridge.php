@@ -64,19 +64,19 @@ final class ValidatorBridge implements Stage
         $payload = $record->payload();
 
         if (!is_array($payload)) {
-            return PolicyRouter::invalid($this->onFailure, $this->stageName, $record, 'payload must be an array, got ' . get_debug_type($payload));
+            return PolicyRouter::invalid(policy: $this->onFailure, stage: $this->stageName, record: $record, reason: 'payload must be an array, got ' . get_debug_type($payload));
         }
 
         try {
             $result = $this->validator->validate($payload, $this->fieldRules);
         } catch (\Throwable $e) {
-            return PolicyRouter::failure($this->onFailure, $this->stageName, $record, $e);
+            return PolicyRouter::failure(policy: $this->onFailure, stage: $this->stageName, record: $record, cause: $e);
         }
 
         if ($result instanceof ValidationResult) {
             return $result->isValid
                 ? StageResult::continue($record)
-                : PolicyRouter::invalid($this->onFailure, $this->stageName, $record, self::describeResult($result));
+                : PolicyRouter::invalid(policy: $this->onFailure, stage: $this->stageName, record: $record, reason: self::describeResult($result));
         }
 
         if (!is_object($result) || (!property_exists($result, 'isValid') && !method_exists($result, 'isValid'))) {
@@ -88,7 +88,7 @@ final class ValidatorBridge implements Stage
 
         return self::isValid($result)
             ? StageResult::continue($record)
-            : PolicyRouter::invalid($this->onFailure, $this->stageName, $record, $this->describe($result));
+            : PolicyRouter::invalid(policy: $this->onFailure, stage: $this->stageName, record: $record, reason: $this->describe($result));
     }
 
     #[\Override]

@@ -43,11 +43,11 @@ final class PipelineRuntimeException extends RuntimeException implements Pipelin
 
     public static function checkpointFailed(string $path, string $detail): self
     {
-        return new self(DfCode::CheckpointFailed, ErrorKind::Runtime, "Checkpoint '{$path}' could not be persisted: {$detail}");
+        return new self(code: DfCode::CheckpointFailed, kind: ErrorKind::Runtime, message: "Checkpoint '{$path}' could not be persisted: {$detail}");
     }
 
     public static function stageFailed(string $stageName, \Throwable $cause): self
     {
-        return new self(DfCode::StageFailed, ErrorKind::Runtime, "Stage '{$stageName}' failed: {$cause->getMessage()}", $cause);
+        return new self(code: DfCode::StageFailed, kind: ErrorKind::Runtime, message: "Stage '{$stageName}' failed: {$cause->getMessage()}", previous: $cause);
     }
 }

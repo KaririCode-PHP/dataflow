@@ -43,16 +43,16 @@ final class SinkRuntimeException extends RuntimeException implements SinkExcepti
 
     public static function writeFailed(string $sinkName, \Throwable $cause): self
     {
-        return new self(DfCode::SinkWriteFailed, ErrorKind::Runtime, "Sink '{$sinkName}' write failed: {$cause->getMessage()}", $cause);
+        return new self(code: DfCode::SinkWriteFailed, kind: ErrorKind::Runtime, message: "Sink '{$sinkName}' write failed: {$cause->getMessage()}", previous: $cause);
     }
 
     public static function flushFailed(string $sinkName, \Throwable $cause): self
     {
-        return new self(DfCode::SinkFlushFailed, ErrorKind::Runtime, "Sink '{$sinkName}' flush failed: {$cause->getMessage()}", $cause);
+        return new self(code: DfCode::SinkFlushFailed, kind: ErrorKind::Runtime, message: "Sink '{$sinkName}' flush failed: {$cause->getMessage()}", previous: $cause);
     }
 
     public static function ioFailed(string $sinkName, string $detail): self
     {
-        return new self(DfCode::SinkFlushFailed, ErrorKind::Runtime, "Sink '{$sinkName}' I/O failed: {$detail}");
+        return new self(code: DfCode::SinkFlushFailed, kind: ErrorKind::Runtime, message: "Sink '{$sinkName}' I/O failed: {$detail}");
     }
 }

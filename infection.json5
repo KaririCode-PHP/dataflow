@@ -15,7 +15,7 @@
     },
     "mutators": { "@default": true },
     "testFramework": "phpunit",
-    "testFrameworkOptions": "--testsuite=unit,integration,regression",
+    "testFrameworkOptions": "--testsuite=unit,integration",
     "minMsi": 80,
     "minCoveredMsi": 80
 }

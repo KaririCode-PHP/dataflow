@@ -12,11 +12,11 @@ use KaririCode\DataFlow\Core\PipelineDefinition;
 use KaririCode\DataFlow\Core\PipelineResult;
 use KaririCode\DataFlow\Enum\ErrorPolicy;
 use KaririCode\DataFlow\Enum\PipelineMode;
-use KaririCode\DataFlow\Pipeline\BatchPipeline;
-use KaririCode\DataFlow\Pipeline\PipelineBuilder;
-use KaririCode\DataFlow\Resilience\Checkpoint;
+use KaririCode\DataFlow\Core\Pipeline\BatchPipeline;
+use KaririCode\DataFlow\Core\Pipeline\PipelineBuilder;
+use KaririCode\DataFlow\Core\Resilience\Checkpoint;
 use KaririCode\Contract\Resilience\RetryPolicy;
-use KaririCode\DataFlow\Schema\PipelineSchema;
+use KaririCode\DataFlow\Core\Schema\PipelineSchema;
 
 /**
  * Immutable fluent façade over PipelineBuilder with build() and run() terminals.

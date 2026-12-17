@@ -60,18 +60,18 @@ source opens; observers, `RunAware` stages and every event receive it.
 
 | Contract | Role |
 |----------|------|
-| `Source` | `open()`, lazy `cursor()` with stable indices, `count(): ?int`, `close()` |
-| `Stage` | `process(DataRecord): StageResult`, `name()` |
+| `Core\Source` | `open()`, lazy `cursor()` with stable indices, `count(): ?int`, `close()` |
+| `Core\Stage` | `process(DataRecord): StageResult`, `name()` |
 | `ExpandingStage` | `expand(DataRecord): list<DataRecord>` (1→N) |
 | `StatefulStage` | `reset()`, called by the executor before every run |
 | `BufferingStage` | extends StatefulStage; `finalize()`, `bufferSize()` |
 | `RunAware` | `beginRun(RunContext)`, called before the first record of every run |
-| `Sink` | `open()`, `write()`, `flush()`, idempotent `close()`, `writtenCount()` |
+| `Core\Sink` | `open()`, `write()`, `flush()`, idempotent `close()`, `writtenCount()` |
 | `DeadLetterRoutingSink` | `routesDeadLetters(): bool`; receives dead letters too |
 | `PipelineObserver` | `onStart(RunContext)`, `onComplete(RunContext, PipelineResult)`, `onFailure(RunContext, Throwable, int)`; fail-open |
-| `Aggregation` | prototype accumulator: `accumulate()`, `result()`, `reset()`, `outputField()`, `sourceField()` |
+| `Core\Aggregation` | prototype accumulator: `accumulate()`, `result()`, `reset()`, `outputField()`, `sourceField()` |
 | `DataRecord` | `index()`, `payload()`, `tags(): list<string>`, `isDeadLetter()`, `with*()` |
-| `Pipeline` | `run(): PipelineResult`, `definition()`, `isRunning()` |
+| `Core\Pipeline` | `run(): PipelineResult`, `definition()`, `isRunning()` |
 
 ## 4. Value objects and settings
 
@@ -294,10 +294,10 @@ owns the factories of its area and family:
 
 | Area | Configuration (also state guards) | NotFound | Validation | Protocol | Runtime |
 |------|---------------|----------|------------|----------|-----------------------------|
-| Pipeline | `PipelineConfigurationException` | — | `PipelineValidationException` | — | `PipelineRuntimeException` |
-| Stage | `StageConfigurationException` | — | `StageValidationException` | — | `StageRuntimeException` |
-| Source | `SourceConfigurationException` | `SourceNotFoundException` | — | `SourceProtocolException` | `SourceRuntimeException` |
-| Sink | `SinkConfigurationException` | — | `SinkValidationException` | — | `SinkRuntimeException` |
+| Core\Pipeline | `PipelineConfigurationException` | — | `PipelineValidationException` | — | `PipelineRuntimeException` |
+| Core\Stage | `StageConfigurationException` | — | `StageValidationException` | — | `StageRuntimeException` |
+| Core\Source | `SourceConfigurationException` | `SourceNotFoundException` | — | `SourceProtocolException` | `SourceRuntimeException` |
+| Core\Sink | `SinkConfigurationException` | — | `SinkValidationException` | — | `SinkRuntimeException` |
 
 A code names the area of a failure and the family classifies it, so 5111
 and 5130 each cover a Runtime and a Validation factory.
@@ -380,14 +380,14 @@ Generated from `src/` (first docblock line of each type).
 
 | File | Kind | Summary |
 |------|------|---------|
-| `src/Aggregation/Avg.php` | final class | Computes the arithmetic mean of a numeric field across a group |
-| `src/Aggregation/Collect.php` | final class | Collects all values of a field across a group into an array |
-| `src/Aggregation/Count.php` | final class | Counts the number of records in a group (field-agnostic) |
-| `src/Aggregation/First.php` | final class | Captures the first value of a field encountered in a group |
-| `src/Aggregation/Last.php` | final class | Captures the last value of a field encountered in a group |
-| `src/Aggregation/Max.php` | final class | Finds the maximum value of a field across all records in a group |
-| `src/Aggregation/Min.php` | final class | Finds the minimum value of a field across all records in a group |
-| `src/Aggregation/Sum.php` | final class | Sums numeric values of a field across all records in a group |
+| `src/Core/Aggregation/Avg.php` | final class | Computes the arithmetic mean of a numeric field across a group |
+| `src/Core/Aggregation/Collect.php` | final class | Collects all values of a field across a group into an array |
+| `src/Core/Aggregation/Count.php` | final class | Counts the number of records in a group (field-agnostic) |
+| `src/Core/Aggregation/First.php` | final class | Captures the first value of a field encountered in a group |
+| `src/Core/Aggregation/Last.php` | final class | Captures the last value of a field encountered in a group |
+| `src/Core/Aggregation/Max.php` | final class | Finds the maximum value of a field across all records in a group |
+| `src/Core/Aggregation/Min.php` | final class | Finds the minimum value of a field across all records in a group |
+| `src/Core/Aggregation/Sum.php` | final class | Sums numeric values of a field across all records in a group |
 | `src/Attribute/DataPipeline.php` | final readonly class | Mark a class as a data pipeline definition |
 | `src/Attribute/PipelineStage.php` | final readonly class | Mark a class as a named pipeline stage for auto-registration |
 | `src/Configuration/CsvDialect.php` | final readonly class | CSV dialect shared by CsvSource and CsvSink: separator, enclosure, escape, header row |
@@ -461,46 +461,46 @@ Generated from `src/` (first docblock line of each type).
 | `src/Integration/SanitizerBridge.php` | final class | Stage adapter for kariricode/sanitizer (duck-typed, ADR-008) |
 | `src/Integration/TransformerBridge.php` | final class | Stage adapter for kariricode/transformer (duck-typed, ADR-008) |
 | `src/Integration/ValidatorBridge.php` | final class | Stage adapter for kariricode/validator rule sets (duck-typed, ADR-008) |
-| `src/Pipeline/BatchPipeline.php` | final class | Synchronous executor of a PipelineDefinition: one source, a stage chain, one sink |
-| `src/Pipeline/PipelineBuilder.php` | final class | Fluent, immutable builder for PipelineDefinition |
+| `src/Core/Pipeline/BatchPipeline.php` | final class | Synchronous executor of a PipelineDefinition: one source, a stage chain, one sink |
+| `src/Core/Pipeline/PipelineBuilder.php` | final class | Fluent, immutable builder for PipelineDefinition |
 | `src/PipelineRunnerProxy.php` | final readonly class | Immutable fluent façade over PipelineBuilder with build() and run() terminals |
 | `src/Provider/DataFlowServiceProvider.php` | final class | Service provider for dependency injection container registration |
-| `src/Resilience/Checkpoint.php` | final class | Durable progress marker enabling at-least-once resumption of a pipeline |
-| `src/Resilience/DeadLetterQueue.php` | final class | Bounded in-memory queue of dead-lettered records for one run |
-| `src/Schema/PipelineSchema.php` | final readonly class | Declarative payload contract validated before the first stage |
-| `src/Schema/Presence.php` | final readonly class | Whether a schema column must be present, and the default used when it is not |
-| `src/Schema/SchemaColumn.php` | final readonly class | Immutable specification of a single column in a PipelineSchema |
-| `src/Schema/SchemaResult.php` | final readonly class | Outcome of applying a PipelineSchema to one record |
-| `src/Schema/SchemaType.php` | enum | Supported column types in a PipelineSchema |
-| `src/Schema/SchemaViolation.php` | final readonly class | Describes a single schema constraint violation for a record field |
-| `src/Sink/ArraySink.php` | final class | In-memory sink that collects records into an array |
-| `src/Sink/BranchSink.php` | final class | Routes each record to the first sink whose predicate matches |
-| `src/Sink/CsvSink.php` | final class | Buffered CSV writer with fixed columns (Python csv.DictWriter semantics) |
-| `src/Sink/JsonSink.php` | final class | Buffered JSON Lines writer: one JSON document per line |
-| `src/Sink/NullSink.php` | final class | Discard sink — drops all records silently |
-| `src/Sink/ValueFormatter.php` | final class | Converts payload values into the textual forms used by file sinks |
-| `src/Sink/XmlSink.php` | final class | Streaming XML writer; the inverse mapping of XmlSource |
-| `src/Source/ArraySource.php` | final class | In-memory source over a PHP array |
-| `src/Source/CachedSource.php` | final class | Caches the full record stream of an inner source (kariricode/cache or PSR-16) |
-| `src/Source/CsvSource.php` | final class | Streaming CSV reader: O(1) memory, one row per record |
-| `src/Source/GeneratorSource.php` | final class | Source backed by a factory returning a Generator or any iterable |
-| `src/Source/HttpSource.php` | final class | Paginated JSON REST source (page-number or cursor pagination) |
-| `src/Source/JsonSource.php` | final class | JSON Lines (default) or JSON-array reader |
-| `src/Source/MergeSource.php` | final class | Concatenates several sources (UNION ALL) into one record stream |
-| `src/Source/XmlSource.php` | final class | Streaming XML reader: one record per matching element, O(record) memory |
-| `src/Stage/DeduplicateStage.php` | final class | Drop records whose fingerprint was already seen in the current run |
-| `src/Stage/DropStage.php` | final class | Removes the declared fields from the record payload |
-| `src/Stage/EnrichStage.php` | final class | Enrich record payloads by merging data from an external source |
-| `src/Stage/FilterStage.php` | final class | Filter records using a predicate closure |
-| `src/Stage/FlatMapStage.php` | final class | Expand one record into zero or more records |
-| `src/Stage/GroupByStage.php` | final class | Hash aggregation: groups records by key fields and aggregates each group |
-| `src/Stage/LimitStage.php` | final class | Halts the pipeline after emitting at most N records |
-| `src/Stage/MapStage.php` | final class | Transform record payloads using a mapping closure |
-| `src/Stage/RenameStage.php` | final class | Renames payload fields according to a mapping |
-| `src/Stage/SelectStage.php` | final class | Retains only the declared fields from the record payload |
-| `src/Stage/SortStage.php` | final class | Buffers all records and emits them sorted when finalize() is called |
-| `src/Stage/TapStage.php` | final class | Execute a side effect on each record without transforming it |
-| `src/Stage/ValidateStage.php` | final class | Validate payloads with a callable and route invalid records by policy |
+| `src/Core/Resilience/Checkpoint.php` | final class | Durable progress marker enabling at-least-once resumption of a pipeline |
+| `src/Core/Resilience/DeadLetterQueue.php` | final class | Bounded in-memory queue of dead-lettered records for one run |
+| `src/Core/Schema/PipelineSchema.php` | final readonly class | Declarative payload contract validated before the first stage |
+| `src/Core/Schema/Presence.php` | final readonly class | Whether a schema column must be present, and the default used when it is not |
+| `src/Core/Schema/SchemaColumn.php` | final readonly class | Immutable specification of a single column in a PipelineSchema |
+| `src/Core/Schema/SchemaResult.php` | final readonly class | Outcome of applying a PipelineSchema to one record |
+| `src/Core/Schema/SchemaType.php` | enum | Supported column types in a PipelineSchema |
+| `src/Core/Schema/SchemaViolation.php` | final readonly class | Describes a single schema constraint violation for a record field |
+| `src/Core/Sink/ArraySink.php` | final class | In-memory sink that collects records into an array |
+| `src/Core/Sink/BranchSink.php` | final class | Routes each record to the first sink whose predicate matches |
+| `src/Core/Sink/CsvSink.php` | final class | Buffered CSV writer with fixed columns (Python csv.DictWriter semantics) |
+| `src/Core/Sink/JsonSink.php` | final class | Buffered JSON Lines writer: one JSON document per line |
+| `src/Core/Sink/NullSink.php` | final class | Discard sink — drops all records silently |
+| `src/Core/Sink/ValueFormatter.php` | final class | Converts payload values into the textual forms used by file sinks |
+| `src/Core/Sink/XmlSink.php` | final class | Streaming XML writer; the inverse mapping of XmlSource |
+| `src/Core/Source/ArraySource.php` | final class | In-memory source over a PHP array |
+| `src/Core/Source/CachedSource.php` | final class | Caches the full record stream of an inner source (kariricode/cache or PSR-16) |
+| `src/Core/Source/CsvSource.php` | final class | Streaming CSV reader: O(1) memory, one row per record |
+| `src/Core/Source/GeneratorSource.php` | final class | Source backed by a factory returning a Generator or any iterable |
+| `src/Core/Source/HttpSource.php` | final class | Paginated JSON REST source (page-number or cursor pagination) |
+| `src/Core/Source/JsonSource.php` | final class | JSON Lines (default) or JSON-array reader |
+| `src/Core/Source/MergeSource.php` | final class | Concatenates several sources (UNION ALL) into one record stream |
+| `src/Core/Source/XmlSource.php` | final class | Streaming XML reader: one record per matching element, O(record) memory |
+| `src/Core/Stage/DeduplicateStage.php` | final class | Drop records whose fingerprint was already seen in the current run |
+| `src/Core/Stage/DropStage.php` | final class | Removes the declared fields from the record payload |
+| `src/Core/Stage/EnrichStage.php` | final class | Enrich record payloads by merging data from an external source |
+| `src/Core/Stage/FilterStage.php` | final class | Filter records using a predicate closure |
+| `src/Core/Stage/FlatMapStage.php` | final class | Expand one record into zero or more records |
+| `src/Core/Stage/GroupByStage.php` | final class | Hash aggregation: groups records by key fields and aggregates each group |
+| `src/Core/Stage/LimitStage.php` | final class | Halts the pipeline after emitting at most N records |
+| `src/Core/Stage/MapStage.php` | final class | Transform record payloads using a mapping closure |
+| `src/Core/Stage/RenameStage.php` | final class | Renames payload fields according to a mapping |
+| `src/Core/Stage/SelectStage.php` | final class | Retains only the declared fields from the record payload |
+| `src/Core/Stage/SortStage.php` | final class | Buffers all records and emits them sorted when finalize() is called |
+| `src/Core/Stage/TapStage.php` | final class | Execute a side effect on each record without transforming it |
+| `src/Core/Stage/ValidateStage.php` | final class | Validate payloads with a callable and route invalid records by policy |
 | `src/ValueObject/RecordCounts.php` | final readonly class | Record tallies of one run: consumed, emitted, skipped and dead-lettered |
 | `src/ValueObject/RunOutcome.php` | final readonly class | How a run ended: retained dead letters, stop reason and resume point |
 | `src/ValueObject/TraceId.php` | final readonly class | W3C Trace Context trace-id that correlates every signal of one pipeline run |

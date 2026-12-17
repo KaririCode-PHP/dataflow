@@ -43,6 +43,6 @@ final class SourceNotFoundException extends NotFoundException implements SourceE
 
     public static function fileNotFound(string $path): self
     {
-        return new self(DfCode::SourceFileNotFound, ErrorKind::NotFound, "Source file not found: {$path}");
+        return new self(code: DfCode::SourceFileNotFound, kind: ErrorKind::NotFound, message: "Source file not found: {$path}");
     }
 }

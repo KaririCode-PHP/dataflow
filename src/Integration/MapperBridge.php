@@ -73,17 +73,17 @@ final readonly class MapperBridge implements Stage
 
         if (!is_object($payload)) {
             return PolicyRouter::invalid(
-                $this->onFailure,
-                $this->stageName,
-                $record,
-                'expected an object payload, got ' . get_debug_type($payload) . '; hydrate rows with ObjectNormalizerBridge::hydrate() first',
+                policy: $this->onFailure,
+                stage: $this->stageName,
+                record: $record,
+                reason: 'expected an object payload, got ' . get_debug_type($payload) . '; hydrate rows with ObjectNormalizerBridge::hydrate() first',
             );
         }
 
         try {
             $result = $this->mapper->map($payload, $this->targetClass);
         } catch (\Throwable $e) {
-            return PolicyRouter::failure($this->onFailure, $this->stageName, $record, $e);
+            return PolicyRouter::failure(policy: $this->onFailure, stage: $this->stageName, record: $record, cause: $e);
         }
 
         return StageResult::continue($record->withPayload($this->mappedObject($result)));

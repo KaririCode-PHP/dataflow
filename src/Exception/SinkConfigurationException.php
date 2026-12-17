@@ -43,12 +43,12 @@ final class SinkConfigurationException extends ConfigurationException implements
 
     public static function invalidConfiguration(string $sinkName, string $detail): self
     {
-        return new self(DfCode::SinkMisconfigured, ErrorKind::Configuration, "Sink '{$sinkName}' misconfigured: {$detail}");
+        return new self(code: DfCode::SinkMisconfigured, kind: ErrorKind::Configuration, message: "Sink '{$sinkName}' misconfigured: {$detail}");
     }
 
     /** State guard: write() before open() or after close(); canX companion: isOpen(). */
     public static function notOpen(string $sinkName): self
     {
-        return new self(DfCode::SinkNotOpen, ErrorKind::StateGuard, "Sink '{$sinkName}' is not open; call open() first (see isOpen()).");
+        return new self(code: DfCode::SinkNotOpen, kind: ErrorKind::StateGuard, message: "Sink '{$sinkName}' is not open; call open() first (see isOpen()).");
     }
 }

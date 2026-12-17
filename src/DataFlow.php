@@ -6,8 +6,8 @@ namespace KaririCode\DataFlow;
 
 use KaririCode\DataFlow\Core\PipelineDefinition;
 use KaririCode\DataFlow\Core\PipelineResult;
-use KaririCode\DataFlow\Pipeline\BatchPipeline;
-use KaririCode\DataFlow\Pipeline\PipelineBuilder;
+use KaririCode\DataFlow\Core\Pipeline\BatchPipeline;
+use KaririCode\DataFlow\Core\Pipeline\PipelineBuilder;
 
 /**
  * Façade and entry point for KaririCode\DataFlow.
@@ -19,10 +19,10 @@ use KaririCode\DataFlow\Pipeline\PipelineBuilder;
  * QUICK START
  * -----------
  *   use KaririCode\DataFlow\DataFlow;
- *   use KaririCode\DataFlow\Source\CsvSource;
- *   use KaririCode\DataFlow\Sink\JsonSink;
- *   use KaririCode\DataFlow\Stage\FilterStage;
- *   use KaririCode\DataFlow\Stage\MapStage;
+ *   use KaririCode\DataFlow\Core\Source\CsvSource;
+ *   use KaririCode\DataFlow\Core\Sink\JsonSink;
+ *   use KaririCode\DataFlow\Core\Stage\FilterStage;
+ *   use KaririCode\DataFlow\Core\Stage\MapStage;
  *
  *   $result = DataFlow::pipeline()
  *       ->named('csv-to-json')

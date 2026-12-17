@@ -13,18 +13,18 @@ declare(strict_types=1);
 
 require __DIR__ . '/../vendor/autoload.php';
 
-use KaririCode\DataFlow\Aggregation\Sum;
+use KaririCode\DataFlow\Core\Aggregation\Sum;
 use KaririCode\DataFlow\DataFlow;
-use KaririCode\DataFlow\Schema\PipelineSchema;
-use KaririCode\DataFlow\Schema\SchemaType;
-use KaririCode\DataFlow\Sink\JsonSink;
-use KaririCode\DataFlow\Sink\NullSink;
-use KaririCode\DataFlow\Source\CsvSource;
-use KaririCode\DataFlow\Source\GeneratorSource;
-use KaririCode\DataFlow\Stage\DeduplicateStage;
-use KaririCode\DataFlow\Stage\FilterStage;
-use KaririCode\DataFlow\Stage\GroupByStage;
-use KaririCode\DataFlow\Stage\MapStage;
+use KaririCode\DataFlow\Core\Schema\PipelineSchema;
+use KaririCode\DataFlow\Core\Schema\SchemaType;
+use KaririCode\DataFlow\Core\Sink\JsonSink;
+use KaririCode\DataFlow\Core\Sink\NullSink;
+use KaririCode\DataFlow\Core\Source\CsvSource;
+use KaririCode\DataFlow\Core\Source\GeneratorSource;
+use KaririCode\DataFlow\Core\Stage\DeduplicateStage;
+use KaririCode\DataFlow\Core\Stage\FilterStage;
+use KaririCode\DataFlow\Core\Stage\GroupByStage;
+use KaririCode\DataFlow\Core\Stage\MapStage;
 
 $n   = (int) ($argv[1] ?? 200_000);
 $tmp = sys_get_temp_dir() . '/df-bench';

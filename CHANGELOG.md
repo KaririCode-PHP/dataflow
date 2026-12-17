@@ -7,6 +7,48 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [7.0.0] — 2026-12-16
+
+The folders of `src/` follow the project structure of the KaririCode
+Specification (§31). No behaviour changes: the moved classes keep their
+names and their code, and only their namespaces change.
+
+### Changed
+
+- **Breaking:** only the roles of §31 stay at the top of `src/`
+  (`Contract`, `ValueObject`, `Core`, `Configuration`, `Exception`,
+  `Event`, `Integration`, `Provider`, plus `Enum` and `Attribute`); the
+  folders of the domain move under `Core/`. Update the imports:
+
+  | 6.x | 7.0 |
+  |---|---|
+  | `KaririCode\DataFlow\Aggregation\` | `KaririCode\DataFlow\Core\Aggregation\` |
+  | `KaririCode\DataFlow\Pipeline\` | `KaririCode\DataFlow\Core\Pipeline\` |
+  | `KaririCode\DataFlow\Resilience\` | `KaririCode\DataFlow\Core\Resilience\` |
+  | `KaririCode\DataFlow\Schema\` | `KaririCode\DataFlow\Core\Schema\` |
+  | `KaririCode\DataFlow\Sink\` | `KaririCode\DataFlow\Core\Sink\` |
+  | `KaririCode\DataFlow\Source\` | `KaririCode\DataFlow\Core\Source\` |
+  | `KaririCode\DataFlow\Stage\` | `KaririCode\DataFlow\Core\Stage\` |
+
+- The tests mirror the new folders and `tests/` keeps only the three
+  suites of §31 with the prelude of the examples and the fixtures and
+  support they share (`Regression` becomes `Integration/Regression`).
+- Every method call, static call and `new` with three or more arguments
+  in `src/` names them (§30): 132 calls.
+- The lock moves to kariricode/contract 2.16.0 and kariricode/exception
+  2.1.10.
+- **Breaking for implementations:** a class that implements an interface
+  of the package keeps the parameter names the interface declares. The
+  package calls `PipelineObserver::onFailure()` with named arguments
+  (§30), and PHP binds a named argument by the name the implementation
+  gives.
+
+### Added
+
+- `tests/Conformance/ProjectStructureTest.php` keeps the folders of
+  `src/` and `tests/` to §31, and `NamedArgumentsTest.php` keeps the calls
+  to §30, on every run.
+
 ## [6.1.0] — 2026-12-12
 
 The rule-engine bridges read the result contracts of kariricode/contract

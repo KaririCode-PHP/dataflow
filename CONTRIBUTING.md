@@ -22,7 +22,7 @@ table of SPEC-001 §18; run it on an otherwise idle machine.
 | `composer phpstan` | PHPStan, level max, with the cognitive-complexity rule, on `src` | 0 errors; cognitive ≤ 15 per method |
 | `composer cs-check` | PHP-CS-Fixer `@PER-CS` | no file to fix |
 | `composer complexity` | `kcode complexity` | cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4 per method (`tools/complexity-baseline.json` may only shrink, and is empty) |
-| `composer test` | PHPUnit: unit, integration, regression, conformance | green |
+| `composer test` | PHPUnit: unit, integration (with the regressions in `tests/Integration/Regression`), conformance | green |
 | `composer test-conformance` | PHPUnit: conformance | green (includes nesting ≤ 3) |
 | `composer psalm` | Psalm, errorLevel 1 | 0 errors |
 | `composer security` | `composer validate --strict`, `composer audit` of both locks, secret scan, PHPUnit group `security` | green |
@@ -62,7 +62,7 @@ signed tags (`git tag -s`). Measured results and every judgment call live in
   one exists (ADR-014); logging, events and caching through PSR-3, PSR-14 and
   PSR-16 (ADR-019); otherwise duck typing checked in the constructor
   (ADR-005). DataFlow ships no `RetryPolicy` of its own.
-- Every bug fix ships with a regression test in `tests/Regression`;
+- Every bug fix ships with a regression test in `tests/Integration/Regression`;
   security-relevant tests carry `#[Group('security')]`.
 - Architectural decisions go in `docs/adr/` (Context → Decision →
   Alternatives Considered → Consequences → References).

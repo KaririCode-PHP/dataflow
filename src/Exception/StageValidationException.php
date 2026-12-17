@@ -44,9 +44,9 @@ final class StageValidationException extends ValidationException implements Stag
     public static function recordInvalid(string $stageName, int $recordIndex, string $reason): self
     {
         return new self(
-            DfCode::StageProcessingFailed,
-            ErrorKind::Validation,
-            "Stage '{$stageName}' rejected record #{$recordIndex}: {$reason}",
+            code: DfCode::StageProcessingFailed,
+            kind: ErrorKind::Validation,
+            message: "Stage '{$stageName}' rejected record #{$recordIndex}: {$reason}",
         );
     }
 }

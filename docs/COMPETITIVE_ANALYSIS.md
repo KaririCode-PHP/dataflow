@@ -137,11 +137,11 @@
 
 ```php
 // illustrative — needs the setup of your application
-use KaririCode\DataFlow\Source\CsvSource;
+use KaririCode\DataFlow\Core\Schema\PipelineSchema;
+use KaririCode\DataFlow\Core\Schema\SchemaType;
+use KaririCode\DataFlow\Core\Sink\JsonSink;
+use KaririCode\DataFlow\Core\Source\CsvSource;
 use KaririCode\DataFlow\DataFlow;
-use KaririCode\DataFlow\Sink\JsonSink;
-use KaririCode\DataFlow\Schema\PipelineSchema;
-use KaririCode\DataFlow\Schema\SchemaType;
 
 // Como deve ficar:
 $schema = PipelineSchema::define()
@@ -167,12 +167,12 @@ DataFlow::pipeline()
 
 ```php
 // illustrative — needs the setup of your application
-use KaririCode\DataFlow\Sink\BranchSink;
-use KaririCode\DataFlow\Sink\CsvSink;
-use KaririCode\DataFlow\Source\CsvSource;
+use KaririCode\DataFlow\Core\Sink\BranchSink;
+use KaririCode\DataFlow\Core\Sink\CsvSink;
+use KaririCode\DataFlow\Core\Source\CsvSource;
+use KaririCode\DataFlow\Core\Stage\ValidateStage;
 use KaririCode\DataFlow\DataFlow;
 use KaririCode\DataFlow\Enum\ErrorPolicy;
-use KaririCode\DataFlow\Stage\ValidateStage;
 
 // Como deve ficar:
 DataFlow::pipeline()
@@ -194,12 +194,12 @@ DataFlow::pipeline()
 
 ```php
 // illustrative — needs the setup of your application
-use KaririCode\DataFlow\Source\CsvSource;
+use KaririCode\DataFlow\Core\Sink\JsonSink;
+use KaririCode\DataFlow\Core\Source\CsvSource;
+use KaririCode\DataFlow\Core\Stage\DropStage;
+use KaririCode\DataFlow\Core\Stage\RenameStage;
+use KaririCode\DataFlow\Core\Stage\SelectStage;
 use KaririCode\DataFlow\DataFlow;
-use KaririCode\DataFlow\Stage\DropStage;
-use KaririCode\DataFlow\Sink\JsonSink;
-use KaririCode\DataFlow\Stage\RenameStage;
-use KaririCode\DataFlow\Stage\SelectStage;
 
 // Como deve ficar:
 DataFlow::pipeline()
@@ -219,7 +219,7 @@ DataFlow::pipeline()
 
 ```php
 // illustrative — a fragment of a larger file
-use KaririCode\DataFlow\Stage\FlatMapStage;
+use KaririCode\DataFlow\Core\Stage\FlatMapStage;
 
 // Como deve ficar:
 ->pipe(new FlatMapStage(fn(array $p): array => $p['items'])) // fatura → itens
@@ -233,9 +233,9 @@ use KaririCode\DataFlow\Stage\FlatMapStage;
 
 ```php
 // illustrative — a fragment of a larger file
-use KaririCode\DataFlow\Source\CsvSource;
-use KaririCode\DataFlow\Source\GeneratorSource;
-use KaririCode\DataFlow\Source\MergeSource;
+use KaririCode\DataFlow\Core\Source\CsvSource;
+use KaririCode\DataFlow\Core\Source\GeneratorSource;
+use KaririCode\DataFlow\Core\Source\MergeSource;
 
 // Como deve ficar:
 ->from(MergeSource::of(
@@ -299,12 +299,12 @@ Esta seção é a **maior vantagem estratégica** do DataFlow — nenhum concorr
 | `kariricode/transformer` | `TransformerBridge` como Stage com 32 regras (flatten, case, encoding, etc.) | `src/Integration/TransformerBridge.php` |
 | `kariricode/mapper` | `MapperBridge` — hidrata/extrai objetos tipados de/para DataRecord | `src/Integration/MapperBridge.php` |
 | `kariricode/serializer` | `SerializerBridge` — JsonSink/XmlSink usam Serializer como encoder | `src/Integration/SerializerBridge.php` |
-| `kariricode/cache` (SIEVE) | `CachedSource` — cache de resultados intermediários de Source | `src/Source/CachedSource.php` |
+| `kariricode/cache` (SIEVE) | `CachedSource` — cache de resultados intermediários de Source | `src/Core/Source/CachedSource.php` |
 | `kariricode/event-dispatcher` | `EventDispatcherBridge` — eventos de ciclo de vida do pipeline | `src/Integration/EventDispatcherBridge.php` |
 | `kariricode/logging` | `LoggingBridge` — structured log de cada stage execution | `src/Integration/LoggingBridge.php` |
 | `kariricode/configurator` | `ConfigurablePipeline` — carrega PipelineDefinition de YAML/ENV | `src/Provider/ConfigurablePipeline.php` |
 | `kariricode/class-discovery` | `PipelineRegistry` — descobre pipelines `#[DataPipeline]` no projeto | `src/Provider/PipelineRegistry.php` |
-| `kariricode/rate-limiter` | `RateLimitedSource` — throttle de HTTP source / API reads | `src/Source/RateLimitedSource.php` |
+| `kariricode/rate-limiter` | `RateLimitedSource` — throttle de HTTP source / API reads | `src/Core/Source/RateLimitedSource.php` |
 | `kariricode/observability` | já existe (`ObservabilityBridge`) | — |
 | `kariricode/circuit-breaker` | já existe (`CircuitBreakerBridge`) | — |
 | `kariricode/processor-pipeline` | já existe (`ProcessorPipelineBridge`) | — |
@@ -323,17 +323,17 @@ DataRecord ──► ValidatorBridge ──► SanitizerBridge ──► Transfo
 
 ```php
 // illustrative — $schema comes from your application or an earlier example
+use KaririCode\DataFlow\Core\Sink\BranchSink;
+use KaririCode\DataFlow\Core\Sink\CsvSink;
+use KaririCode\DataFlow\Core\Source\CsvSource;
+use KaririCode\DataFlow\Core\Stage\SelectStage;
 use KaririCode\DataFlow\DataFlow;
-use KaririCode\DataFlow\Integration\ValidatorBridge;
+use KaririCode\DataFlow\Enum\ErrorPolicy;
+use KaririCode\DataFlow\Integration\EventDispatcherBridge;
+use KaririCode\DataFlow\Integration\MapperBridge;
 use KaririCode\DataFlow\Integration\SanitizerBridge;
 use KaririCode\DataFlow\Integration\TransformerBridge;
-use KaririCode\DataFlow\Integration\MapperBridge;
-use KaririCode\DataFlow\Integration\EventDispatcherBridge;
-use KaririCode\DataFlow\Sink\BranchSink;
-use KaririCode\DataFlow\Sink\CsvSink;
-use KaririCode\DataFlow\Source\CsvSource;
-use KaririCode\DataFlow\Enum\ErrorPolicy;
-use KaririCode\DataFlow\Stage\SelectStage;
+use KaririCode\DataFlow\Integration\ValidatorBridge;
 
 $result = DataFlow::pipeline()
     ->named('user-import-v2')
@@ -356,8 +356,8 @@ $result = DataFlow::pipeline()
 
 ```php
 // illustrative — a fragment that needs the surrounding application
-use KaririCode\DataFlow\Enum\ErrorPolicy;
 use KaririCode\DataFlow\Contract\Stage;
+use KaririCode\DataFlow\Enum\ErrorPolicy;
 
 /**
  * Wraps kariricode/validator as a DataFlow Stage.
@@ -380,8 +380,8 @@ O `kariricode/cache` implementa SIEVE (algoritmo de cache O(1) com alta hit rate
 
 ```php
 // illustrative — needs the setup of your application
-use KaririCode\DataFlow\Source\CachedSource;
-use KaririCode\DataFlow\Source\HttpSource;
+use KaririCode\DataFlow\Core\Source\CachedSource;
+use KaririCode\DataFlow\Core\Source\HttpSource;
 
 // Wrap qualquer Source com cache de resultados (sessão ou TTL)
 $cachedSource = new CachedSource(

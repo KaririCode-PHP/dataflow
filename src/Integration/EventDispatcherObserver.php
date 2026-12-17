@@ -59,6 +59,6 @@ final readonly class EventDispatcherObserver implements PipelineObserver
     #[\Override]
     public function onFailure(RunContext $run, \Throwable $error, int $lastProcessedIndex): void
     {
-        $this->dispatcher->dispatch(new PipelineFailed($run, $error, $lastProcessedIndex));
+        $this->dispatcher->dispatch(new PipelineFailed(run: $run, exception: $error, lastProcessedIndex: $lastProcessedIndex));
     }
 }

@@ -44,6 +44,6 @@ final class SourceProtocolException extends ProtocolException implements SourceE
     /** A remote peer violated its protocol (HTTP status, malformed response body). */
     public static function protocolError(string $sourceName, string $detail): self
     {
-        return new self(DfCode::SourceProtocolError, ErrorKind::Protocol, "Source '{$sourceName}' protocol error: {$detail}");
+        return new self(code: DfCode::SourceProtocolError, kind: ErrorKind::Protocol, message: "Source '{$sourceName}' protocol error: {$detail}");
     }
 }

@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Tests\Integration;
 
-use KaririCode\DataFlow\Aggregation\Count;
-use KaririCode\DataFlow\Aggregation\Sum;
+use KaririCode\DataFlow\Core\Aggregation\Count;
+use KaririCode\DataFlow\Core\Aggregation\Sum;
 use KaririCode\DataFlow\DataFlow;
-use KaririCode\DataFlow\Sink\ArraySink;
-use KaririCode\DataFlow\Source\ArraySource;
-use KaririCode\DataFlow\Stage\FilterStage;
-use KaririCode\DataFlow\Stage\GroupByStage;
-use KaririCode\DataFlow\Stage\MapStage;
-use KaririCode\DataFlow\Stage\SortStage;
+use KaririCode\DataFlow\Core\Sink\ArraySink;
+use KaririCode\DataFlow\Core\Source\ArraySource;
+use KaririCode\DataFlow\Core\Stage\FilterStage;
+use KaririCode\DataFlow\Core\Stage\GroupByStage;
+use KaririCode\DataFlow\Core\Stage\MapStage;
+use KaririCode\DataFlow\Core\Stage\SortStage;
 use PHPUnit\Framework\TestCase;
 
 /**

@@ -44,20 +44,20 @@ final class SourceRuntimeException extends RuntimeException implements SourceExc
     public static function openFailed(string $sourceName, \Throwable $cause): self
     {
         return new self(
-            DfCode::SourceOpenFailed,
-            ErrorKind::Runtime,
-            "Source '{$sourceName}' failed to open: {$cause->getMessage()}",
-            $cause,
+            code: DfCode::SourceOpenFailed,
+            kind: ErrorKind::Runtime,
+            message: "Source '{$sourceName}' failed to open: {$cause->getMessage()}",
+            previous: $cause,
         );
     }
 
     public static function readError(string $sourceName, \Throwable $cause): self
     {
-        return new self(DfCode::SourceReadError, ErrorKind::Runtime, "Source '{$sourceName}' read error: {$cause->getMessage()}", $cause);
+        return new self(code: DfCode::SourceReadError, kind: ErrorKind::Runtime, message: "Source '{$sourceName}' read error: {$cause->getMessage()}", previous: $cause);
     }
 
     public static function readFailed(string $sourceName, string $detail): self
     {
-        return new self(DfCode::SourceReadError, ErrorKind::Runtime, "Source '{$sourceName}' read error: {$detail}");
+        return new self(code: DfCode::SourceReadError, kind: ErrorKind::Runtime, message: "Source '{$sourceName}' read error: {$detail}");
     }
 }

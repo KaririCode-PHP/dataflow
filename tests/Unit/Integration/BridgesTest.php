@@ -7,9 +7,9 @@ namespace KaririCode\DataFlow\Tests\Unit\Integration;
 use KaririCode\DataFlow\Core\ImmutableRecord;
 use KaririCode\DataFlow\Tests\Fixture\RecordingDispatcher;
 use KaririCode\DataFlow\Tests\Fixture\RecordingLogger;
-use KaririCode\DataFlow\Sink\ArraySink;
-use KaririCode\DataFlow\Source\ArraySource;
-use KaririCode\DataFlow\Pipeline\PipelineBuilder;
+use KaririCode\DataFlow\Core\Sink\ArraySink;
+use KaririCode\DataFlow\Core\Source\ArraySource;
+use KaririCode\DataFlow\Core\Pipeline\PipelineBuilder;
 use KaririCode\DataFlow\Core\RunContext;
 use KaririCode\DataFlow\Core\StageResult;
 use KaririCode\DataFlow\Enum\ErrorPolicy;
@@ -21,7 +21,7 @@ use KaririCode\DataFlow\Integration\NormalizerBridge;
 use KaririCode\DataFlow\Integration\SanitizerBridge;
 use KaririCode\DataFlow\Integration\TransformerBridge;
 use KaririCode\DataFlow\Integration\ValidatorBridge;
-use KaririCode\DataFlow\Stage\FilterStage;
+use KaririCode\DataFlow\Core\Stage\FilterStage;
 use PHPUnit\Framework\TestCase;
 
 final class BridgesTest extends TestCase
@@ -174,9 +174,9 @@ final class BridgesTest extends TestCase
         $logger = new RecordingLogger();
 
         $inner = new class implements \KaririCode\DataFlow\Contract\Stage {
-            public function process(\KaririCode\DataFlow\Contract\DataRecord $r): StageResult
+            public function process(\KaririCode\DataFlow\Contract\DataRecord $record): StageResult
             {
-                return StageResult::deadLetter($r, 'bad record');
+                return StageResult::deadLetter($record, 'bad record');
             }
             public function name(): string
             {
@@ -210,9 +210,9 @@ final class BridgesTest extends TestCase
         $dispatcher = new RecordingDispatcher();
 
         $inner = new class implements \KaririCode\DataFlow\Contract\Stage {
-            public function process(\KaririCode\DataFlow\Contract\DataRecord $r): StageResult
+            public function process(\KaririCode\DataFlow\Contract\DataRecord $record): StageResult
             {
-                return StageResult::deadLetter($r, 'rejected');
+                return StageResult::deadLetter($record, 'rejected');
             }
             public function name(): string
             {

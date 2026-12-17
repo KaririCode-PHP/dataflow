@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Configuration;
 
-use KaririCode\DataFlow\Schema\PipelineSchema;
+use KaririCode\DataFlow\Core\Schema\PipelineSchema;
 
 /**
  * Every tunable of a pipeline, grouped by concern (Parameter Object).

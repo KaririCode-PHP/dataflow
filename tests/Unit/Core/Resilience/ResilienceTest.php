@@ -7,6 +7,7 @@ namespace KaririCode\DataFlow\Tests\Unit\Core\Resilience;
 use KaririCode\DataFlow\Core\ImmutableRecord;
 use KaririCode\DataFlow\Core\Resilience\DeadLetterQueue;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(\KaririCode\DataFlow\Core\Resilience\DeadLetterQueue::class)]
@@ -14,7 +15,8 @@ final class ResilienceTest extends TestCase
 {
     // ── DeadLetterQueue ──────────────────────────────────────────────────
 
-    public function testDlqAcceptsAndCountsRecords(): void
+    #[Test]
+    public function dlqAcceptsAndCountsRecords(): void
     {
         $dlq = new DeadLetterQueue();
         $r1  = (new ImmutableRecord(0, 'a'))->withDeadLetter('reason-a');
@@ -28,7 +30,8 @@ final class ResilienceTest extends TestCase
         self::assertSame([$r1, $r2], $dlq->all());
     }
 
-    public function testDlqRespectsCapacity(): void
+    #[Test]
+    public function dlqRespectsCapacity(): void
     {
         $dlq = new DeadLetterQueue(capacity: 2);
         $dlq->push((new ImmutableRecord(0, 'a'))->withDeadLetter('r'));
@@ -42,7 +45,8 @@ final class ResilienceTest extends TestCase
         self::assertTrue($dlq->isFull());
     }
 
-    public function testDlqGroupsByReason(): void
+    #[Test]
+    public function dlqGroupsByReason(): void
     {
         $dlq = new DeadLetterQueue();
         $dlq->push((new ImmutableRecord(0, 'a'))->withDeadLetter('schema violation'));

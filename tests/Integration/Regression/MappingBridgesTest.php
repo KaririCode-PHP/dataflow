@@ -15,6 +15,7 @@ use KaririCode\DataFlow\Core\Pipeline\PipelineBuilder;
 use KaririCode\DataFlow\Provider\DataFlowServiceProvider;
 use KaririCode\DataFlow\Core\Sink\ArraySink;
 use KaririCode\DataFlow\Core\Source\ArraySource;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\ObjectMapper\ObjectMapper;
 use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
@@ -27,7 +28,8 @@ use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
  */
 final class MappingBridgesTest extends TestCase
 {
-    public function testRowsFlowThroughHydrateMapAndExtractWithRealImplementations(): void
+    #[Test]
+    public function rowsFlowThroughHydrateMapAndExtractWithRealImplementations(): void
     {
         $sink = new ArraySink();
 
@@ -46,7 +48,8 @@ final class MappingBridgesTest extends TestCase
         );
     }
 
-    public function testUnwrapsTheMappingResultOfKaririCodeMapper31And4x(): void
+    #[Test]
+    public function unwrapsTheMappingResultOfKaririCodeMapper31And4x(): void
     {
         $fourX = new class {
             public function map(object $source, string $targetClass): object
@@ -91,7 +94,8 @@ final class MappingBridgesTest extends TestCase
         self::assertSame(['ANA', 'ana'], [$upper->name, $lower->name]);
     }
 
-    public function testPayloadsOfTheWrongShapeAreRejectedWithTheFixInTheReason(): void
+    #[Test]
+    public function payloadsOfTheWrongShapeAreRejectedWithTheFixInTheReason(): void
     {
         $result = DataFlow::pipeline()
             ->from(new ArraySource([['name' => 'Ana']]))
@@ -109,7 +113,8 @@ final class MappingBridgesTest extends TestCase
         self::assertStringContainsString('expected an object payload', (string) $extract->reason);
     }
 
-    public function testMisconfigurationFailsFast(): void
+    #[Test]
+    public function misconfigurationFailsFast(): void
     {
         $refused = [
             'no target class'      => static fn() => new MapperBridge(new ObjectMapper()),
@@ -129,7 +134,8 @@ final class MappingBridgesTest extends TestCase
         }
     }
 
-    public function testAMapperThatReturnsSomethingElseIsAConfigurationError(): void
+    #[Test]
+    public function aMapperThatReturnsSomethingElseIsAConfigurationError(): void
     {
         $wrong = new class {
             public function map(object $source, string $targetClass): object
@@ -143,7 +149,8 @@ final class MappingBridgesTest extends TestCase
         (new MapperBridge($wrong, CustomerEntity::class))->process(new ImmutableRecord(0, new CustomerRow()));
     }
 
-    public function testTheServiceProviderRegistersThroughTheContractContainer(): void
+    #[Test]
+    public function theServiceProviderRegistersThroughTheContractContainer(): void
     {
         $container = new class implements BindableContainer {
             /** @var array<string, callable|string|null> */

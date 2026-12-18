@@ -30,6 +30,7 @@ use KaririCode\DataFlow\Core\Source\XmlSource;
 use KaririCode\DataFlow\Tests\Fixture\ArrayCache;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -83,27 +84,31 @@ final class SourcesAndSinksTest extends TestCase
 
     // ── Sources ──────────────────────────────────────────────────────────
 
-    public function testArraySourceAcceptsAssociativeArrays(): void
+    #[Test]
+    public function arraySourceAcceptsAssociativeArrays(): void
     {
         $records = $this->drain(new ArraySource(['a' => ['x' => 1], 'b' => ['x' => 2]]));
 
         self::assertSame([0, 1], array_map(static fn($r) => $r->index(), $records));
     }
 
-    public function testCsvSourceStripsBomAndSkipsBlankLines(): void
+    #[Test]
+    public function csvSourceStripsBomAndSkipsBlankLines(): void
     {
         $records = $this->drain(new CsvSource($this->file('bom.csv', "\xEF\xBB\xBFid,name\n1,a\n\n2,b\n")));
 
         self::assertSame([['id' => '1', 'name' => 'a'], ['id' => '2', 'name' => 'b']], array_map(static fn($r) => $r->payload(), $records));
     }
 
-    public function testCsvSourceRejectsDuplicateHeaders(): void
+    #[Test]
+    public function csvSourceRejectsDuplicateHeaders(): void
     {
         $this->expectException(SourceException::class);
         $this->drain(new CsvSource($this->file('dup.csv', "id,id\n1,2\n")));
     }
 
-    public function testCsvRoundTripIsRfc4180ForBackslashQuote(): void
+    #[Test]
+    public function csvRoundTripIsRfc4180ForBackslashQuote(): void
     {
         $path = $this->dir . '/rt.csv';
         $sink = new CsvSink($path);
@@ -114,7 +119,8 @@ final class SourcesAndSinksTest extends TestCase
         self::assertSame('C:\\dir\\"quoted"', $this->drain(new CsvSource($path))[0]->payload()['v']);
     }
 
-    public function testJsonSourceEmitsPoisonRecordForInvalidLine(): void
+    #[Test]
+    public function jsonSourceEmitsPoisonRecordForInvalidLine(): void
     {
         $records = $this->drain(new JsonSource($this->file('e.jsonl', "\xEF\xBB\xBF{\"a\":1}\n{broken\n{\"a\":2}\n")));
 
@@ -124,20 +130,23 @@ final class SourcesAndSinksTest extends TestCase
         self::assertStringContainsString('line 2', $records[1]->deadLetterReason() ?? '');
     }
 
-    public function testJsonArrayModeRequiresListRoot(): void
+    #[Test]
+    public function jsonArrayModeRequiresListRoot(): void
     {
         $this->expectException(SourceException::class);
         $this->drain(new JsonSource($this->file('o.json', '{"a":1}'), arrayMode: true));
     }
 
-    public function testXmlSourceReadsCdataAndMixedText(): void
+    #[Test]
+    public function xmlSourceReadsCdataAndMixedText(): void
     {
         $records = $this->drain(new XmlSource($this->file('c.xml', '<r><item id="7"><d><![CDATA[a <b>]]></d><t>x<i/>y</t></item></r>')));
 
         self::assertSame(['@id' => '7', 'd' => 'a <b>', 't' => ['i' => '', '#text' => 'xy']], $records[0]->payload());
     }
 
-    public function testXmlSourceFailsLoudlyOnMalformedDocument(): void
+    #[Test]
+    public function xmlSourceFailsLoudlyOnMalformedDocument(): void
     {
         $this->expectException(SourceException::class);
         $this->expectExceptionCode(DfCode::SourceReadError->value);
@@ -146,14 +155,16 @@ final class SourcesAndSinksTest extends TestCase
         $this->drain(new XmlSource($this->file('bad.xml', '<r><item><a>1</a></item><item><a>2</a>')));
     }
 
-    public function testXmlSourceKeepsNestedSameNameElementsInsideParent(): void
+    #[Test]
+    public function xmlSourceKeepsNestedSameNameElementsInsideParent(): void
     {
         $records = $this->drain(new XmlSource($this->file('n.xml', '<r><item><item>inner</item></item><item>2</item></r>')));
 
         self::assertCount(2, $records);
     }
 
-    public function testMergeSourceReindexesAndTagsLineage(): void
+    #[Test]
+    public function mergeSourceReindexesAndTagsLineage(): void
     {
         $records = $this->drain(MergeSource::of(new ArraySource([[1], [2]], 'a'), new ArraySource([[3]], 'b')));
 
@@ -161,7 +172,8 @@ final class SourcesAndSinksTest extends TestCase
         self::assertSame(['source:b'], $records[2]->tags());
     }
 
-    public function testCachedSourceIsolatesSameBasenameInDifferentDirectories(): void
+    #[Test]
+    public function cachedSourceIsolatesSameBasenameInDifferentDirectories(): void
     {
         mkdir($this->dir . '/tenant-a');
         mkdir($this->dir . '/tenant-b');
@@ -177,7 +189,8 @@ final class SourcesAndSinksTest extends TestCase
         self::assertCount(2, $cache->store);
     }
 
-    public function testCachedSourceReplaysDeadLetterStateAndRequiresKeyForClosures(): void
+    #[Test]
+    public function cachedSourceReplaysDeadLetterStateAndRequiresKeyForClosures(): void
     {
         $cache = new ArrayCache();
         $path = $this->file('p.csv', "id\n1\n2,extra\n");
@@ -192,14 +205,16 @@ final class SourcesAndSinksTest extends TestCase
     }
 
     #[Group('security')]
-    public function testHttpSourceRejectsNonHttpSchemes(): void
+    #[Test]
+    public function httpSourceRejectsNonHttpSchemes(): void
     {
         $this->expectException(SourceException::class);
         new HttpSource('file:///etc/passwd', static fn(array $b): array => $b);
     }
 
     #[Group('security')]
-    public function testHttpSourceOverRealCurlPaginatesGuardsAndRedacts(): void
+    #[Test]
+    public function httpSourceOverRealCurlPaginatesGuardsAndRedacts(): void
     {
         $port   = random_int(20_000, 40_000);
         $server = proc_open(
@@ -264,7 +279,8 @@ final class SourcesAndSinksTest extends TestCase
 
     // ── Sinks ────────────────────────────────────────────────────────────
 
-    public function testCsvSinkAlignsColumnsFillsMissingAndFormatsValues(): void
+    #[Test]
+    public function csvSinkAlignsColumnsFillsMissingAndFormatsValues(): void
     {
         $path = $this->dir . '/out.csv';
         $sink = new CsvSink($path);
@@ -276,7 +292,8 @@ final class SourcesAndSinksTest extends TestCase
         self::assertSame("a,b,c\n1,true,2024-01-15T00:00:00+00:00\n2,,\n", file_get_contents($path));
     }
 
-    public function testCsvSinkRejectsFieldsOutsideTheHeader(): void
+    #[Test]
+    public function csvSinkRejectsFieldsOutsideTheHeader(): void
     {
         $sink = new CsvSink($this->dir . '/x.csv');
         $sink->open();
@@ -287,7 +304,8 @@ final class SourcesAndSinksTest extends TestCase
         $sink->write(new ImmutableRecord(1, ['a' => 2, 'b' => 3]));
     }
 
-    public function testCsvSinkAppendReusesExistingHeaderOrder(): void
+    #[Test]
+    public function csvSinkAppendReusesExistingHeaderOrder(): void
     {
         $path = $this->file('app.csv', "b,a\n1,2\n");
         $sink = new CsvSink($path, saveMode: SaveMode::Append);
@@ -298,7 +316,8 @@ final class SourcesAndSinksTest extends TestCase
         self::assertSame("b,a\n1,2\nB,A\n", file_get_contents($path));
     }
 
-    public function testJsonSinkSerializesDatesAsIso8601(): void
+    #[Test]
+    public function jsonSinkSerializesDatesAsIso8601(): void
     {
         $path = $this->dir . '/o.jsonl';
         $sink = new JsonSink($path);
@@ -309,7 +328,8 @@ final class SourcesAndSinksTest extends TestCase
         self::assertSame("{\"at\":\"2024-01-15T10:00:00+00:00\"}\n", file_get_contents($path));
     }
 
-    public function testXmlRoundTripPreservesAttributesTextAndRepetition(): void
+    #[Test]
+    public function xmlRoundTripPreservesAttributesTextAndRepetition(): void
     {
         $source = $this->file('in.xml', '<items><item id="1"><tag>a</tag><tag>b</tag><price cur="BRL">9.90</price></item></items>');
         $out    = $this->dir . '/out.xml';
@@ -327,7 +347,8 @@ final class SourcesAndSinksTest extends TestCase
         );
     }
 
-    public function testXmlSinkKeepsDocumentWellFormedWhenARecordFails(): void
+    #[Test]
+    public function xmlSinkKeepsDocumentWellFormedWhenARecordFails(): void
     {
         $out  = $this->dir . '/safe.xml';
         $sink = new XmlSink($out);
@@ -345,7 +366,8 @@ final class SourcesAndSinksTest extends TestCase
         self::assertStringContainsString('<item key="first name">Ann</item>', (string) file_get_contents($out));
     }
 
-    public function testBranchSinkSharedSinkIsOpenedOnceAndCountedOnce(): void
+    #[Test]
+    public function branchSinkSharedSinkIsOpenedOnceAndCountedOnce(): void
     {
         $path   = $this->dir . '/shared.csv';
         $shared = new CsvSink($path);
@@ -366,7 +388,8 @@ final class SourcesAndSinksTest extends TestCase
         self::assertSame(3, $branch->writtenCount());
     }
 
-    public function testValueFormatterRejectsUnrepresentableValues(): void
+    #[Test]
+    public function valueFormatterRejectsUnrepresentableValues(): void
     {
         self::assertSame('{"a":[1,2]}', ValueFormatter::toText(['a' => [1, 2]]));
         $this->expectException(SinkException::class);

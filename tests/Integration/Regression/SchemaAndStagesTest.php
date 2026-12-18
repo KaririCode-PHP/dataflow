@@ -25,6 +25,7 @@ use KaririCode\DataFlow\Core\Stage\SortStage;
 use KaririCode\DataFlow\Core\Stage\ValidateStage;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -43,19 +44,22 @@ final class SchemaAndStagesTest extends TestCase
 
     // ── Schema coercion ──────────────────────────────────────────────────
 
-    public function testDateOnlyValuesAreMidnightNotCurrentTime(): void
+    #[Test]
+    public function dateOnlyValuesAreMidnightNotCurrentTime(): void
     {
         $value = $this->coerce(SchemaType::DateTime, '2024-01-15')->record->payload()['v'];
 
         self::assertSame('2024-01-15 00:00:00', $value->format('Y-m-d H:i:s'));
     }
 
-    public function testImpossibleCalendarDateIsAViolation(): void
+    #[Test]
+    public function impossibleCalendarDateIsAViolation(): void
     {
         self::assertFalse($this->coerce(SchemaType::DateTime, '2024-02-30')->isValid());
     }
 
-    public function testIsoTimestampsWithZuluAndFractionsAreAccepted(): void
+    #[Test]
+    public function isoTimestampsWithZuluAndFractionsAreAccepted(): void
     {
         self::assertTrue($this->coerce(SchemaType::DateTime, '2024-01-15T10:00:00Z')->isValid());
         self::assertSame('123000', $this->coerce(SchemaType::DateTime, '2024-01-15T10:00:00.123Z')->record->payload()['v']->format('u'));
@@ -76,7 +80,8 @@ final class SchemaAndStagesTest extends TestCase
     }
 
     #[DataProvider('integerCases')]
-    public function testIntegerCoercionIsExactOrAViolation(mixed $input, ?int $expected): void
+    #[Test]
+    public function integerCoercionIsExactOrAViolation(mixed $input, ?int $expected): void
     {
         $result = $this->coerce(SchemaType::Integer, $input);
 
@@ -86,7 +91,8 @@ final class SchemaAndStagesTest extends TestCase
         }
     }
 
-    public function testBooleanCoercionIsCaseInsensitive(): void
+    #[Test]
+    public function booleanCoercionIsCaseInsensitive(): void
     {
         self::assertTrue($this->coerce(SchemaType::Boolean, 'TRUE')->record->payload()['v']);
         self::assertTrue($this->coerce(SchemaType::Boolean, ' Yes ')->record->payload()['v']);
@@ -94,14 +100,16 @@ final class SchemaAndStagesTest extends TestCase
         self::assertFalse($this->coerce(SchemaType::Boolean, 'maybe')->isValid());
     }
 
-    public function testStringCoercionNeverThrowsOnStructuredValues(): void
+    #[Test]
+    public function stringCoercionNeverThrowsOnStructuredValues(): void
     {
         self::assertFalse($this->coerce(SchemaType::String, ['a' => 1])->isValid());
         self::assertFalse($this->coerce(SchemaType::String, new \stdClass())->isValid());
         self::assertSame('true', $this->coerce(SchemaType::String, true)->record->payload()['v']);
     }
 
-    public function testNonArrayPayloadIsAViolationInsteadOfBeingDiscarded(): void
+    #[Test]
+    public function nonArrayPayloadIsAViolationInsteadOfBeingDiscarded(): void
     {
         $result = PipelineSchema::define()->optional('v')->apply(new ImmutableRecord(0, 'scalar'));
 
@@ -110,7 +118,8 @@ final class SchemaAndStagesTest extends TestCase
         self::assertStringContainsString('payload must be an array', $result->reason());
     }
 
-    public function testInvalidDefaultIsRejectedAtDefinitionTime(): void
+    #[Test]
+    public function invalidDefaultIsRejectedAtDefinitionTime(): void
     {
         $this->expectException(PipelineException::class);
         $this->expectExceptionCode(DfCode::PipelineMisconfigured->value);
@@ -118,7 +127,8 @@ final class SchemaAndStagesTest extends TestCase
         PipelineSchema::define()->optional('qty', SchemaType::Integer, default: 'many');
     }
 
-    public function testStrictAndStripBuildersCompile(): void
+    #[Test]
+    public function strictAndStripBuildersCompile(): void
     {
         $schema = PipelineSchema::define()->column('id', SchemaType::Integer)->strict()->stripUnknownFields();
 
@@ -128,20 +138,23 @@ final class SchemaAndStagesTest extends TestCase
 
     // ── Stages ───────────────────────────────────────────────────────────
 
-    public function testSelectFollowsDeclaredOrder(): void
+    #[Test]
+    public function selectFollowsDeclaredOrder(): void
     {
         $out = SelectStage::fields('name', 'id')->process(new ImmutableRecord(0, ['id' => 1, 'x' => 0, 'name' => 'a']));
 
         self::assertSame(['name' => 'a', 'id' => 1], $out->record->payload());
     }
 
-    public function testRenameCollisionIsAnErrorNotAnOrderDependentOverwrite(): void
+    #[Test]
+    public function renameCollisionIsAnErrorNotAnOrderDependentOverwrite(): void
     {
         $this->expectException(StageException::class);
         RenameStage::map(['a' => 'b'])->process(new ImmutableRecord(3, ['b' => 'original', 'a' => 'renamed']));
     }
 
-    public function testSortComparatorIsSymmetricForMixedTypes(): void
+    #[Test]
+    public function sortComparatorIsSymmetricForMixedTypes(): void
     {
         $sort = SortStage::by('v');
         foreach ([['v' => '10'], ['v' => 9], ['v' => null], ['v' => '2']] as $i => $p) {
@@ -158,7 +171,8 @@ final class SchemaAndStagesTest extends TestCase
         self::assertSame(['b', 'a', '10', 9, null], array_map(static fn($r) => $r->payload()['v'], $desc->finalize()));
     }
 
-    public function testDeduplicationIsTypeAwareAndResettable(): void
+    #[Test]
+    public function deduplicationIsTypeAwareAndResettable(): void
     {
         $stage = DeduplicateStage::byField('k');
         $outcomes = static fn(array $values) => array_map(
@@ -175,7 +189,8 @@ final class SchemaAndStagesTest extends TestCase
         self::assertSame(StageOutcome::Continue, $stage->process(new ImmutableRecord(0, ['k' => 1]))->outcome);
     }
 
-    public function testValidateStageAcceptsEmptyErrorArrayAsValid(): void
+    #[Test]
+    public function validateStageAcceptsEmptyErrorArrayAsValid(): void
     {
         $stage = new ValidateStage(static fn(array $p): array => $p['ok'] ? [] : ['email' => ['required']]);
 
@@ -185,7 +200,8 @@ final class SchemaAndStagesTest extends TestCase
 
     // ── GroupBy and aggregations ─────────────────────────────────────────
 
-    public function testGroupByStreamsWithOneAccumulatorSetPerGroup(): void
+    #[Test]
+    public function groupByStreamsWithOneAccumulatorSetPerGroup(): void
     {
         $sum   = Sum::ofAs('v', 'total');
         $stage = GroupByStage::byWith(['k'], [$sum, new Count('n')]);
@@ -202,13 +218,15 @@ final class SchemaAndStagesTest extends TestCase
         self::assertSame(0, $sum->result(), 'the prototype handed in is never mutated');
     }
 
-    public function testGroupByRejectsCollidingOutputFields(): void
+    #[Test]
+    public function groupByRejectsCollidingOutputFields(): void
     {
         $this->expectException(StageException::class);
         GroupByStage::byWith(['count'], [new Count('count')]);
     }
 
-    public function testMinMaxIgnoreNullsLikeSql(): void
+    #[Test]
+    public function minMaxIgnoreNullsLikeSql(): void
     {
         $min = Min::of('v');
         $max = Max::of('v');
@@ -221,7 +239,8 @@ final class SchemaAndStagesTest extends TestCase
         self::assertSame(7, $max->result());
     }
 
-    public function testCollectSkipsNullsAndUniqueIsTypeAware(): void
+    #[Test]
+    public function collectSkipsNullsAndUniqueIsTypeAware(): void
     {
         $collect = Collect::uniqueOf('v');
         foreach ([1, '1', null, 1, ['a'], ['a']] as $v) {

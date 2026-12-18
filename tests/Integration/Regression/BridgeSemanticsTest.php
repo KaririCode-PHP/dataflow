@@ -36,6 +36,7 @@ use KaririCode\DataFlow\Core\Stage\MapStage;
 use KaririCode\DataFlow\Tests\Fixture\RecordingDispatcher;
 use KaririCode\DataFlow\Tests\Fixture\RecordingLogger;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -54,7 +55,8 @@ final class BridgeSemanticsTest extends TestCase
         return new ImmutableRecord(4, $payload);
     }
 
-    public function testValidatorBridgeUsesKariricodeValidatorApi(): void
+    #[Test]
+    public function validatorBridgeUsesKariricodeValidatorApi(): void
     {
         $engine = new class {
             public function validate(array $data, array $rules): object
@@ -86,7 +88,8 @@ final class BridgeSemanticsTest extends TestCase
         self::assertStringContainsString('email: must be a valid e-mail', (string) $result->reason);
     }
 
-    public function testValidatorBridgeNeverBypassesNonArrayPayloads(): void
+    #[Test]
+    public function validatorBridgeNeverBypassesNonArrayPayloads(): void
     {
         $engine = new class {
             public function validate(array $d, array $r): object
@@ -98,7 +101,8 @@ final class BridgeSemanticsTest extends TestCase
         self::assertSame(StageOutcome::DeadLetter, (new ValidatorBridge($engine))->process($this->record('scalar'))->outcome);
     }
 
-    public function testBridgeFailPolicyHaltsTheRun(): void
+    #[Test]
+    public function bridgeFailPolicyHaltsTheRun(): void
     {
         $engine = new class {
             public function sanitize(array $d, array $r): array
@@ -115,7 +119,8 @@ final class BridgeSemanticsTest extends TestCase
             ->into(new ArraySink())->run();
     }
 
-    public function testEngineReturningPlainArrayNoLongerTriggersTypeError(): void
+    #[Test]
+    public function engineReturningPlainArrayNoLongerTriggersTypeError(): void
     {
         $engine = new class {
             public function sanitize(array $d, array $r): array
@@ -127,7 +132,8 @@ final class BridgeSemanticsTest extends TestCase
         self::assertSame(['a' => 'x'], (new SanitizerBridge($engine))->process($this->record(['a' => ' x ']))->record->payload());
     }
 
-    public function testUnrecognisedEngineResultIsAnErrorNotASilentNoOp(): void
+    #[Test]
+    public function unrecognisedEngineResultIsAnErrorNotASilentNoOp(): void
     {
         $engine = new class {
             public function sanitize(array $d, array $r): object
@@ -141,7 +147,8 @@ final class BridgeSemanticsTest extends TestCase
         (new SanitizerBridge($engine))->process($this->record(['a' => 1]));
     }
 
-    public function testCircuitBreakerRejectionAndInnerFailuresFollowPipelinePolicy(): void
+    #[Test]
+    public function circuitBreakerRejectionAndInnerFailuresFollowPipelinePolicy(): void
     {
         // An open breaker refuses the call itself (contract: CallNotPermittedException, Runtime family).
         $open = new class implements CircuitBreaker {
@@ -181,7 +188,8 @@ final class BridgeSemanticsTest extends TestCase
             ->onError(ErrorPolicy::Fail)->into(new ArraySink())->run();
     }
 
-    public function testDecoratorsRefuseBufferingAndExpandingStages(): void
+    #[Test]
+    public function decoratorsRefuseBufferingAndExpandingStages(): void
     {
         $logger = new RecordingLogger();
 
@@ -198,7 +206,8 @@ final class BridgeSemanticsTest extends TestCase
         new ObservabilityBridge(GroupByStage::by('k'));
     }
 
-    public function testDecoratorForwardsResetToStatefulInnerStage(): void
+    #[Test]
+    public function decoratorForwardsResetToStatefulInnerStage(): void
     {
         $meter = new class {
             public function increment(string $k): void {}
@@ -213,7 +222,8 @@ final class BridgeSemanticsTest extends TestCase
         self::assertCount(2, $sink->records(), 'second run must not start with an exhausted limit');
     }
 
-    public function testRateLimiterWithoutWaitAbortsWithSourceException(): void
+    #[Test]
+    public function rateLimiterWithoutWaitAbortsWithSourceException(): void
     {
         // Regression (4.2.0): a denied decision object was cast to true and admitted.
         $limiter = self::limiter(static fn(): bool => false, retryAfter: 5);
@@ -226,7 +236,8 @@ final class BridgeSemanticsTest extends TestCase
         iterator_to_array($source->cursor());
     }
 
-    public function testRateLimiterWaitsUntilAllowed(): void
+    #[Test]
+    public function rateLimiterWaitsUntilAllowed(): void
     {
         $calls   = 0;
         $limiter = self::limiter(static function () use (&$calls): bool {
@@ -240,7 +251,8 @@ final class BridgeSemanticsTest extends TestCase
         self::assertSame(2, $calls);
     }
 
-    public function testEventDispatcherObserverEmitsLifecycleEventsAutomatically(): void
+    #[Test]
+    public function eventDispatcherObserverEmitsLifecycleEventsAutomatically(): void
     {
         $dispatcher = new RecordingDispatcher();
 

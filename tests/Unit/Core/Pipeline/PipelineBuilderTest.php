@@ -13,6 +13,7 @@ use KaririCode\DataFlow\Exception\PipelineException;
 use KaririCode\DataFlow\Core\Pipeline\PipelineBuilder;
 use KaririCode\DataFlow\Core\Stage\FilterStage;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(\KaririCode\DataFlow\Core\Pipeline\PipelineBuilder::class)]
@@ -33,7 +34,8 @@ final class PipelineBuilderTest extends TestCase
         $this->sink->method('writtenCount')->willReturn(0);
     }
 
-    public function testBuildProducesDefinitionWithDefaults(): void
+    #[Test]
+    public function buildProducesDefinitionWithDefaults(): void
     {
         $def = PipelineBuilder::create()
             ->from($this->source)
@@ -49,7 +51,8 @@ final class PipelineBuilderTest extends TestCase
         self::assertSame('unnamed', $def->name());
     }
 
-    public function testBuilderIsImmutable(): void
+    #[Test]
+    public function builderIsImmutable(): void
     {
         $base = PipelineBuilder::create();
         $withSource = $base->from($this->source);
@@ -58,7 +61,8 @@ final class PipelineBuilderTest extends TestCase
         self::assertNotSame($base, $withSource);
     }
 
-    public function testNamedSetsName(): void
+    #[Test]
+    public function namedSetsName(): void
     {
         $def = PipelineBuilder::create()
             ->named('import-users')
@@ -69,7 +73,8 @@ final class PipelineBuilderTest extends TestCase
         self::assertSame('import-users', $def->name());
     }
 
-    public function testPipeAddsStages(): void
+    #[Test]
+    public function pipeAddsStages(): void
     {
         $stage1 = new FilterStage(fn($p): bool => true);
         $stage2 = new FilterStage(fn($p): bool => true);
@@ -86,7 +91,8 @@ final class PipelineBuilderTest extends TestCase
         self::assertSame($stage2, $def->stages[1]);
     }
 
-    public function testMissingSourceThrows(): void
+    #[Test]
+    public function missingSourceThrows(): void
     {
         $this->expectException(PipelineException::class);
         $this->expectExceptionMessage("has no source configured");
@@ -94,7 +100,8 @@ final class PipelineBuilderTest extends TestCase
         PipelineBuilder::create()->into($this->sink)->build();
     }
 
-    public function testMissingSinkThrows(): void
+    #[Test]
+    public function missingSinkThrows(): void
     {
         $this->expectException(PipelineException::class);
         $this->expectExceptionMessage("has no sink configured");
@@ -102,14 +109,16 @@ final class PipelineBuilderTest extends TestCase
         PipelineBuilder::create()->from($this->source)->build();
     }
 
-    public function testInvalidBatchSizeThrows(): void
+    #[Test]
+    public function invalidBatchSizeThrows(): void
     {
         $this->expectException(PipelineException::class);
 
         PipelineBuilder::create()->withBatchSize(0);
     }
 
-    public function testCustomOptions(): void
+    #[Test]
+    public function customOptions(): void
     {
         $def = PipelineBuilder::create()
             ->from($this->source)

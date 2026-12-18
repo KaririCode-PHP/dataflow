@@ -22,6 +22,7 @@ use KaririCode\DataFlow\Core\Sink\CsvSink;
 use KaririCode\DataFlow\Core\Sink\JsonSink;
 use KaririCode\DataFlow\Core\Sink\XmlSink;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -34,7 +35,8 @@ final class SpecV43ConformanceTest extends TestCase
 
     // ── Documentation (§17, criteria C1–C5) ──────────────────────────────
 
-    public function testEveryTypeDocblockMeetsCriteriaC1ToC4(): void
+    #[Test]
+    public function everyTypeDocblockMeetsCriteriaC1ToC4(): void
     {
         foreach (self::types() as $type) {
             $doc = (string) (new \ReflectionClass($type))->getDocComment();
@@ -48,7 +50,8 @@ final class SpecV43ConformanceTest extends TestCase
 
     // ── Antipatterns (§18, E-042) and hooks (§11, E-040) ─────────────────
 
-    public function testNoZeroArgumentGettersOrSettersAreDeclared(): void
+    #[Test]
+    public function noZeroArgumentGettersOrSettersAreDeclared(): void
     {
         foreach (self::types() as $type) {
             foreach ((new \ReflectionClass($type))->getMethods() as $method) {
@@ -66,7 +69,8 @@ final class SpecV43ConformanceTest extends TestCase
         }
     }
 
-    public function testNoPropertyHooksOnReadonlyState(): void
+    #[Test]
+    public function noPropertyHooksOnReadonlyState(): void
     {
         foreach (self::types() as $type) {
             $class = new \ReflectionClass($type);
@@ -81,7 +85,8 @@ final class SpecV43ConformanceTest extends TestCase
 
     // ── Conformance level (§4) ───────────────────────────────────────────
 
-    public function testLevelOneComponentMakesNoLevelTwoClaims(): void
+    #[Test]
+    public function levelOneComponentMakesNoLevelTwoClaims(): void
     {
         foreach (self::sources() as $path => $code) {
             self::assertStringNotContainsString('P3 (', $code, "{$path}: P3 (Adaptive Context) requires ARFA Level 2");
@@ -91,7 +96,8 @@ final class SpecV43ConformanceTest extends TestCase
 
     // ── Error model (§8.1) ───────────────────────────────────────────────
 
-    public function testEveryStateGuardHasACanXCompanion(): void
+    #[Test]
+    public function everyStateGuardHasACanXCompanion(): void
     {
         $companions = [
             'PipelineException::alreadyRunning' => [[Pipeline::class, 'isRunning'], [BatchPipeline::class, 'isRunning']],
@@ -120,7 +126,8 @@ final class SpecV43ConformanceTest extends TestCase
         }
     }
 
-    public function testEveryFactoryReturnsExactlyTheContractFamilyOfItsKind(): void
+    #[Test]
+    public function everyFactoryReturnsExactlyTheContractFamilyOfItsKind(): void
     {
         $families = [Validation::class, NotFound::class, Configuration::class, Protocol::class, ContainerFailure::class, Runtime::class];
         $expected = [
@@ -174,7 +181,8 @@ final class SpecV43ConformanceTest extends TestCase
 
     // ── Structure budgets (§13, §29.2) ───────────────────────────────────
 
-    public function testControlStructuresNestAtMostThreeDeep(): void
+    #[Test]
+    public function controlStructuresNestAtMostThreeDeep(): void
     {
         $violations = [];
 
@@ -187,7 +195,8 @@ final class SpecV43ConformanceTest extends TestCase
         self::assertSame([], $violations);
     }
 
-    public function testInheritanceIsShallowAndThereIsNoStaticState(): void
+    #[Test]
+    public function inheritanceIsShallowAndThereIsNoStaticState(): void
     {
         foreach (self::types() as $type) {
             $class = new \ReflectionClass($type);
@@ -205,7 +214,8 @@ final class SpecV43ConformanceTest extends TestCase
         }
     }
 
-    public function testEveryCoversClassTargetExists(): void
+    #[Test]
+    public function everyCoversClassTargetExists(): void
     {
         $files   = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::ROOT . '/tests', \FilesystemIterator::SKIP_DOTS));
         $checked = 0;
@@ -241,7 +251,8 @@ final class SpecV43ConformanceTest extends TestCase
     // ── Security gate (§29.1 composer security) ──────────────────────────
 
     #[Group('security')]
-    public function testRepositoryContainsNoSecrets(): void
+    #[Test]
+    public function repositoryContainsNoSecrets(): void
     {
         $patterns = [
             'private key'     => '/-----BEGIN [A-Z ]*PRIVATE KEY-----/',
@@ -273,7 +284,8 @@ final class SpecV43ConformanceTest extends TestCase
     }
 
     #[Group('security')]
-    public function testDependencyConstraintsAreBoundedAndStable(): void
+    #[Test]
+    public function dependencyConstraintsAreBoundedAndStable(): void
     {
         $composer = json_decode((string) file_get_contents(self::ROOT . '/composer.json'), true, flags: \JSON_THROW_ON_ERROR);
         self::assertIsArray($composer);

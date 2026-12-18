@@ -15,12 +15,14 @@ use KaririCode\DataFlow\Core\Stage\FilterStage;
 use KaririCode\DataFlow\Core\Stage\MapStage;
 use KaririCode\DataFlow\Core\Stage\ValidateStage;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversNothing]
 final class BatchPipelineIntegrationTest extends TestCase
 {
-    public function testFullPipelineFilterMapEnrich(): void
+    #[Test]
+    public function fullPipelineFilterMapEnrich(): void
     {
         $users = [
             ['id' => 1, 'email' => 'ALICE@EXAMPLE.COM', 'active' => true,  'country' => 'BR'],
@@ -52,7 +54,8 @@ final class BatchPipelineIntegrationTest extends TestCase
         self::assertSame('carol@example.com', $payloads[1]['email']);
     }
 
-    public function testValidationDeadLettersInvalidRecords(): void
+    #[Test]
+    public function validationDeadLettersInvalidRecords(): void
     {
         $data = [
             ['id' => 1, 'name' => 'Alice'],   // valid
@@ -78,7 +81,8 @@ final class BatchPipelineIntegrationTest extends TestCase
         self::assertSame(['name' => 'Bob'], $result->deadLetterRecords[0]->payload());
     }
 
-    public function testDeduplicationWithinRun(): void
+    #[Test]
+    public function deduplicationWithinRun(): void
     {
         $data = [
             ['id' => 'a', 'val' => 1],
@@ -100,7 +104,8 @@ final class BatchPipelineIntegrationTest extends TestCase
         self::assertSame(2, $result->skippedCount);
     }
 
-    public function testStreamModeFlushesPerRecord(): void
+    #[Test]
+    public function streamModeFlushesPerRecord(): void
     {
         $data = array_map(fn(int $i): array => ['n' => $i], range(1, 10));
         $sink = new ArraySink();
@@ -114,7 +119,8 @@ final class BatchPipelineIntegrationTest extends TestCase
         self::assertSame(10, $result->writtenCount);
     }
 
-    public function testEmptySourceProducesZeroResult(): void
+    #[Test]
+    public function emptySourceProducesZeroResult(): void
     {
         $sink   = new ArraySink();
         $result = DataFlow::pipeline()
@@ -127,7 +133,8 @@ final class BatchPipelineIntegrationTest extends TestCase
         self::assertSame(1.0, $result->successRate());
     }
 
-    public function testPipelineResultSummaryFormat(): void
+    #[Test]
+    public function pipelineResultSummaryFormat(): void
     {
         $sink   = new ArraySink();
         $result = DataFlow::pipeline()

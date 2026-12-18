@@ -29,6 +29,7 @@ use KaririCode\DataFlow\Core\Stage\GroupByStage;
 use KaririCode\DataFlow\Core\Stage\LimitStage;
 use KaririCode\DataFlow\Core\Stage\MapStage;
 use KaririCode\DataFlow\Core\Stage\SortStage;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -38,7 +39,8 @@ final class ExecutionContractTest extends TestCase
 {
     // ── Resources open once and close once, on every path ────────────────
 
-    public function testASuccessfulRunOpensAndClosesEachResourceOnce(): void
+    #[Test]
+    public function aSuccessfulRunOpensAndClosesEachResourceOnce(): void
     {
         $log = new \ArrayObject();
         DataFlow::pipeline()->from(self::source($log, 2))->into(self::sink($log))->run();
@@ -46,7 +48,8 @@ final class ExecutionContractTest extends TestCase
         self::assertSame(['source.open', 'sink.open', 'sink.write', 'sink.write', 'source.close', 'sink.close'], $log->getArrayCopy());
     }
 
-    public function testAFailingStageStillClosesEachResourceOnce(): void
+    #[Test]
+    public function aFailingStageStillClosesEachResourceOnce(): void
     {
         $log = new \ArrayObject();
 
@@ -59,7 +62,8 @@ final class ExecutionContractTest extends TestCase
         self::assertSame(['source.open', 'sink.open', 'source.close', 'sink.close'], $log->getArrayCopy());
     }
 
-    public function testASourceThatFailsToCloseDoesNotLeaveTheSinkOpen(): void
+    #[Test]
+    public function aSourceThatFailsToCloseDoesNotLeaveTheSinkOpen(): void
     {
         $log = new \ArrayObject();
 
@@ -74,7 +78,8 @@ final class ExecutionContractTest extends TestCase
         self::assertSame(1, self::occurrences($log, 'source.close'));
     }
 
-    public function testASinkThatFailsToCloseFailsTheRunWithoutClosingTheSourceTwice(): void
+    #[Test]
+    public function aSinkThatFailsToCloseFailsTheRunWithoutClosingTheSourceTwice(): void
     {
         $log = new \ArrayObject();
 
@@ -88,7 +93,8 @@ final class ExecutionContractTest extends TestCase
         self::assertSame(1, self::occurrences($log, 'source.close'));
     }
 
-    public function testASourceThatFailsToOpenClosesNothingAndReportsNoRecord(): void
+    #[Test]
+    public function aSourceThatFailsToOpenClosesNothingAndReportsNoRecord(): void
     {
         $log      = new \ArrayObject();
         $observer = self::observer();
@@ -105,7 +111,8 @@ final class ExecutionContractTest extends TestCase
 
     // ── Result values ────────────────────────────────────────────────────
 
-    public function testElapsedTimeIsMeasuredInSecondsAndNoResumeIsMinusOne(): void
+    #[Test]
+    public function elapsedTimeIsMeasuredInSecondsAndNoResumeIsMinusOne(): void
     {
         $result = DataFlow::pipeline()->from(new ArraySource([['a' => 1]]))->into(new ArraySink())->run();
 
@@ -117,7 +124,8 @@ final class ExecutionContractTest extends TestCase
 
     // ── Stop directives ──────────────────────────────────────────────────
 
-    public function testAStopEndsConsumptionAndTheFirstReasonWins(): void
+    #[Test]
+    public function aStopEndsConsumptionAndTheFirstReasonWins(): void
     {
         $sink   = new ArraySink();
         $result = DataFlow::pipeline()
@@ -133,7 +141,8 @@ final class ExecutionContractTest extends TestCase
         self::assertSame('limit of 3 records reached', $result->stoppedReason);
     }
 
-    public function testAStopReasonDefaultsToTheStageName(): void
+    #[Test]
+    public function aStopReasonDefaultsToTheStageName(): void
     {
         foreach (['enough' => 'enough', '' => "stop directive from stage 'halt'"] as $reason => $expected) {
             $result = DataFlow::pipeline()->from(new ArraySource([['a' => 1]]))
@@ -144,7 +153,8 @@ final class ExecutionContractTest extends TestCase
         }
     }
 
-    public function testInsideAnExpandedBatchAFailureSkipsOneRecordButAStopDropsTheRest(): void
+    #[Test]
+    public function insideAnExpandedBatchAFailureSkipsOneRecordButAStopDropsTheRest(): void
     {
         $expand = new FlatMapStage(static fn(array $p): array => [['n' => 1], ['n' => 2], ['n' => 3]]);
         $failOnTwo = new MapStage(static fn(array $p): array => $p['n'] === 2 ? throw new \RuntimeException('two') : $p);
@@ -157,7 +167,8 @@ final class ExecutionContractTest extends TestCase
         self::assertSame([1, 'two'], [$stopped->writtenCount, $stopped->stoppedReason]);
     }
 
-    public function testExpandingStagesAreCheckedAndAFailedExpansionSkipsOnlyItsRecord(): void
+    #[Test]
+    public function expandingStagesAreCheckedAndAFailedExpansionSkipsOnlyItsRecord(): void
     {
         $broken = new class implements ExpandingStage {
             public function expand(DataRecord $record): array
@@ -187,7 +198,8 @@ final class ExecutionContractTest extends TestCase
 
     // ── Error policies and outcomes ──────────────────────────────────────
 
-    public function testSkipPolicyAndDeadLetterOutcomesAreCountedSeparately(): void
+    #[Test]
+    public function skipPolicyAndDeadLetterOutcomesAreCountedSeparately(): void
     {
         $skipped = DataFlow::pipeline()->from(new ArraySource([['a' => 1]]))->pipe(self::failing())->onError(ErrorPolicy::Skip)->into(new ArraySink())->run();
         self::assertSame([0, 1, 0], [$skipped->writtenCount, $skipped->skippedCount, $skipped->deadLetterCount]);
@@ -202,7 +214,8 @@ final class ExecutionContractTest extends TestCase
         self::assertSame([2, 0], [$grouped->writtenCount, $grouped->deadLetterCount]);
     }
 
-    public function testAPoisonRecordUnderFailNamesItsSourceAndKeepsItsReason(): void
+    #[Test]
+    public function aPoisonRecordUnderFailNamesItsSourceAndKeepsItsReason(): void
     {
         $csv = tempnam(sys_get_temp_dir(), 'df-poison-');
         file_put_contents($csv, "id,name\n1,a\n2\n");
@@ -217,7 +230,8 @@ final class ExecutionContractTest extends TestCase
         }
     }
 
-    public function testTheExecutorWaitsForTheRetryPolicysDelay(): void
+    #[Test]
+    public function theExecutorWaitsForTheRetryPolicysDelay(): void
     {
         $policy = new class implements RetryPolicy {
             public function shouldRetry(\Throwable $error, int $attempt): bool
@@ -239,7 +253,8 @@ final class ExecutionContractTest extends TestCase
 
     // ── Flush cadence per mode ───────────────────────────────────────────
 
-    public function testStreamModeFlushesAfterEveryWriteIncludingRoutedDeadLetters(): void
+    #[Test]
+    public function streamModeFlushesAfterEveryWriteIncludingRoutedDeadLetters(): void
     {
         $log = new \ArrayObject();
         DataFlow::pipeline()->inMode(PipelineMode::Stream)
@@ -251,7 +266,8 @@ final class ExecutionContractTest extends TestCase
         self::assertSame(['sink.open', 'sink.write', 'sink.flush', 'sink.write', 'sink.flush', 'sink.close'], $log->getArrayCopy());
     }
 
-    public function testMicroBatchFlushesOnElapsedTimeNotOnEveryRecord(): void
+    #[Test]
+    public function microBatchFlushesOnElapsedTimeNotOnEveryRecord(): void
     {
         $slow = static fn(): GeneratorSource => new GeneratorSource(static function (): \Generator {
             foreach ([1, 2, 3] as $n) {
@@ -272,7 +288,8 @@ final class ExecutionContractTest extends TestCase
 
     // ── Progress reporting ───────────────────────────────────────────────
 
-    public function testProgressReportsEachBoundaryAndAFinalCallOnlyWhenItAddsInformation(): void
+    #[Test]
+    public function progressReportsEachBoundaryAndAFinalCallOnlyWhenItAddsInformation(): void
     {
         foreach ([4 => [[2, -1], [4, -1]], 3 => [[2, -1], [3, -1]], 0 => []] as $records => $expected) {
             $calls = [];

@@ -12,6 +12,7 @@ use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Core\ImmutableRecord;
 use KaririCode\DataFlow\Core\PipelineResult;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(\KaririCode\DataFlow\Core\DataCursor::class)]
@@ -20,7 +21,8 @@ final class DataCursorAndResultTest extends TestCase
 {
     // ── DataCursor ───────────────────────────────────────────────────────
 
-    public function testCursorIteratesAllRecords(): void
+    #[Test]
+    public function cursorIteratesAllRecords(): void
     {
         $cursor = new DataCursor($this->makeGenerator([10, 20, 30]));
 
@@ -32,7 +34,8 @@ final class DataCursorAndResultTest extends TestCase
         self::assertSame([0 => 10, 1 => 20, 2 => 30], $collected);
     }
 
-    public function testCursorAssignsSequentialIndices(): void
+    #[Test]
+    public function cursorAssignsSequentialIndices(): void
     {
         $cursor  = new DataCursor($this->makeGenerator(['a', 'b', 'c']));
         $indices = [];
@@ -44,7 +47,8 @@ final class DataCursorAndResultTest extends TestCase
         self::assertSame([0, 1, 2], $indices);
     }
 
-    public function testCursorPreservesExistingDataRecords(): void
+    #[Test]
+    public function cursorPreservesExistingDataRecords(): void
     {
         $existing = new ImmutableRecord(99, 'existing');
 
@@ -58,7 +62,8 @@ final class DataCursorAndResultTest extends TestCase
         }
     }
 
-    public function testEmptyCursorIsNotValid(): void
+    #[Test]
+    public function emptyCursorIsNotValid(): void
     {
         $cursor = new DataCursor((fn(): \Generator => yield from [])());
 
@@ -70,7 +75,8 @@ final class DataCursorAndResultTest extends TestCase
         self::assertSame(0, $count);
     }
 
-    public function testCursorValidAndCurrentBeforeIteration(): void
+    #[Test]
+    public function cursorValidAndCurrentBeforeIteration(): void
     {
         $cursor = new DataCursor($this->makeGenerator([42]));
 
@@ -80,7 +86,8 @@ final class DataCursorAndResultTest extends TestCase
 
     // ── PipelineResult ───────────────────────────────────────────────────
 
-    public function testSuccessRateIsOneForPerfectRun(): void
+    #[Test]
+    public function successRateIsOneForPerfectRun(): void
     {
         $result = self::pipelineResult(
             processed: 100,
@@ -94,7 +101,8 @@ final class DataCursorAndResultTest extends TestCase
         self::assertFalse($result->wasStoppedEarly());
     }
 
-    public function testSuccessRateCountsOnlyDeadLettersAsFailures(): void
+    #[Test]
+    public function successRateCountsOnlyDeadLettersAsFailures(): void
     {
         // 100 processed, 80 written, 10 filtered (skip), 10 dead-lettered
         $result = self::pipelineResult(100, 80, 10, 10, 2.0);
@@ -102,7 +110,8 @@ final class DataCursorAndResultTest extends TestCase
         self::assertEqualsWithDelta(0.90, $result->successRate(), 0.001);
     }
 
-    public function testSuccessRateIsNotLoweredByAggregationOrFiltering(): void
+    #[Test]
+    public function successRateIsNotLoweredByAggregationOrFiltering(): void
     {
         // GroupBy: 1000 records folded into 3 groups, nothing failed
         $result = self::pipelineResult(1000, 3, 0, 0, 1.0);
@@ -110,28 +119,32 @@ final class DataCursorAndResultTest extends TestCase
         self::assertSame(1.0, $result->successRate());
     }
 
-    public function testSuccessRateIsOneForEmptyPipeline(): void
+    #[Test]
+    public function successRateIsOneForEmptyPipeline(): void
     {
         $result = self::pipelineResult(0, 0, 0, 0, 0.1);
 
         self::assertSame(1.0, $result->successRate());
     }
 
-    public function testThroughputCalculation(): void
+    #[Test]
+    public function throughputCalculation(): void
     {
         $result = self::pipelineResult(1000, 1000, 0, 0, 2.0);
 
         self::assertEqualsWithDelta(500.0, $result->throughput(), 0.1);
     }
 
-    public function testThroughputIsZeroForZeroElapsed(): void
+    #[Test]
+    public function throughputIsZeroForZeroElapsed(): void
     {
         $result = self::pipelineResult(100, 100, 0, 0, 0.0);
 
         self::assertSame(0.0, $result->throughput());
     }
 
-    public function testWasStoppedEarly(): void
+    #[Test]
+    public function wasStoppedEarly(): void
     {
         $stopped = self::pipelineResult(50, 50, 0, 0, 0.5, stoppedReason: 'stop directive');
         $normal  = self::pipelineResult(100, 100, 0, 0, 1.0);
@@ -140,7 +153,8 @@ final class DataCursorAndResultTest extends TestCase
         self::assertFalse($normal->wasStoppedEarly());
     }
 
-    public function testSummaryContainsAllFields(): void
+    #[Test]
+    public function summaryContainsAllFields(): void
     {
         $result  = self::pipelineResult(200, 180, 15, 5, 1.5);
         $summary = $result->summary();

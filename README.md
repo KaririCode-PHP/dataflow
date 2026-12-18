@@ -6,6 +6,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%202-blue)](#conformance)
+[![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
 
 Synchronous ETL and streaming pipelines with schema coercion, dead-letter routing and checkpoints.
 
@@ -1063,6 +1064,7 @@ pipeline executor calls `finalize()` after the source is exhausted (ADR-009).
 | Document | Description |
 |---|---|
 | [SPEC-001](docs/spec/SPEC-001-dataflow.md) | Full specification: architecture, contracts, modes, error model, measured gates |
+| [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md) | Spec 4.8.1 compliance: every gate measured |
 | [QD-V460-COMPLIANCE](docs/quality/QD-V460-COMPLIANCE.md) | Spec 4.6.0 compliance: every gate measured |
 | [QD-V433-COMPLIANCE](docs/quality/QD-V433-COMPLIANCE.md) | Spec V4.3.3 compliance: every gate measured, every judgment call |
 | [ADR-001](docs/adr/ADR-001-immutable-record.md) | Why records are PHP 8.4 `readonly` — alternatives and trade-offs |
@@ -1162,11 +1164,11 @@ query that avoids it: `isRunning()`, `canBuild()`, `valid()`, `isOpen()`.
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V460-COMPLIANCE](docs/quality/QD-V460-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
+This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | 4.6.0 |
+| KaririCode Specification | 4.8.1 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 2 |
 | Error codes | DF 5100–5199 |
@@ -1195,6 +1197,7 @@ composer sbom      # CycloneDX SBOM
 
 - [SPEC-001: KaririCode\DataFlow 6.0](docs/spec/SPEC-001-dataflow.md)
 - [Architecture decision records](docs/adr) (21)
+- [QD-V480-COMPLIANCE: kariricode/dataflow](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/dataflow](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/dataflow 6.0.0](docs/quality/QD-V433-COMPLIANCE.md)
 - [KaririCode\DataFlow — Competitive Analysis & Roadmap](docs/COMPETITIVE_ANALYSIS.md)

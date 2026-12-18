@@ -7,6 +7,7 @@ namespace KaririCode\DataFlow\Tests\Conformance;
 use KaririCode\DataFlow\Exception\DfCode;
 use KaririCode\Exception\ErrorCodeTable;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -18,7 +19,8 @@ final class CodeBlockRegistryTest extends TestCase
 {
     private const string REGISTRY = __DIR__ . '/../../vendor/kariricode/exception/CODE-BLOCKS.md';
 
-    public function testDfCodeIsAValidCodeTable(): void
+    #[Test]
+    public function dfCodeIsAValidCodeTable(): void
     {
         $table = new ErrorCodeTable(DfCode::class);
 
@@ -26,7 +28,8 @@ final class CodeBlockRegistryTest extends TestCase
         self::assertSame([5100, 5199], [$table->block->first, $table->block->last]);
     }
 
-    public function testTheRegistryGivesThisPackageItsBlockAndPrefix(): void
+    #[Test]
+    public function theRegistryGivesThisPackageItsBlockAndPrefix(): void
     {
         $rows = array_values(array_filter(
             file(self::REGISTRY, FILE_IGNORE_NEW_LINES) ?: [],
@@ -37,7 +40,8 @@ final class CodeBlockRegistryTest extends TestCase
         self::assertMatchesRegularExpression('/\A\| 5100–5199 \| DF \| kariricode\/dataflow \| (released|claimed) \|/u', $rows[0]);
     }
 
-    public function testCodesFollowTheDocumentedLayout(): void
+    #[Test]
+    public function codesFollowTheDocumentedLayout(): void
     {
         $ranges = [
             'pipeline configuration and lifecycle' => [5100, 5109],

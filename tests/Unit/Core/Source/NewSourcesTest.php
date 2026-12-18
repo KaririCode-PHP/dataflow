@@ -9,13 +9,15 @@ use KaririCode\DataFlow\Tests\Fixture\ArrayCache;
 use KaririCode\DataFlow\Core\Source\ArraySource;
 use KaririCode\DataFlow\Core\Source\CachedSource;
 use KaririCode\DataFlow\Core\Source\MergeSource;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class NewSourcesTest extends TestCase
 {
     // ── MergeSource ──────────────────────────────────────────────────────
 
-    public function testMergeSourceCombinesTwoSources(): void
+    #[Test]
+    public function mergeSourceCombinesTwoSources(): void
     {
         $a = new ArraySource([['v' => 1], ['v' => 2]]);
         $b = new ArraySource([['v' => 3], ['v' => 4]]);
@@ -31,7 +33,8 @@ final class NewSourcesTest extends TestCase
         $this->assertSame([1, 2, 3, 4], $records);
     }
 
-    public function testMergeSourceCount(): void
+    #[Test]
+    public function mergeSourceCount(): void
     {
         $a = new ArraySource([['v' => 1], ['v' => 2]]);
         $b = new ArraySource([['v' => 3]]);
@@ -39,7 +42,8 @@ final class NewSourcesTest extends TestCase
         $this->assertSame(3, MergeSource::of($a, $b)->count());
     }
 
-    public function testMergeSourceName(): void
+    #[Test]
+    public function mergeSourceName(): void
     {
         $a = new ArraySource([]);
         $b = new ArraySource([]);
@@ -48,7 +52,8 @@ final class NewSourcesTest extends TestCase
         $this->assertStringStartsWith('merge:', $name);
     }
 
-    public function testMergeSourceEmptyProducesNoRecords(): void
+    #[Test]
+    public function mergeSourceEmptyProducesNoRecords(): void
     {
         $merge = MergeSource::of(new ArraySource([]), new ArraySource([]));
         $merge->open();
@@ -68,7 +73,8 @@ final class NewSourcesTest extends TestCase
         return new ArrayCache();
     }
 
-    public function testCachedSourceReadsFromInnerOnFirstCall(): void
+    #[Test]
+    public function cachedSourceReadsFromInnerOnFirstCall(): void
     {
         $inner  = new ArraySource([['v' => 1], ['v' => 2]]);
         $cache  = $this->makeCache();
@@ -83,7 +89,8 @@ final class NewSourcesTest extends TestCase
         $this->assertSame([1, 2], $values);
     }
 
-    public function testCachedSourceServesCacheOnSecondCall(): void
+    #[Test]
+    public function cachedSourceServesCacheOnSecondCall(): void
     {
         $inner  = new ArraySource([['v' => 10], ['v' => 20]]);
         $cache  = $this->makeCache();
@@ -106,7 +113,8 @@ final class NewSourcesTest extends TestCase
         $this->assertSame([10, 20], $values);
     }
 
-    public function testCachedSourceInvalidate(): void
+    #[Test]
+    public function cachedSourceInvalidate(): void
     {
         $inner  = new ArraySource([['v' => 1]]);
         $cache  = $this->makeCache();
@@ -120,7 +128,8 @@ final class NewSourcesTest extends TestCase
         $this->assertFalse($cache->has('inv:test'));
     }
 
-    public function testCachedSourceRequiresAPsr16Cache(): void
+    #[Test]
+    public function cachedSourceRequiresAPsr16Cache(): void
     {
         $this->expectException(\TypeError::class); // the PSR-16 type refuses it since 6.0.0
         new CachedSource(new ArraySource([]), new \stdClass());

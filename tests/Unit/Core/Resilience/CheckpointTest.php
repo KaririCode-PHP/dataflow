@@ -6,6 +6,7 @@ namespace KaririCode\DataFlow\Tests\Unit\Core\Resilience;
 
 use KaririCode\DataFlow\Core\Resilience\Checkpoint;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(\KaririCode\DataFlow\Core\Resilience\Checkpoint::class)]
@@ -25,7 +26,8 @@ final class CheckpointTest extends TestCase
         rmdir($this->storageDir);
     }
 
-    public function testNewCheckpointHasNoResumption(): void
+    #[Test]
+    public function newCheckpointHasNoResumption(): void
     {
         $cp = new Checkpoint('test-pipeline', $this->storageDir);
 
@@ -33,7 +35,8 @@ final class CheckpointTest extends TestCase
         self::assertSame(-1, $cp->resumeFrom());
     }
 
-    public function testSavePersistsIndex(): void
+    #[Test]
+    public function savePersistsIndex(): void
     {
         $cp = new Checkpoint('import-users', $this->storageDir);
         $cp->save(999);
@@ -42,7 +45,8 @@ final class CheckpointTest extends TestCase
         self::assertSame(999, $cp->resumeFrom());
     }
 
-    public function testReloadRestoresPersistedIndex(): void
+    #[Test]
+    public function reloadRestoresPersistedIndex(): void
     {
         $cp1 = new Checkpoint('import-orders', $this->storageDir);
         $cp1->save(4999);
@@ -54,7 +58,8 @@ final class CheckpointTest extends TestCase
         self::assertSame(4999, $cp2->resumeFrom());
     }
 
-    public function testResetClearsCheckpoint(): void
+    #[Test]
+    public function resetClearsCheckpoint(): void
     {
         $cp = new Checkpoint('import-products', $this->storageDir);
         $cp->save(100);
@@ -68,7 +73,8 @@ final class CheckpointTest extends TestCase
         self::assertFalse($cp2->hasCheckpoint());
     }
 
-    public function testMultiplePipelinesHaveIndependentCheckpoints(): void
+    #[Test]
+    public function multiplePipelinesHaveIndependentCheckpoints(): void
     {
         $cp1 = new Checkpoint('pipeline-a', $this->storageDir);
         $cp2 = new Checkpoint('pipeline-b', $this->storageDir);
@@ -80,7 +86,8 @@ final class CheckpointTest extends TestCase
         self::assertSame(200, $cp2->resumeFrom());
     }
 
-    public function testSaveUpdatesInMemoryStateImmediately(): void
+    #[Test]
+    public function saveUpdatesInMemoryStateImmediately(): void
     {
         $cp = new Checkpoint('live-update', $this->storageDir);
 

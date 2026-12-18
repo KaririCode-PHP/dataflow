@@ -10,6 +10,7 @@ use KaririCode\DataFlow\Core\Source\CsvSource;
 use KaririCode\DataFlow\Core\Source\GeneratorSource;
 use KaririCode\DataFlow\Exception\SourceException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(\KaririCode\DataFlow\Core\Source\ArraySource::class)]
@@ -19,7 +20,8 @@ final class SourceTest extends TestCase
 {
     // ── ArraySource ──────────────────────────────────────────────────────
 
-    public function testArraySourceEmitsAllRecords(): void
+    #[Test]
+    public function arraySourceEmitsAllRecords(): void
     {
         $data   = [['id' => 1], ['id' => 2], ['id' => 3]];
         $source = new ArraySource($data);
@@ -34,7 +36,8 @@ final class SourceTest extends TestCase
         self::assertSame(3, $source->count());
     }
 
-    public function testArraySourceIndicesAreSequential(): void
+    #[Test]
+    public function arraySourceIndicesAreSequential(): void
     {
         $source = new ArraySource([['a' => 1], ['a' => 2]]);
         $source->open();
@@ -47,7 +50,8 @@ final class SourceTest extends TestCase
         self::assertSame([0, 1], $indices);
     }
 
-    public function testEmptyArraySourceProducesNoCursor(): void
+    #[Test]
+    public function emptyArraySourceProducesNoCursor(): void
     {
         $source = new ArraySource([]);
         $source->open();
@@ -63,7 +67,8 @@ final class SourceTest extends TestCase
 
     // ── GeneratorSource ──────────────────────────────────────────────────
 
-    public function testGeneratorSourceEmitsFromFactory(): void
+    #[Test]
+    public function generatorSourceEmitsFromFactory(): void
     {
         $source = new GeneratorSource(function (): \Generator {
             yield ['n' => 1];
@@ -82,7 +87,8 @@ final class SourceTest extends TestCase
 
     // ── CsvSource ────────────────────────────────────────────────────────
 
-    public function testCsvSourceReadsHeadersAndRows(): void
+    #[Test]
+    public function csvSourceReadsHeadersAndRows(): void
     {
         $path = tempnam(sys_get_temp_dir(), 'csv_test_');
         file_put_contents($path, "id,name,email\n1,Alice,alice@test.com\n2,Bob,bob@test.com\n");
@@ -104,7 +110,8 @@ final class SourceTest extends TestCase
         }
     }
 
-    public function testCsvSourceThrowsForMissingFile(): void
+    #[Test]
+    public function csvSourceThrowsForMissingFile(): void
     {
         $this->expectException(SourceException::class);
 
@@ -112,7 +119,8 @@ final class SourceTest extends TestCase
         $source->open();
     }
 
-    public function testCsvSourceWithoutHeaders(): void
+    #[Test]
+    public function csvSourceWithoutHeaders(): void
     {
         $path = tempnam(sys_get_temp_dir(), 'csv_noheader_');
         file_put_contents($path, "1,Alice\n2,Bob\n");

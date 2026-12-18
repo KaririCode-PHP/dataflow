@@ -17,13 +17,15 @@ use KaririCode\DataFlow\Core\Stage\FlatMapStage;
 use KaririCode\DataFlow\Core\Stage\LimitStage;
 use KaririCode\DataFlow\Core\Stage\RenameStage;
 use KaririCode\DataFlow\Core\Stage\SelectStage;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class V41PipelineIntegrationTest extends TestCase
 {
     // ── FlatMap in pipeline ──────────────────────────────────────────────
 
-    public function testFlatMapExpandsRecordsInPipeline(): void
+    #[Test]
+    public function flatMapExpandsRecordsInPipeline(): void
     {
         $sink = new ArraySink();
 
@@ -47,7 +49,8 @@ final class V41PipelineIntegrationTest extends TestCase
 
     // ── Schema coercion in pipeline ──────────────────────────────────────
 
-    public function testSchemaCoercesTypesAndDeadLettersBadRecords(): void
+    #[Test]
+    public function schemaCoercesTypesAndDeadLettersBadRecords(): void
     {
         $valid   = new ArraySink();
         $invalid = new ArraySink();
@@ -77,7 +80,8 @@ final class V41PipelineIntegrationTest extends TestCase
 
     // ── Select + Drop + Rename in chain ──────────────────────────────────
 
-    public function testFieldTransformationPipeline(): void
+    #[Test]
+    public function fieldTransformationPipeline(): void
     {
         $sink = new ArraySink();
 
@@ -98,7 +102,8 @@ final class V41PipelineIntegrationTest extends TestCase
 
     // ── Limit in pipeline ────────────────────────────────────────────────
 
-    public function testLimitStopsAfterNRecords(): void
+    #[Test]
+    public function limitStopsAfterNRecords(): void
     {
         $sink = new ArraySink();
 
@@ -115,7 +120,8 @@ final class V41PipelineIntegrationTest extends TestCase
 
     // ── MergeSource in pipeline ──────────────────────────────────────────
 
-    public function testMergeSourceCombinesTwoStreamsInPipeline(): void
+    #[Test]
+    public function mergeSourceCombinesTwoStreamsInPipeline(): void
     {
         $sink = new ArraySink();
 
@@ -137,7 +143,8 @@ final class V41PipelineIntegrationTest extends TestCase
 
     // ── Progress callback ────────────────────────────────────────────────
 
-    public function testProgressCallbackIsInvoked(): void
+    #[Test]
+    public function progressCallbackIsInvoked(): void
     {
         $ticks = [];
 

@@ -9,6 +9,7 @@ use KaririCode\DataFlow\Core\Schema\PipelineSchema;
 use KaririCode\DataFlow\Core\Schema\SchemaColumn;
 use KaririCode\DataFlow\Core\Schema\SchemaType;
 use KaririCode\DataFlow\Core\Schema\SchemaViolation;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class PipelineSchemaTest extends TestCase
@@ -20,21 +21,24 @@ final class PipelineSchemaTest extends TestCase
 
     // ── SchemaViolation ──────────────────────────────────────────────────
 
-    public function testViolationMissing(): void
+    #[Test]
+    public function violationMissing(): void
     {
         $v = SchemaViolation::missing('name');
         $this->assertSame('name', $v->field);
         $this->assertStringContainsString('absent', $v->reason);
     }
 
-    public function testViolationTypeMismatch(): void
+    #[Test]
+    public function violationTypeMismatch(): void
     {
         $v = SchemaViolation::typeMismatch('age', SchemaType::Integer, 'thirty');
         $this->assertSame('age', $v->field);
         $this->assertStringContainsString('integer', $v->reason);
     }
 
-    public function testViolationToString(): void
+    #[Test]
+    public function violationToString(): void
     {
         $v = SchemaViolation::missing('email');
         $this->assertStringStartsWith('schema:email', $v->toString());
@@ -42,7 +46,8 @@ final class PipelineSchemaTest extends TestCase
 
     // ── SchemaColumn factories ───────────────────────────────────────────
 
-    public function testSchemaColumnFactories(): void
+    #[Test]
+    public function schemaColumnFactories(): void
     {
         $this->assertSame(SchemaType::Integer, SchemaColumn::integer('age')->type);
         $this->assertSame(SchemaType::Float, SchemaColumn::float('price')->type);
@@ -55,7 +60,8 @@ final class PipelineSchemaTest extends TestCase
 
     // ── PipelineSchema — pass-through ────────────────────────────────────
 
-    public function testNoSchemaPassesThrough(): void
+    #[Test]
+    public function noSchemaPassesThrough(): void
     {
         $schema = PipelineSchema::define()
             ->column('name', SchemaType::String)
@@ -72,7 +78,8 @@ final class PipelineSchemaTest extends TestCase
 
     // ── Coercion ─────────────────────────────────────────────────────────
 
-    public function testStringToIntegerCoercion(): void
+    #[Test]
+    public function stringToIntegerCoercion(): void
     {
         $schema = PipelineSchema::define()->column('qty', SchemaType::Integer);
         $result = $schema->apply($this->record(['qty' => '42']));
@@ -83,7 +90,8 @@ final class PipelineSchemaTest extends TestCase
         $this->assertSame(42, $out->payload()['qty']);
     }
 
-    public function testStringToFloatCoercion(): void
+    #[Test]
+    public function stringToFloatCoercion(): void
     {
         $schema = PipelineSchema::define()->column('price', SchemaType::Float);
         $result = $schema->apply($this->record(['price' => '9.99']));
@@ -94,7 +102,8 @@ final class PipelineSchemaTest extends TestCase
         $this->assertEqualsWithDelta(9.99, $out->payload()['price'], 0.001);
     }
 
-    public function testStringToBooleanCoercion(): void
+    #[Test]
+    public function stringToBooleanCoercion(): void
     {
         $schema = PipelineSchema::define()->column('active', SchemaType::Boolean);
 
@@ -105,7 +114,8 @@ final class PipelineSchemaTest extends TestCase
         $this->assertFalse($out->payload()['active']);
     }
 
-    public function testDateTimeCoercion(): void
+    #[Test]
+    public function dateTimeCoercion(): void
     {
         $schema = PipelineSchema::define()->column('created_at', SchemaType::DateTime);
         $result = $schema->apply(
@@ -120,7 +130,8 @@ final class PipelineSchemaTest extends TestCase
 
     // ── Violations ───────────────────────────────────────────────────────
 
-    public function testMissingRequiredFieldProducesViolation(): void
+    #[Test]
+    public function missingRequiredFieldProducesViolation(): void
     {
         $schema = PipelineSchema::define()->column('email', SchemaType::String);
         $v = $schema->apply($this->record(['name' => 'Alice']))->violations;
@@ -129,7 +140,8 @@ final class PipelineSchemaTest extends TestCase
         $this->assertSame('email', $v[0]->field);
     }
 
-    public function testNullOnNonNullableProducesViolation(): void
+    #[Test]
+    public function nullOnNonNullableProducesViolation(): void
     {
         $schema = PipelineSchema::define()->column('name', SchemaType::String, nullable: false);
         $v = $schema->apply($this->record(['name' => null]))->violations;
@@ -137,7 +149,8 @@ final class PipelineSchemaTest extends TestCase
         $this->assertCount(1, $v);
     }
 
-    public function testBadCoercionProducesViolation(): void
+    #[Test]
+    public function badCoercionProducesViolation(): void
     {
         $schema = PipelineSchema::define()->column('age', SchemaType::Integer);
         $v = $schema->apply($this->record(['age' => 'not-a-number']))->violations;
@@ -146,7 +159,8 @@ final class PipelineSchemaTest extends TestCase
         $this->assertSame('age', $v[0]->field);
     }
 
-    public function testStrictModeTypeCheckFails(): void
+    #[Test]
+    public function strictModeTypeCheckFails(): void
     {
         $schema = PipelineSchema::define()->strict()->column('age', SchemaType::Integer);
         $v = $schema->apply($this->record(['age' => '42']))->violations;
@@ -156,7 +170,8 @@ final class PipelineSchemaTest extends TestCase
 
     // ── Default and optional ─────────────────────────────────────────────
 
-    public function testOptionalWithDefaultApplied(): void
+    #[Test]
+    public function optionalWithDefaultApplied(): void
     {
         $schema = PipelineSchema::define()
             ->add(SchemaColumn::optional('locale', SchemaType::String, default: 'pt-BR'));
@@ -170,7 +185,8 @@ final class PipelineSchemaTest extends TestCase
 
     // ── stripUnknownFields ───────────────────────────────────────────────
 
-    public function testStripUnknownFields(): void
+    #[Test]
+    public function stripUnknownFields(): void
     {
         $schema = PipelineSchema::define()
             ->stripUnknownFields()

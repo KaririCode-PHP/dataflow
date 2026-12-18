@@ -21,6 +21,7 @@ use KaririCode\DataFlow\Core\Sink\ArraySink;
 use KaririCode\DataFlow\Core\Source\ArraySource;
 use KaririCode\DataFlow\Core\Stage\MapStage;
 use KaririCode\DataFlow\Tests\Fixture\AttemptsRetryPolicy;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -29,7 +30,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class Version6Test extends TestCase
 {
-    public function testAnOpenCircuitReachesTheRetryPolicyAsTheBreakersRuntimeFailure(): void
+    #[Test]
+    public function anOpenCircuitReachesTheRetryPolicyAsTheBreakersRuntimeFailure(): void
     {
         $policy = new AttemptsRetryPolicy(maxAttempts: 2);
         $result = DataFlow::pipeline()
@@ -46,7 +48,8 @@ final class Version6Test extends TestCase
         self::assertSame(1, $result->deadLetterCount);
     }
 
-    public function testValidationFailuresAreNeverRetried(): void
+    #[Test]
+    public function validationFailuresAreNeverRetried(): void
     {
         $policy = new AttemptsRetryPolicy(maxAttempts: 5);
         $invalid = new class implements Stage {
@@ -66,7 +69,8 @@ final class Version6Test extends TestCase
         self::assertCount(1, $policy->seen, 'a Validation-family failure fails the same way again');
     }
 
-    public function testStateGuardsBelongToTheConfigurationFamily(): void
+    #[Test]
+    public function stateGuardsBelongToTheConfigurationFamily(): void
     {
         foreach ([PipelineConfigurationException::alreadyRunning('p'), SourceConfigurationException::cursorExhausted('s'), SinkConfigurationException::notOpen('k')] as $guard) {
             self::assertInstanceOf(Configuration::class, $guard);

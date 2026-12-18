@@ -36,6 +36,7 @@ use KaririCode\DataFlow\Core\Stage\TapStage;
 use KaririCode\DataFlow\Core\Stage\ValidateStage;
 use KaririCode\DataFlow\Tests\Fixture\AttemptsRetryPolicy;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -66,7 +67,8 @@ final class ExecutorSemanticsTest extends TestCase
 
     // ── Failure routing ──────────────────────────────────────────────────
 
-    public function testForeignExceptionFromAnyStageIsDeadLetteredByDefault(): void
+    #[Test]
+    public function foreignExceptionFromAnyStageIsDeadLetteredByDefault(): void
     {
         $sink   = new ArraySink();
         $result = DataFlow::pipeline()
@@ -80,7 +82,8 @@ final class ExecutorSemanticsTest extends TestCase
         self::assertStringContainsString('[DF_5111]', $result->deadLetterRecords[0]->deadLetterReason() ?? '');
     }
 
-    public function testForeignExceptionHonoursSkipPolicy(): void
+    #[Test]
+    public function foreignExceptionHonoursSkipPolicy(): void
     {
         $result = DataFlow::pipeline()
             ->from(new ArraySource($this->numbers(4)))
@@ -93,7 +96,8 @@ final class ExecutorSemanticsTest extends TestCase
         self::assertSame(3, $result->writtenCount);
     }
 
-    public function testForeignExceptionHonoursFailPolicy(): void
+    #[Test]
+    public function foreignExceptionHonoursFailPolicy(): void
     {
         $this->expectException(PipelineException::class);
         $this->expectExceptionCode(DfCode::StageFailed->value);
@@ -106,7 +110,8 @@ final class ExecutorSemanticsTest extends TestCase
             ->run();
     }
 
-    public function testValidateStageFailHaltsEvenUnderDeadLetterPipelinePolicy(): void
+    #[Test]
+    public function validateStageFailHaltsEvenUnderDeadLetterPipelinePolicy(): void
     {
         $this->expectException(PipelineException::class);
         $this->expectExceptionCode(DfCode::StageFailed->value);
@@ -118,7 +123,8 @@ final class ExecutorSemanticsTest extends TestCase
             ->run();
     }
 
-    public function testExpandingStageFailureIsDeadLetteredNotLost(): void
+    #[Test]
+    public function expandingStageFailureIsDeadLetteredNotLost(): void
     {
         $result = DataFlow::pipeline()
             ->from(new ArraySource([['items' => [1, 2]], ['items' => null]]))
@@ -132,7 +138,8 @@ final class ExecutorSemanticsTest extends TestCase
 
     // ── Stop and buffering ───────────────────────────────────────────────
 
-    public function testRecordsAdmittedBeforeStopStillRunDownstreamStages(): void
+    #[Test]
+    public function recordsAdmittedBeforeStopStillRunDownstreamStages(): void
     {
         $sink   = new ArraySink();
         $result = DataFlow::pipeline()
@@ -147,7 +154,8 @@ final class ExecutorSemanticsTest extends TestCase
         self::assertTrue($result->wasStoppedEarly());
     }
 
-    public function testBufferedWorkIsFinalizedAfterUpstreamStop(): void
+    #[Test]
+    public function bufferedWorkIsFinalizedAfterUpstreamStop(): void
     {
         $sink = new ArraySink();
         DataFlow::pipeline()
@@ -162,7 +170,8 @@ final class ExecutorSemanticsTest extends TestCase
 
     // ── Dead letters, poison records, counters ───────────────────────────
 
-    public function testDeadLettersReachRoutingSinkButAreNotCountedAsWritten(): void
+    #[Test]
+    public function deadLettersReachRoutingSinkButAreNotCountedAsWritten(): void
     {
         $valid  = new ArraySink();
         $dlq    = new ArraySink();
@@ -179,7 +188,8 @@ final class ExecutorSemanticsTest extends TestCase
         self::assertSame(['id' => 'x'], $dlq->records()[0]->payload());
     }
 
-    public function testSourcePoisonRecordIsRoutedByPolicy(): void
+    #[Test]
+    public function sourcePoisonRecordIsRoutedByPolicy(): void
     {
         $path = $this->dir . '/poison.csv';
         file_put_contents($path, "id,name\n1,a\n2,b,EXTRA\n3,c\n");
@@ -196,7 +206,8 @@ final class ExecutorSemanticsTest extends TestCase
         DataFlow::pipeline()->from(new CsvSource($path))->onError(ErrorPolicy::Fail)->into(new ArraySink())->run();
     }
 
-    public function testDeadLetterCountIncludesOverflow(): void
+    #[Test]
+    public function deadLetterCountIncludesOverflow(): void
     {
         $result = DataFlow::pipeline()
             ->from(new ArraySource($this->numbers(5)))
@@ -213,7 +224,8 @@ final class ExecutorSemanticsTest extends TestCase
 
     // ── Repeatability ────────────────────────────────────────────────────
 
-    public function testDefinitionRunsIdenticallyTwice(): void
+    #[Test]
+    public function definitionRunsIdenticallyTwice(): void
     {
         $sink = new ArraySink();
         $def  = DataFlow::pipeline()
@@ -234,7 +246,8 @@ final class ExecutorSemanticsTest extends TestCase
         self::assertSame(1, $second->deadLetterCount, 'dead-letter queue must not accumulate across runs');
     }
 
-    public function testRunIsNotReentrant(): void
+    #[Test]
+    public function runIsNotReentrant(): void
     {
         $pipeline = null;
         $def      = DataFlow::pipeline()
@@ -253,7 +266,8 @@ final class ExecutorSemanticsTest extends TestCase
 
     // ── Retry, progress, cadence ─────────────────────────────────────────
 
-    public function testRetryFromDefinitionCoversForeignExceptions(): void
+    #[Test]
+    public function retryFromDefinitionCoversForeignExceptions(): void
     {
         $failures = [];
         $result   = DataFlow::pipeline()
@@ -273,7 +287,8 @@ final class ExecutorSemanticsTest extends TestCase
         self::assertSame(0, $result->deadLetterCount);
     }
 
-    public function testProgressReportsFinalTickAndCountsSourceOnce(): void
+    #[Test]
+    public function progressReportsFinalTickAndCountsSourceOnce(): void
     {
         $source = new class implements Source {
             public int $countCalls = 0;
@@ -309,7 +324,8 @@ final class ExecutorSemanticsTest extends TestCase
         self::assertSame(1, $source->countCalls);
     }
 
-    public function testMicroBatchFlushesOnElapsedTime(): void
+    #[Test]
+    public function microBatchFlushesOnElapsedTime(): void
     {
         $flushes = static function (PipelineMode $mode): int {
             $sink = new class implements Sink {
@@ -346,7 +362,8 @@ final class ExecutorSemanticsTest extends TestCase
 
     // ── Checkpoint ───────────────────────────────────────────────────────
 
-    public function testCheckpointResumesAfterCrashAtLeastOnce(): void
+    #[Test]
+    public function checkpointResumesAfterCrashAtLeastOnce(): void
     {
         $data  = $this->numbers(10);
         $crash = new MapStage(static fn(array $p): array => $p['n'] === 7 ? throw new \RuntimeException('crash') : $p);
@@ -370,7 +387,8 @@ final class ExecutorSemanticsTest extends TestCase
         self::assertFalse((new Checkpoint('job', $this->dir))->hasCheckpoint(), 'checkpoint is cleared on success');
     }
 
-    public function testCheckpointWithBufferingStageIsRejected(): void
+    #[Test]
+    public function checkpointWithBufferingStageIsRejected(): void
     {
         $this->expectException(PipelineException::class);
         $this->expectExceptionCode(DfCode::PipelineMisconfigured->value);
@@ -381,7 +399,8 @@ final class ExecutorSemanticsTest extends TestCase
 
     // ── Observers and builder ────────────────────────────────────────────
 
-    public function testObserversSeeLifecycleAndAreFailOpen(): void
+    #[Test]
+    public function observersSeeLifecycleAndAreFailOpen(): void
     {
         $log = new \ArrayObject();
         $observer = new class ($log) implements PipelineObserver {
@@ -424,7 +443,8 @@ final class ExecutorSemanticsTest extends TestCase
         self::assertSame(['start:obs', 'complete:2', 'start:obs', 'failure:1'], $log->getArrayCopy());
     }
 
-    public function testFluentProxyIsImmutableSoBranchesDoNotAlias(): void
+    #[Test]
+    public function fluentProxyIsImmutableSoBranchesDoNotAlias(): void
     {
         $base  = DataFlow::pipeline()->from(new ArraySource([['a' => 1]]));
         $sinkA = new ArraySink();
@@ -440,7 +460,8 @@ final class ExecutorSemanticsTest extends TestCase
         $base->run();
     }
 
-    public function testDefinitionRejectsNonStageEntries(): void
+    #[Test]
+    public function definitionRejectsNonStageEntries(): void
     {
         $this->expectException(PipelineException::class);
         $this->expectExceptionCode(DfCode::PipelineMisconfigured->value);

@@ -3,6 +3,7 @@
 | Document | Content |
 |----------|---------|
 | [SPEC-001](spec/SPEC-001-dataflow.md) | Specification 6.0.0: contracts, settings, execution model, failure routing and retries, schema, stages, sources, sinks, resilience, observability, error model, measured gates and performance, file inventory |
+| [QD-V480-COMPLIANCE](quality/QD-V480-COMPLIANCE.md) | Measured gate results against Specification 4.8.1 |
 | [QD-V433-COMPLIANCE](quality/QD-V433-COMPLIANCE.md) | KaririCode Spec V4.3.3 compliance: every gate measured, every judgment call |
 | [ADR-001](adr/ADR-001-immutable-record.md) | Immutable DataRecord as the pipeline unit |
 | [ADR-002](adr/ADR-002-generator-streaming.md) | Generator-backed streaming (O(1) memory) |

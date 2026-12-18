@@ -10,6 +10,7 @@ use KaririCode\DataFlow\Core\Sink\CsvSink;
 use KaririCode\DataFlow\Core\Sink\JsonSink;
 use KaririCode\DataFlow\Core\Sink\NullSink;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(\KaririCode\DataFlow\Core\Sink\ArraySink::class)]
@@ -20,7 +21,8 @@ final class SinkTest extends TestCase
 {
     // ── ArraySink ────────────────────────────────────────────────────────
 
-    public function testArraySinkCollectsRecords(): void
+    #[Test]
+    public function arraySinkCollectsRecords(): void
     {
         $sink = new ArraySink();
         $sink->open();
@@ -33,7 +35,8 @@ final class SinkTest extends TestCase
         self::assertSame(2, $sink->writtenCount());
     }
 
-    public function testArraySinkResetOnOpen(): void
+    #[Test]
+    public function arraySinkResetOnOpen(): void
     {
         $sink = new ArraySink();
         $sink->open();
@@ -44,7 +47,8 @@ final class SinkTest extends TestCase
 
     // ── NullSink ─────────────────────────────────────────────────────────
 
-    public function testNullSinkCountsWithoutStoring(): void
+    #[Test]
+    public function nullSinkCountsWithoutStoring(): void
     {
         $sink = new NullSink();
         $sink->open();
@@ -57,7 +61,8 @@ final class SinkTest extends TestCase
 
     // ── CsvSink ──────────────────────────────────────────────────────────
 
-    public function testCsvSinkWritesHeadersAndRows(): void
+    #[Test]
+    public function csvSinkWritesHeadersAndRows(): void
     {
         $path = tempnam(sys_get_temp_dir(), 'csv_sink_');
 
@@ -81,7 +86,8 @@ final class SinkTest extends TestCase
 
     // ── JsonSink ─────────────────────────────────────────────────────────
 
-    public function testJsonSinkWritesJsonlFormat(): void
+    #[Test]
+    public function jsonSinkWritesJsonlFormat(): void
     {
         $path = tempnam(sys_get_temp_dir(), 'json_sink_');
 

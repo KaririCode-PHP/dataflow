@@ -13,6 +13,7 @@ use KaririCode\DataFlow\Core\Stage\FilterStage;
 use KaririCode\DataFlow\Core\Stage\GroupByStage;
 use KaririCode\DataFlow\Core\Stage\MapStage;
 use KaririCode\DataFlow\Core\Stage\SortStage;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -26,7 +27,8 @@ final class BufferingStageIntegrationTest extends TestCase
 {
     // ── GroupByStage end-to-end ──────────────────────────────────────────
 
-    public function testGroupByEmitsAggregatedRecordsToSink(): void
+    #[Test]
+    public function groupByEmitsAggregatedRecordsToSink(): void
     {
         $sink = new ArraySink();
 
@@ -58,7 +60,8 @@ final class BufferingStageIntegrationTest extends TestCase
         $this->assertSame(1, $byDept['HR']['headcount']);
     }
 
-    public function testGroupByCountResultIsWrittenCount(): void
+    #[Test]
+    public function groupByCountResultIsWrittenCount(): void
     {
         $sink = new ArraySink();
 
@@ -80,7 +83,8 @@ final class BufferingStageIntegrationTest extends TestCase
 
     // ── BUG-11 regression: key fidelity ──────────────────────────────────
 
-    public function testGroupByPreservesIntegerKeyType(): void
+    #[Test]
+    public function groupByPreservesIntegerKeyType(): void
     {
         $sink = new ArraySink();
 
@@ -102,7 +106,8 @@ final class BufferingStageIntegrationTest extends TestCase
         }
     }
 
-    public function testGroupByHandlesPipeAndColonInKeyValues(): void
+    #[Test]
+    public function groupByHandlesPipeAndColonInKeyValues(): void
     {
         $sink = new ArraySink();
 
@@ -131,7 +136,8 @@ final class BufferingStageIntegrationTest extends TestCase
 
     // ── GroupBy with upstream and downstream stages ──────────────────────
 
-    public function testFilterBeforeGroupByThenMapAfter(): void
+    #[Test]
+    public function filterBeforeGroupByThenMapAfter(): void
     {
         $sink = new ArraySink();
 
@@ -157,7 +163,8 @@ final class BufferingStageIntegrationTest extends TestCase
 
     // ── SortStage end-to-end ─────────────────────────────────────────────
 
-    public function testSortEmitsSortedRecordsToSink(): void
+    #[Test]
+    public function sortEmitsSortedRecordsToSink(): void
     {
         $sink = new ArraySink();
 
@@ -179,7 +186,8 @@ final class BufferingStageIntegrationTest extends TestCase
         );
     }
 
-    public function testSortDescendingThroughPipeline(): void
+    #[Test]
+    public function sortDescendingThroughPipeline(): void
     {
         $sink = new ArraySink();
 
@@ -201,7 +209,8 @@ final class BufferingStageIntegrationTest extends TestCase
 
     // ── Chained buffering: GroupBy then Sort ─────────────────────────────
 
-    public function testGroupByThenSortChained(): void
+    #[Test]
+    public function groupByThenSortChained(): void
     {
         $sink = new ArraySink();
 

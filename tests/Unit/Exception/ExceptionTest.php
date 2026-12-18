@@ -18,6 +18,7 @@ use KaririCode\DataFlow\Exception\StageConfigurationException;
 use KaririCode\DataFlow\Exception\StageException;
 use KaririCode\DataFlow\Exception\StageRuntimeException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(PipelineConfigurationException::class)]
@@ -30,7 +31,8 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(DfCode::class)]
 final class ExceptionTest extends TestCase
 {
-    public function testPipelineExceptionMissingSource(): void
+    #[Test]
+    public function pipelineExceptionMissingSource(): void
     {
         $e = PipelineConfigurationException::missingSource('import-users');
 
@@ -40,7 +42,8 @@ final class ExceptionTest extends TestCase
         self::assertStringContainsString('no source', $e->getMessage());
     }
 
-    public function testPipelineExceptionMissingSink(): void
+    #[Test]
+    public function pipelineExceptionMissingSink(): void
     {
         $e = PipelineConfigurationException::missingSink('export-orders');
 
@@ -49,7 +52,8 @@ final class ExceptionTest extends TestCase
         self::assertStringContainsString('export-orders', $e->getMessage());
     }
 
-    public function testPipelineExceptionInvalidBatchSize(): void
+    #[Test]
+    public function pipelineExceptionInvalidBatchSize(): void
     {
         $e = PipelineConfigurationException::invalidBatchSize(0);
 
@@ -58,7 +62,8 @@ final class ExceptionTest extends TestCase
         self::assertStringContainsString('0', $e->getMessage());
     }
 
-    public function testPipelineExceptionStageFailed(): void
+    #[Test]
+    public function pipelineExceptionStageFailed(): void
     {
         $cause = new \RuntimeException('connection refused');
         $e     = PipelineRuntimeException::stageFailed('enrich-stage', $cause);
@@ -69,7 +74,8 @@ final class ExceptionTest extends TestCase
         self::assertStringContainsString('enrich-stage', $e->getMessage());
     }
 
-    public function testSourceExceptionFileNotFound(): void
+    #[Test]
+    public function sourceExceptionFileNotFound(): void
     {
         $e = SourceNotFoundException::fileNotFound('/data/missing.csv');
 
@@ -78,7 +84,8 @@ final class ExceptionTest extends TestCase
         self::assertStringContainsString('/data/missing.csv', $e->getMessage());
     }
 
-    public function testSourceExceptionOpenFailed(): void
+    #[Test]
+    public function sourceExceptionOpenFailed(): void
     {
         $cause = new \RuntimeException('timeout');
         $e     = SourceRuntimeException::openFailed('db-source', $cause);
@@ -88,7 +95,8 @@ final class ExceptionTest extends TestCase
         self::assertSame($cause, $e->getPrevious());
     }
 
-    public function testSinkExceptionWriteFailed(): void
+    #[Test]
+    public function sinkExceptionWriteFailed(): void
     {
         $cause = new \RuntimeException('disk full');
         $e     = SinkRuntimeException::writeFailed('csv-sink', $cause);
@@ -98,7 +106,8 @@ final class ExceptionTest extends TestCase
         self::assertSame($cause, $e->getPrevious());
     }
 
-    public function testSinkExceptionFlushFailed(): void
+    #[Test]
+    public function sinkExceptionFlushFailed(): void
     {
         $cause = new \RuntimeException('network');
         $e     = SinkRuntimeException::flushFailed('json-sink', $cause);
@@ -107,7 +116,8 @@ final class ExceptionTest extends TestCase
         self::assertStringStartsWith('[DF_5131]', $e->getMessage());
     }
 
-    public function testStageExceptionProcessingFailed(): void
+    #[Test]
+    public function stageExceptionProcessingFailed(): void
     {
         $cause = new \RuntimeException('null pointer');
         $e     = StageRuntimeException::processingFailed('map-stage', 42, $cause);
@@ -118,7 +128,8 @@ final class ExceptionTest extends TestCase
         self::assertStringContainsString('42', $e->getMessage());
     }
 
-    public function testStageExceptionInvalidConfiguration(): void
+    #[Test]
+    public function stageExceptionInvalidConfiguration(): void
     {
         $e = StageConfigurationException::invalidConfiguration('validate-stage', 'missing rule set');
 
@@ -127,7 +138,8 @@ final class ExceptionTest extends TestCase
         self::assertStringContainsString('missing rule set', $e->getMessage());
     }
 
-    public function testEveryFailureIsADataFlowExceptionOnTheSplParentOfItsFamily(): void
+    #[Test]
+    public function everyFailureIsADataFlowExceptionOnTheSplParentOfItsFamily(): void
     {
         $exceptions = [
             [PipelineConfigurationException::missingSource('x'), \InvalidArgumentException::class],

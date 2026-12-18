@@ -3,6 +3,7 @@
 | Document | Content |
 |----------|---------|
 | [SPEC-001](spec/SPEC-001-dataflow.md) | Specification 6.0.0: contracts, settings, execution model, failure routing and retries, schema, stages, sources, sinks, resilience, observability, error model, measured gates and performance, file inventory |
+| [QD-V480-COMPLIANCE](quality/QD-V480-COMPLIANCE.md) | Measured gate results against Specification 4.8.1 |
 | [QD-V433-COMPLIANCE](quality/QD-V433-COMPLIANCE.md) | KaririCode Spec V4.3.3 compliance: every gate measured, every judgment call |
 | [ADR-001](adr/ADR-001-immutable-record.md) | Immutable DataRecord as the pipeline unit |
 | [ADR-002](adr/ADR-002-generator-streaming.md) | Generator-backed streaming (O(1) memory) |
@@ -25,6 +26,7 @@
 | [ADR-019](adr/ADR-019-ecosystem-retry-psr-and-state-guards.md) | Ecosystem retry policy, PSR collaborators, state-guard family |
 | [ADR-020](adr/ADR-020-toolchain-through-kcode.md) | Quality gates through KaririCode Devkit, lock from Packagist |
 | [ADR-021](adr/ADR-021-exceptions-on-the-family-bases.md) | Failures on the kariricode/exception bases, codes in DfCode, areas as interfaces |
+| [ADR-022](adr/ADR-022-one-class-per-failure.md) | One final class per failure, one named constructor per rule, typed data instead of text (Specification 4.8.1) |
 | [COMPETITIVE_ANALYSIS](COMPETITIVE_ANALYSIS.md) | Market comparison (pt-BR; written for V4.0, revision notes at the end) |
 
 Quality gates: `composer check` (cs-check, phpstan, psalm, complexity, the

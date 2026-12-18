@@ -22,6 +22,7 @@ use KaririCode\DataFlow\Integration\SanitizerBridge;
 use KaririCode\DataFlow\Integration\TransformerBridge;
 use KaririCode\DataFlow\Integration\ValidatorBridge;
 use KaririCode\DataFlow\Core\Stage\FilterStage;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class BridgesTest extends TestCase
@@ -33,7 +34,8 @@ final class BridgesTest extends TestCase
 
     // ── ValidatorBridge ──────────────────────────────────────────────────
 
-    public function testValidatorBridgePassesOnValid(): void
+    #[Test]
+    public function validatorBridgePassesOnValid(): void
     {
         $validator = new class {
             public function validate(array $data, array $rules): object
@@ -53,7 +55,8 @@ final class BridgesTest extends TestCase
         $this->assertSame(StageOutcome::Continue, $result->outcome);
     }
 
-    public function testValidatorBridgeDeadLettersOnInvalid(): void
+    #[Test]
+    public function validatorBridgeDeadLettersOnInvalid(): void
     {
         $validator = new class {
             public function validate(array $data, array $rules): object
@@ -77,7 +80,8 @@ final class BridgesTest extends TestCase
         $this->assertSame(StageOutcome::DeadLetter, $result->outcome);
     }
 
-    public function testValidatorBridgeRequiresValidateMethod(): void
+    #[Test]
+    public function validatorBridgeRequiresValidateMethod(): void
     {
         $this->expectException(\KaririCode\DataFlow\Exception\StageException::class);
         new ValidatorBridge(new \stdClass());
@@ -85,7 +89,8 @@ final class BridgesTest extends TestCase
 
     // ── SanitizerBridge ──────────────────────────────────────────────────
 
-    public function testSanitizerBridgeAppliesRules(): void
+    #[Test]
+    public function sanitizerBridgeAppliesRules(): void
     {
         $sanitizer = new class {
             public function sanitize(array $data, array $rules): object
@@ -109,7 +114,8 @@ final class BridgesTest extends TestCase
 
     // ── TransformerBridge ────────────────────────────────────────────────
 
-    public function testTransformerBridgeAppliesRules(): void
+    #[Test]
+    public function transformerBridgeAppliesRules(): void
     {
         $transformer = new class {
             public function transform(array $data, array $rules): object
@@ -134,7 +140,8 @@ final class BridgesTest extends TestCase
 
     // ── NormalizerBridge ─────────────────────────────────────────────────
 
-    public function testNormalizerBridgeNormalize(): void
+    #[Test]
+    public function normalizerBridgeNormalize(): void
     {
         $normalizer = new class {
             public function normalize(array $data, array $rules): object
@@ -157,7 +164,8 @@ final class BridgesTest extends TestCase
 
     // ── LoggingBridge ────────────────────────────────────────────────────
 
-    public function testLoggingBridgePassesThroughResult(): void
+    #[Test]
+    public function loggingBridgePassesThroughResult(): void
     {
         $logger = new RecordingLogger();
 
@@ -169,7 +177,8 @@ final class BridgesTest extends TestCase
         $this->assertCount(1, $logger->records); // debug for Continue (logContinue=true)
     }
 
-    public function testLoggingBridgeWarnsOnDeadLetter(): void
+    #[Test]
+    public function loggingBridgeWarnsOnDeadLetter(): void
     {
         $logger = new RecordingLogger();
 
@@ -193,7 +202,8 @@ final class BridgesTest extends TestCase
 
     // ── EventDispatcherBridge ────────────────────────────────────────────
 
-    public function testEventDispatcherBridgeDispatchesStageExecuted(): void
+    #[Test]
+    public function eventDispatcherBridgeDispatchesStageExecuted(): void
     {
         $dispatcher = new RecordingDispatcher();
 
@@ -205,7 +215,8 @@ final class BridgesTest extends TestCase
         $this->assertContains(\KaririCode\DataFlow\Event\StageExecuted::class, $dispatcher->classes());
     }
 
-    public function testEventDispatcherBridgeEmitsDeadLetter(): void
+    #[Test]
+    public function eventDispatcherBridgeEmitsDeadLetter(): void
     {
         $dispatcher = new RecordingDispatcher();
 

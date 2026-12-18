@@ -12,6 +12,7 @@ use KaririCode\DataFlow\Core\Stage\LimitStage;
 use KaririCode\DataFlow\Core\Stage\RenameStage;
 use KaririCode\DataFlow\Core\Stage\SelectStage;
 use KaririCode\DataFlow\Core\Stage\SortStage;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class NewStagesTest extends TestCase
@@ -23,7 +24,8 @@ final class NewStagesTest extends TestCase
 
     // ── SelectStage ──────────────────────────────────────────────────────
 
-    public function testSelectRetainsOnlyDeclaredFields(): void
+    #[Test]
+    public function selectRetainsOnlyDeclaredFields(): void
     {
         $stage  = SelectStage::fields('name', 'email');
         $result = $stage->process($this->record(['name' => 'Alice', 'email' => 'a@x.com', 'age' => 30]));
@@ -32,7 +34,8 @@ final class NewStagesTest extends TestCase
         $this->assertSame(['name' => 'Alice', 'email' => 'a@x.com'], $result->record->payload());
     }
 
-    public function testSelectPassesThroughNonArrayPayload(): void
+    #[Test]
+    public function selectPassesThroughNonArrayPayload(): void
     {
         $stage  = SelectStage::fields('x');
         $result = $stage->process(new ImmutableRecord(0, 'raw-string'));
@@ -43,7 +46,8 @@ final class NewStagesTest extends TestCase
 
     // ── DropStage ────────────────────────────────────────────────────────
 
-    public function testDropRemovesDeclaredFields(): void
+    #[Test]
+    public function dropRemovesDeclaredFields(): void
     {
         $stage  = DropStage::fields('password', 'token');
         $result = $stage->process($this->record(['name' => 'Alice', 'password' => 'secret', 'token' => 'abc']));
@@ -51,7 +55,8 @@ final class NewStagesTest extends TestCase
         $this->assertSame(['name' => 'Alice'], $result->record->payload());
     }
 
-    public function testDropIgnoresMissingFields(): void
+    #[Test]
+    public function dropIgnoresMissingFields(): void
     {
         $stage  = DropStage::fields('nonexistent');
         $result = $stage->process($this->record(['name' => 'Alice']));
@@ -61,7 +66,8 @@ final class NewStagesTest extends TestCase
 
     // ── RenameStage ──────────────────────────────────────────────────────
 
-    public function testRenameRenamesFields(): void
+    #[Test]
+    public function renameRenamesFields(): void
     {
         $stage  = RenameStage::map(['first_name' => 'name', 'email_address' => 'email']);
         $result = $stage->process($this->record(['first_name' => 'Alice', 'email_address' => 'a@x.com']));
@@ -69,7 +75,8 @@ final class NewStagesTest extends TestCase
         $this->assertSame(['name' => 'Alice', 'email' => 'a@x.com'], $result->record->payload());
     }
 
-    public function testRenamePreservesUnmappedFields(): void
+    #[Test]
+    public function renamePreservesUnmappedFields(): void
     {
         $stage  = RenameStage::map(['old' => 'new']);
         $result = $stage->process($this->record(['old' => 'v', 'keep' => 'me']));
@@ -81,7 +88,8 @@ final class NewStagesTest extends TestCase
 
     // ── FlatMapStage ─────────────────────────────────────────────────────
 
-    public function testFlatMapExpandsOneToMany(): void
+    #[Test]
+    public function flatMapExpandsOneToMany(): void
     {
         $stage = new FlatMapStage(fn($p) => [
             ['id' => $p['id'], 'tag' => 'a'],
@@ -95,14 +103,16 @@ final class NewStagesTest extends TestCase
         $this->assertSame('b', $expanded[1]->payload()['tag']);
     }
 
-    public function testFlatMapEmptyExpansionFiltersTheRecord(): void
+    #[Test]
+    public function flatMapEmptyExpansionFiltersTheRecord(): void
     {
         $stage = new FlatMapStage(fn($p) => []);
 
         $this->assertSame([], $stage->expand($this->record(['x' => 1])));
     }
 
-    public function testFlatMapProcessRefusesToTruncateExpansion(): void
+    #[Test]
+    public function flatMapProcessRefusesToTruncateExpansion(): void
     {
         $this->expectException(\KaririCode\DataFlow\Exception\StageException::class);
         $this->expectExceptionCode(5112);
@@ -112,7 +122,8 @@ final class NewStagesTest extends TestCase
 
     // ── LimitStage ───────────────────────────────────────────────────────
 
-    public function testLimitAllowsUpToN(): void
+    #[Test]
+    public function limitAllowsUpToN(): void
     {
         $stage = new LimitStage(3);
 
@@ -122,7 +133,8 @@ final class NewStagesTest extends TestCase
         }
     }
 
-    public function testLimitStopsAtNPlusOne(): void
+    #[Test]
+    public function limitStopsAtNPlusOne(): void
     {
         $stage = new LimitStage(2);
         $stage->process($this->record([], 0));
@@ -132,7 +144,8 @@ final class NewStagesTest extends TestCase
         $this->assertSame(StageOutcome::Stop, $result->outcome);
     }
 
-    public function testLimitInvalidThrows(): void
+    #[Test]
+    public function limitInvalidThrows(): void
     {
         $this->expectException(\KaririCode\DataFlow\Exception\StageException::class);
         new LimitStage(0);
@@ -140,7 +153,8 @@ final class NewStagesTest extends TestCase
 
     // ── SortStage ────────────────────────────────────────────────────────
 
-    public function testSortAscending(): void
+    #[Test]
+    public function sortAscending(): void
     {
         $stage   = SortStage::by('score');
         $records = [
@@ -157,7 +171,8 @@ final class NewStagesTest extends TestCase
         $this->assertSame([10, 20, 30], array_map(fn($r) => $r->payload()['score'], $sorted));
     }
 
-    public function testSortDescending(): void
+    #[Test]
+    public function sortDescending(): void
     {
         $stage   = SortStage::byDesc('name');
         $records = [
@@ -177,7 +192,8 @@ final class NewStagesTest extends TestCase
         );
     }
 
-    public function testSortClearsBuffer(): void
+    #[Test]
+    public function sortClearsBuffer(): void
     {
         $stage = SortStage::by('x');
         $stage->process($this->record(['x' => 1]));

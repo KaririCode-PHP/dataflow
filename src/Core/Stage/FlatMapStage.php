@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Core\Stage;
 
+use KaririCode\DataFlow\Exception\InvalidRecordException;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\ExpandingStage;
 use KaririCode\DataFlow\Core\ImmutableRecord;
 use KaririCode\DataFlow\Core\StageResult;
 use KaririCode\DataFlow\Exception\StageConfigurationException;
 use KaririCode\DataFlow\Exception\StageException;
-use KaririCode\DataFlow\Exception\StageValidationException;
 
 /**
  * Expand one record into zero or more records.
@@ -64,11 +64,7 @@ final class FlatMapStage implements ExpandingStage
     #[\Override]
     public function process(DataRecord $record): StageResult
     {
-        throw StageConfigurationException::invalidConfiguration(
-            $this->stageName,
-            'FlatMapStage emits N records per input and must be driven through expand() '
-            . '(BatchPipeline does this); process() would drop records',
-        );
+        throw StageConfigurationException::expandOnly($this->stageName);
     }
 
     /** @return list<DataRecord> */
@@ -78,11 +74,7 @@ final class FlatMapStage implements ExpandingStage
         $payloads = ($this->expander)($record->payload());
 
         if (!is_iterable($payloads)) {
-            throw StageValidationException::recordInvalid(
-                stageName: $this->stageName,
-                recordIndex: $record->index(),
-                reason: 'expander must return an iterable, got ' . get_debug_type($payloads),
-            );
+            throw InvalidRecordException::expanderNotIterable(stageName: $this->stageName, recordIndex: $record->index(), payloads: $payloads);
         }
 
         $records = [];

@@ -1,6 +1,6 @@
 # ADR-018: kariricode/contract Exception Families
 
-**Status:** Accepted; state-guard mapping superseded by ADR-019; the class layout amended by ADR-021 (areas are interfaces, leaves extend the kariricode/exception bases)  
+**Status:** Accepted; state-guard mapping superseded by ADR-019; the class layout amended by ADR-021 (areas are interfaces, leaves extend the kariricode/exception bases) and by ADR-022 (one final class per failure)  
 **Date:** 2026-10-02  
 **Authors:** Walmir Silva <walmir.silva@kariricode.org>  
 **Component:** KaririCode\DataFlow 5.1.0  

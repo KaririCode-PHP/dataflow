@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Tests\Integration\Regression;
 
+use KaririCode\DataFlow\Exception\SinkNotOpenException;
 use KaririCode\Contract\Resilience\RetryPolicy;
 use KaririCode\DataFlow\Configuration\HttpOptions;
 use KaririCode\DataFlow\Contract\DataRecord;
@@ -19,7 +20,7 @@ use KaririCode\DataFlow\Exception\PipelineException;
 use KaririCode\DataFlow\Exception\SinkConfigurationException;
 use KaririCode\DataFlow\Exception\SinkException;
 use KaririCode\DataFlow\Exception\SourceException;
-use KaririCode\DataFlow\Exception\StageRuntimeException;
+use KaririCode\DataFlow\Exception\StageProcessingFailedException;
 use KaririCode\DataFlow\Integration\EventDispatcherBridge;
 use KaririCode\DataFlow\Integration\EventDispatcherObserver;
 use KaririCode\DataFlow\Integration\LoggingBridge;
@@ -37,6 +38,7 @@ use KaririCode\DataFlow\Core\Stage\MapStage;
 use KaririCode\DataFlow\Tests\Fixture\RecordingDispatcher;
 use KaririCode\DataFlow\Tests\Fixture\RecordingLogger;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -46,7 +48,8 @@ final class SpecV43Test extends TestCase
 {
     // ── P5: one trace id correlates result, events and logs ──────────────
 
-    public function testEveryRunCarriesOneW3cTraceIdAcrossResultEventsAndLogs(): void
+    #[Test]
+    public function everyRunCarriesOneW3cTraceIdAcrossResultEventsAndLogs(): void
     {
         $logger     = self::logger();
         $dispatcher = self::dispatcher();
@@ -75,7 +78,8 @@ final class SpecV43Test extends TestCase
         }
     }
 
-    public function testPropagatedTraceIdIsReusedAndEachUnpropagatedRunGetsItsOwn(): void
+    #[Test]
+    public function propagatedTraceIdIsReusedAndEachUnpropagatedRunGetsItsOwn(): void
     {
         $upstream   = '4bf92f3577b34da6a3ce929d0e0e4736';
         $propagated = DataFlow::pipeline()->withTraceId($upstream)->from(new ArraySource([[1]]))->into(new ArraySink())->run();
@@ -85,7 +89,8 @@ final class SpecV43Test extends TestCase
         self::assertFalse(DataFlow::run($definition)->traceId->equals(DataFlow::run($definition)->traceId));
     }
 
-    public function testInvalidTraceIdFailsFastAsConfiguration(): void
+    #[Test]
+    public function invalidTraceIdFailsFastAsConfiguration(): void
     {
         try {
             DataFlow::pipeline()->withTraceId('00000000000000000000000000000000');
@@ -98,7 +103,8 @@ final class SpecV43Test extends TestCase
     // ── P5 / E-047: telemetry never carries data by default ──────────────
 
     #[Group('security')]
-    public function testLoggingBridgeRedactsExceptionMessagesUnlessOptedIn(): void
+    #[Test]
+    public function loggingBridgeRedactsExceptionMessagesUnlessOptedIn(): void
     {
         $failing = new MapStage(static fn(): never => throw new \RuntimeException('customer ana@example.org rejected'));
 
@@ -114,14 +120,15 @@ final class SpecV43Test extends TestCase
 
             [$level, $message, $context] = $logger->records[0];
             self::assertSame(['error', 'stage.exception'], [$level, $message]);
-            self::assertSame(StageRuntimeException::class, $context['error_class'], 'MapStage wraps foreign failures (Runtime family)');
+            self::assertSame(StageProcessingFailedException::class, $context['error_class'], 'MapStage wraps foreign failures (Runtime family)');
             self::assertSame('Runtime', $context['error_kind']);
             self::assertSame($expose, str_contains((string) json_encode($context), 'ana@example.org'));
         }
     }
 
     #[Group('security')]
-    public function testLoggingBridgeReducesDeadLetterReasonsToTheirCode(): void
+    #[Test]
+    public function loggingBridgeReducesDeadLetterReasonsToTheirCode(): void
     {
         $logger = self::logger();
         $inner  = new class implements Stage {
@@ -145,7 +152,8 @@ final class SpecV43Test extends TestCase
 
     // ── Rule engines: the result shapes the ecosystem actually ships ─────
 
-    public function testSanitizerAndTransformerReadTheirFourXResultProperties(): void
+    #[Test]
+    public function sanitizerAndTransformerReadTheirFourXResultProperties(): void
     {
         $sanitizer = new class {
             public function sanitize(array $data, array $rules): object
@@ -171,7 +179,8 @@ final class SpecV43Test extends TestCase
         self::assertSame(['name' => 'ANA'], (new TransformerBridge($transformer))->process($clean)->record->payload());
     }
 
-    public function testSanitizerStillAcceptsThePreFourXGetter(): void
+    #[Test]
+    public function sanitizerStillAcceptsThePreFourXGetter(): void
     {
         $engine = new class {
             public function sanitize(array $data, array $rules): object
@@ -189,7 +198,8 @@ final class SpecV43Test extends TestCase
         self::assertSame(['v' => 'clean'], (new SanitizerBridge($engine))->process(new ImmutableRecord(0, ['v' => 'x']))->record->payload());
     }
 
-    public function testValidatorAcceptsTheSpecV433PropertyShape(): void
+    #[Test]
+    public function validatorAcceptsTheSpecV433PropertyShape(): void
     {
         $engine = new class {
             public function validate(array $data, array $rules): object
@@ -212,7 +222,8 @@ final class SpecV43Test extends TestCase
     // ── ASVS 5.0 controls ────────────────────────────────────────────────
 
     #[Group('security')]
-    public function testCsvSinkNeutralisesFormulasOnlyWhenAsked(): void
+    #[Test]
+    public function csvSinkNeutralisesFormulasOnlyWhenAsked(): void
     {
         $row = ['a' => '=1+2', 'b' => '@SUM(A1)', 'c' => '-5', 'd' => 'plain', 'e' => "\tcmd"];
 
@@ -230,7 +241,8 @@ final class SpecV43Test extends TestCase
     }
 
     #[Group('security')]
-    public function testHttpSourceRefusesHostsOutsideTheAllowlist(): void
+    #[Test]
+    public function httpSourceRefusesHostsOutsideTheAllowlist(): void
     {
         try {
             new HttpSource('https://169.254.169.254/latest/meta-data', static fn(array $b): array => $b, options: new HttpOptions(allowedHosts: ['api.example.com']));
@@ -244,14 +256,16 @@ final class SpecV43Test extends TestCase
     }
 
     #[Group('security')]
-    public function testHttpHeadersWithLineBreaksAreRefused(): void
+    #[Test]
+    public function httpHeadersWithLineBreaksAreRefused(): void
     {
         $this->expectException(SourceException::class);
         new HttpOptions(headers: ['X-Tenant' => "acme\r\nX-Injected: 1"]);
     }
 
     #[Group('security')]
-    public function testXmlSourceNeverExpandsExternalEntities(): void
+    #[Test]
+    public function xmlSourceNeverExpandsExternalEntities(): void
     {
         $secret = tempnam(sys_get_temp_dir(), 'df-xxe-');
         $xml    = tempnam(sys_get_temp_dir(), 'df-xml-');
@@ -276,7 +290,8 @@ final class SpecV43Test extends TestCase
 
     // ── §8.1: state guards come with canX(); every failure has a kind ────
 
-    public function testStateGuardsAreFailFastAndExposeACanXQuery(): void
+    #[Test]
+    public function stateGuardsAreFailFastAndExposeACanXQuery(): void
     {
         $builder = PipelineBuilder::create()->from(new ArraySource([['a' => 1]]));
         self::assertFalse($builder->canBuild());
@@ -306,21 +321,24 @@ final class SpecV43Test extends TestCase
         }
     }
 
-    public function testEveryExceptionFactoryDeclaresAnErrorKind(): void
+    #[Test]
+    public function everyExceptionFactoryDeclaresAnErrorKind(): void
     {
         foreach (glob(__DIR__ . '/../../../src/Exception/*Exception.php') ?: [] as $file) {
             $code = (string) file_get_contents($file);
-            preg_match_all('/new self\(\s*(?:code:\s*)?DfCode::\w+,\s*(?:kind:\s*)?(\S+)/', $code, $calls);
-            preg_match_all('/public static function \w+\(/', $code, $factories);
 
-            self::assertCount(count($factories[0]), $calls[1], basename($file) . ': every factory passes a DfCode case and a kind');
-            foreach ($calls[1] as $kindArgument) {
-                self::assertStringStartsWith('ErrorKind::', $kindArgument, basename($file));
+            if (str_starts_with(basename($file), 'DataFlow') || preg_match('/^interface /m', $code) === 1) {
+                continue;
             }
+
+            // ADR-022: one class per failure fixes its kind and, in its private constructor, its code.
+            self::assertMatchesRegularExpression('/public private\(set\) ErrorKind \$kind = ErrorKind::\w+;/', $code, basename($file) . ': the class fixes its kind');
+            self::assertSame(1, preg_match_all('/errorCode: DfCode::\w+/', $code), basename($file) . ': the constructor fixes one DfCode case');
         }
     }
 
-    public function testRetryPolicySeesTheOriginalCauseNotTheWrapper(): void
+    #[Test]
+    public function retryPolicySeesTheOriginalCauseNotTheWrapper(): void
     {
         $policy = new class implements RetryPolicy {
             /** @var list<class-string> */
@@ -349,7 +367,7 @@ final class SpecV43Test extends TestCase
 
         self::assertSame([\DomainException::class, \DomainException::class], $policy->seen);
         self::assertSame(1, $result->deadLetterCount);
-        self::assertInstanceOf(DataFlowException::class, SinkConfigurationException::notOpen('x'));
+        self::assertInstanceOf(DataFlowException::class, SinkNotOpenException::named('x'));
     }
 
     // ── Fakes ────────────────────────────────────────────────────────────

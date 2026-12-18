@@ -49,7 +49,7 @@ final readonly class Instrumentation
         $this->progress = $progress === null ? null : $progress(...);
 
         if (!array_is_list($observers) || !array_all($observers, static fn(mixed $o): bool => $o instanceof PipelineObserver)) {
-            throw PipelineConfigurationException::invalidConfiguration($name, 'observers must be a list of PipelineObserver instances');
+            throw PipelineConfigurationException::observersNotAList($name);
         }
     }
 }

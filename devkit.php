@@ -18,4 +18,14 @@ return [
         'infection/infection' => '0.35.5',
         'tomasvotruba/cognitive-complexity' => '1.2.0',
     ],
+    // §13.4 (E-078): SPEC-001 §18 states throughput, so the path of a record
+    // is counted in instructions against the committed baseline, within 1%.
+    'performance' => [
+        'benchmarks' => [
+            'dataflow-pipeline' => ['script' => 'tools/quality/lane-pipeline.php'],
+        ],
+        'modes' => ['opcache', 'jit'],
+        'tolerance' => 0.01,
+        'instruction_baseline' => 'tools/quality/devkit-instructions.json',
+    ],
 ];

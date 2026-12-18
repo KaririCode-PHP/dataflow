@@ -17,6 +17,7 @@ use KaririCode\DataFlow\Core\Sink\JsonSink;
 use KaririCode\DataFlow\Core\Source\ArraySource;
 use KaririCode\DataFlow\Core\Stage\SortStage;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -40,7 +41,8 @@ final class BoundaryBehaviourTest extends TestCase
 
     // ── Schema defaults ──────────────────────────────────────────────────
 
-    public function testUnknownFieldsAreKeptAndNullsRejectedUnlessDeclaredNullable(): void
+    #[Test]
+    public function unknownFieldsAreKeptAndNullsRejectedUnlessDeclaredNullable(): void
     {
         $kept = PipelineSchema::define()->column('a')->apply(new ImmutableRecord(0, ['a' => 1, 'b' => 2]));
         self::assertSame(['a' => 1, 'b' => 2], $kept->record->payload());
@@ -68,7 +70,8 @@ final class BoundaryBehaviourTest extends TestCase
     }
 
     #[DataProvider('strictCases')]
-    public function testStrictModeAcceptsOnlyNativeTypes(SchemaType $type, mixed $value, bool $valid): void
+    #[Test]
+    public function strictModeAcceptsOnlyNativeTypes(SchemaType $type, mixed $value, bool $valid): void
     {
         self::assertSame($valid, PipelineSchema::define()->column('v', $type)->strict()->apply(new ImmutableRecord(0, ['v' => $value]))->isValid());
     }
@@ -97,7 +100,8 @@ final class BoundaryBehaviourTest extends TestCase
     }
 
     #[DataProvider('coercions')]
-    public function testCoercion(SchemaType $type, mixed $input, mixed $expected): void
+    #[Test]
+    public function coercion(SchemaType $type, mixed $input, mixed $expected): void
     {
         $result = self::coerce($type, $input);
 
@@ -118,12 +122,14 @@ final class BoundaryBehaviourTest extends TestCase
     }
 
     #[DataProvider('violations')]
-    public function testViolation(SchemaType $type, mixed $input): void
+    #[Test]
+    public function violation(SchemaType $type, mixed $input): void
     {
         self::assertFalse(self::coerce($type, $input)->isValid());
     }
 
-    public function testStringableAndPaddedDatesCoerce(): void
+    #[Test]
+    public function stringableAndPaddedDatesCoerce(): void
     {
         $stringable = new class implements \Stringable {
             public function __toString(): string
@@ -141,7 +147,8 @@ final class BoundaryBehaviourTest extends TestCase
 
     // ── JsonSink ─────────────────────────────────────────────────────────
 
-    public function testJsonSinkWritesExactJsonLinesAndCountsAcrossFlushes(): void
+    #[Test]
+    public function jsonSinkWritesExactJsonLinesAndCountsAcrossFlushes(): void
     {
         $path = $this->dir . '/out.jsonl';
         $sink = new JsonSink($path);
@@ -161,7 +168,8 @@ final class BoundaryBehaviourTest extends TestCase
         self::assertSame([1, "{\"c\":3}\n"], [$sink->writtenCount(), file_get_contents($path)]);
     }
 
-    public function testJsonSinkSaveModesAgainstExistingAndEmptyFiles(): void
+    #[Test]
+    public function jsonSinkSaveModesAgainstExistingAndEmptyFiles(): void
     {
         $expect = [
             'Overwrite'      => "{\"n\":2}\n",
@@ -190,7 +198,8 @@ final class BoundaryBehaviourTest extends TestCase
         (new JsonSink($empty, saveMode: SaveMode::ErrorIfExists))->open();
     }
 
-    public function testJsonSinkRefusesValuesJsonCannotEncode(): void
+    #[Test]
+    public function jsonSinkRefusesValuesJsonCannotEncode(): void
     {
         $sink = new JsonSink($this->dir . '/bad.jsonl');
         $sink->open();
@@ -206,7 +215,8 @@ final class BoundaryBehaviourTest extends TestCase
 
     // ── SortStage ────────────────────────────────────────────────────────
 
-    public function testSortOrderMatchesTheSpecification(): void
+    #[Test]
+    public function sortOrderMatchesTheSpecification(): void
     {
         self::assertSame([1, 3, null], self::sorted([3, null, 1], new SortStage('n')), 'ascending by default, nulls last');
         self::assertSame([3, 1, null], self::sorted([3, null, 1], new SortStage('n', false)), 'nulls last when descending too');
@@ -216,7 +226,8 @@ final class BoundaryBehaviourTest extends TestCase
 
     // ── Checkpoint ───────────────────────────────────────────────────────
 
-    public function testCheckpointFileIsSanitisedNamedAndZeroIsAValidIndex(): void
+    #[Test]
+    public function checkpointFileIsSanitisedNamedAndZeroIsAValidIndex(): void
     {
         $checkpoint = new Checkpoint('my pipe/x', $this->dir . '/');
         $checkpoint->save(0);

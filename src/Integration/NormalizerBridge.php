@@ -49,7 +49,7 @@ final class NormalizerBridge implements Stage
         $method = $denormalize ? 'denormalize' : 'normalize';
 
         if (!method_exists($normalizer, $method)) {
-            throw StageConfigurationException::invalidConfiguration($this->name(), "normalizer must expose {$method}(array \$data, array \$rules)");
+            throw StageConfigurationException::normalizerMethodMissing($this->name(), $method);
         }
     }
 

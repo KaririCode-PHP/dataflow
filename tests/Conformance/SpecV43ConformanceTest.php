@@ -22,6 +22,7 @@ use KaririCode\DataFlow\Core\Sink\CsvSink;
 use KaririCode\DataFlow\Core\Sink\JsonSink;
 use KaririCode\DataFlow\Core\Sink\XmlSink;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -34,7 +35,8 @@ final class SpecV43ConformanceTest extends TestCase
 
     // ── Documentation (§17, criteria C1–C5) ──────────────────────────────
 
-    public function testEveryTypeDocblockMeetsCriteriaC1ToC4(): void
+    #[Test]
+    public function everyTypeDocblockMeetsCriteriaC1ToC4(): void
     {
         foreach (self::types() as $type) {
             $doc = (string) (new \ReflectionClass($type))->getDocComment();
@@ -48,7 +50,8 @@ final class SpecV43ConformanceTest extends TestCase
 
     // ── Antipatterns (§18, E-042) and hooks (§11, E-040) ─────────────────
 
-    public function testNoZeroArgumentGettersOrSettersAreDeclared(): void
+    #[Test]
+    public function noZeroArgumentGettersOrSettersAreDeclared(): void
     {
         foreach (self::types() as $type) {
             foreach ((new \ReflectionClass($type))->getMethods() as $method) {
@@ -66,7 +69,8 @@ final class SpecV43ConformanceTest extends TestCase
         }
     }
 
-    public function testNoPropertyHooksOnReadonlyState(): void
+    #[Test]
+    public function noPropertyHooksOnReadonlyState(): void
     {
         foreach (self::types() as $type) {
             $class = new \ReflectionClass($type);
@@ -81,7 +85,8 @@ final class SpecV43ConformanceTest extends TestCase
 
     // ── Conformance level (§4) ───────────────────────────────────────────
 
-    public function testLevelOneComponentMakesNoLevelTwoClaims(): void
+    #[Test]
+    public function levelOneComponentMakesNoLevelTwoClaims(): void
     {
         foreach (self::sources() as $path => $code) {
             self::assertStringNotContainsString('P3 (', $code, "{$path}: P3 (Adaptive Context) requires ARFA Level 2");
@@ -91,7 +96,8 @@ final class SpecV43ConformanceTest extends TestCase
 
     // ── Error model (§8.1) ───────────────────────────────────────────────
 
-    public function testEveryStateGuardHasACanXCompanion(): void
+    #[Test]
+    public function everyStateGuardHasACanXCompanion(): void
     {
         $companions = [
             'PipelineException::alreadyRunning' => [[Pipeline::class, 'isRunning'], [BatchPipeline::class, 'isRunning']],
@@ -120,7 +126,8 @@ final class SpecV43ConformanceTest extends TestCase
         }
     }
 
-    public function testEveryFactoryReturnsExactlyTheContractFamilyOfItsKind(): void
+    #[Test]
+    public function everyFactoryReturnsExactlyTheContractFamilyOfItsKind(): void
     {
         $families = [Validation::class, NotFound::class, Configuration::class, Protocol::class, ContainerFailure::class, Runtime::class];
         $expected = [
@@ -133,32 +140,30 @@ final class SpecV43ConformanceTest extends TestCase
         ];
         $checked = 0;
 
-        foreach ([PipelineException::class, StageException::class, SourceException::class, SinkException::class] as $area) {
-            $prefix = substr((new \ReflectionClass($area))->getShortName(), 0, -strlen('Exception'));
+        $areas = [PipelineException::class, StageException::class, SourceException::class, SinkException::class];
 
-            // ADR-021: the factories live on the final classes of the area.
-            foreach (glob(__DIR__ . "/../../src/Exception/{$prefix}*Exception.php") ?: [] as $file) {
-                $class = new \ReflectionClass('KaririCode\\DataFlow\\Exception\\' . basename($file, '.php'));
-                if ($class->isInterface()) {
+        // ADR-022: one final class per failure, whose named constructors build it.
+        foreach (glob(__DIR__ . '/../../src/Exception/*Exception.php') ?: [] as $file) {
+            $class = new \ReflectionClass('KaririCode\\DataFlow\\Exception\\' . basename($file, '.php'));
+            if ($class->isInterface()) {
+                continue;
+            }
+
+            foreach ($class->getMethods(\ReflectionMethod::IS_STATIC) as $factory) {
+                if (!$factory->isPublic() || $factory->getDeclaringClass()->getName() !== $class->getName()) {
                     continue;
                 }
 
-                foreach ($class->getMethods(\ReflectionMethod::IS_STATIC) as $factory) {
-                    if (!$factory->isPublic() || $factory->getDeclaringClass()->getName() !== $class->getName()) {
-                        continue;
-                    }
+                $failure     = $factory->invokeArgs(null, array_map(self::sample(...), $factory->getParameters()));
+                $implemented = array_values(array_filter($families, static fn(string $family): bool => $failure instanceof $family));
 
-                    $failure     = $factory->invokeArgs(null, array_map(self::sample(...), $factory->getParameters()));
-                    $implemented = array_values(array_filter($families, static fn(string $family): bool => $failure instanceof $family));
-
-                    self::assertInstanceOf($area, $failure);
-                    self::assertSame([$expected[$failure->kind->name]], $implemented, "{$class->getShortName()}::{$factory->getName()}()");
-                    ++$checked;
-                }
+                self::assertCount(1, array_filter($areas, static fn(string $area): bool => $failure instanceof $area), $class->getShortName());
+                self::assertSame([$expected[$failure->kind->name]], $implemented, "{$class->getShortName()}::{$factory->getName()}()");
+                ++$checked;
             }
         }
 
-        self::assertSame(26, $checked, 'every factory is checked');
+        self::assertSame(106, $checked, 'every named constructor is checked');
     }
 
     private static function sample(\ReflectionParameter $parameter): mixed
@@ -168,13 +173,15 @@ final class SpecV43ConformanceTest extends TestCase
         return match (true) {
             str_contains($type, 'Throwable') => new \RuntimeException('cause'),
             str_contains($type, 'int')       => 1,
+            $type === 'array'                => ['x'],
             default                          => 'x',
         };
     }
 
     // ── Structure budgets (§13, §29.2) ───────────────────────────────────
 
-    public function testControlStructuresNestAtMostThreeDeep(): void
+    #[Test]
+    public function controlStructuresNestAtMostThreeDeep(): void
     {
         $violations = [];
 
@@ -187,7 +194,8 @@ final class SpecV43ConformanceTest extends TestCase
         self::assertSame([], $violations);
     }
 
-    public function testInheritanceIsShallowAndThereIsNoStaticState(): void
+    #[Test]
+    public function inheritanceIsShallowAndThereIsNoStaticState(): void
     {
         foreach (self::types() as $type) {
             $class = new \ReflectionClass($type);
@@ -205,7 +213,8 @@ final class SpecV43ConformanceTest extends TestCase
         }
     }
 
-    public function testEveryCoversClassTargetExists(): void
+    #[Test]
+    public function everyCoversClassTargetExists(): void
     {
         $files   = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::ROOT . '/tests', \FilesystemIterator::SKIP_DOTS));
         $checked = 0;
@@ -241,7 +250,8 @@ final class SpecV43ConformanceTest extends TestCase
     // ── Security gate (§29.1 composer security) ──────────────────────────
 
     #[Group('security')]
-    public function testRepositoryContainsNoSecrets(): void
+    #[Test]
+    public function repositoryContainsNoSecrets(): void
     {
         $patterns = [
             'private key'     => '/-----BEGIN [A-Z ]*PRIVATE KEY-----/',
@@ -273,7 +283,8 @@ final class SpecV43ConformanceTest extends TestCase
     }
 
     #[Group('security')]
-    public function testDependencyConstraintsAreBoundedAndStable(): void
+    #[Test]
+    public function dependencyConstraintsAreBoundedAndStable(): void
     {
         $composer = json_decode((string) file_get_contents(self::ROOT . '/composer.json'), true, flags: \JSON_THROW_ON_ERROR);
         self::assertIsArray($composer);

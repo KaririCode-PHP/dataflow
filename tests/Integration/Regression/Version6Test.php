@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Tests\Integration\Regression;
 
+use KaririCode\DataFlow\Exception\SinkNotOpenException;
+use KaririCode\DataFlow\Exception\CursorExhaustedException;
+use KaririCode\DataFlow\Exception\PipelineAlreadyRunningException;
 use KaririCode\Contract\Exception\Configuration;
 use KaririCode\Contract\Exception\Runtime;
 use KaririCode\Contract\Resilience\CallNotPermittedException;
@@ -15,12 +18,13 @@ use KaririCode\DataFlow\DataFlow;
 use KaririCode\DataFlow\Exception\PipelineConfigurationException;
 use KaririCode\DataFlow\Exception\SinkConfigurationException;
 use KaririCode\DataFlow\Exception\SourceConfigurationException;
-use KaririCode\DataFlow\Exception\StageValidationException;
+use KaririCode\DataFlow\Exception\InvalidRecordException;
 use KaririCode\DataFlow\Integration\CircuitBreakerBridge;
 use KaririCode\DataFlow\Core\Sink\ArraySink;
 use KaririCode\DataFlow\Core\Source\ArraySource;
 use KaririCode\DataFlow\Core\Stage\MapStage;
 use KaririCode\DataFlow\Tests\Fixture\AttemptsRetryPolicy;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -29,7 +33,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class Version6Test extends TestCase
 {
-    public function testAnOpenCircuitReachesTheRetryPolicyAsTheBreakersRuntimeFailure(): void
+    #[Test]
+    public function anOpenCircuitReachesTheRetryPolicyAsTheBreakersRuntimeFailure(): void
     {
         $policy = new AttemptsRetryPolicy(maxAttempts: 2);
         $result = DataFlow::pipeline()
@@ -46,13 +51,14 @@ final class Version6Test extends TestCase
         self::assertSame(1, $result->deadLetterCount);
     }
 
-    public function testValidationFailuresAreNeverRetried(): void
+    #[Test]
+    public function validationFailuresAreNeverRetried(): void
     {
         $policy = new AttemptsRetryPolicy(maxAttempts: 5);
         $invalid = new class implements Stage {
             public function process(DataRecord $record): StageResult
             {
-                throw StageValidationException::recordInvalid('rules', $record->index(), 'email is required');
+                throw InvalidRecordException::violations('rules', $record->index(), ['email is required']);
             }
 
             public function name(): string
@@ -66,9 +72,10 @@ final class Version6Test extends TestCase
         self::assertCount(1, $policy->seen, 'a Validation-family failure fails the same way again');
     }
 
-    public function testStateGuardsBelongToTheConfigurationFamily(): void
+    #[Test]
+    public function stateGuardsBelongToTheConfigurationFamily(): void
     {
-        foreach ([PipelineConfigurationException::alreadyRunning('p'), SourceConfigurationException::cursorExhausted('s'), SinkConfigurationException::notOpen('k')] as $guard) {
+        foreach ([PipelineAlreadyRunningException::named('p'), CursorExhaustedException::currentCalled('s'), SinkNotOpenException::named('k')] as $guard) {
             self::assertInstanceOf(Configuration::class, $guard);
             self::assertNotInstanceOf(Runtime::class, $guard);
             self::assertFalse((new AttemptsRetryPolicy())->shouldRetry($guard, 1), $guard::class);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Core\Stage;
 
+use KaririCode\DataFlow\Exception\InvalidRecordException;
 use KaririCode\DataFlow\Core\Aggregation\Count;
 use KaririCode\DataFlow\Contract\Aggregation;
 use KaririCode\DataFlow\Contract\BufferingStage;
@@ -12,7 +13,6 @@ use KaririCode\DataFlow\Core\ImmutableRecord;
 use KaririCode\DataFlow\Core\StageResult;
 use KaririCode\DataFlow\Exception\StageConfigurationException;
 use KaririCode\DataFlow\Exception\StageException;
-use KaririCode\DataFlow\Exception\StageValidationException;
 
 /**
  * Hash aggregation: groups records by key fields and aggregates each group.
@@ -68,11 +68,11 @@ final class GroupByStage implements BufferingStage
         private readonly string $stageName    = 'group-by',
     ) {
         if ($groupKeys === [] || !array_all($groupKeys, static fn(mixed $k): bool => is_string($k) && $k !== '')) {
-            throw StageConfigurationException::invalidConfiguration($stageName, 'at least one non-empty group key field is required');
+            throw StageConfigurationException::noGroupKey($stageName);
         }
 
         if (!array_all($aggregations, static fn(mixed $a): bool => $a instanceof Aggregation)) {
-            throw StageConfigurationException::invalidConfiguration($stageName, 'aggregations must implement Aggregation');
+            throw StageConfigurationException::aggregationNotAnAggregation($stageName);
         }
 
         $outputs = array_map(static fn(Aggregation $a): string => $a->outputField(), $aggregations);
@@ -82,10 +82,7 @@ final class GroupByStage implements BufferingStage
         ]);
 
         if ($clashes !== []) {
-            throw StageConfigurationException::invalidConfiguration(
-                $stageName,
-                'aggregation output fields collide: ' . implode(', ', $clashes),
-            );
+            throw StageConfigurationException::aggregationOutputsCollide($stageName, array_values(array_map(strval(...), $clashes)));
         }
     }
 
@@ -120,11 +117,7 @@ final class GroupByStage implements BufferingStage
         $payload = $record->payload();
 
         if (!is_array($payload)) {
-            throw StageValidationException::recordInvalid(
-                stageName: $this->stageName,
-                recordIndex: $record->index(),
-                reason: 'payload must be an array, got ' . get_debug_type($payload),
-            );
+            throw InvalidRecordException::payloadNotAnArray(stageName: $this->stageName, recordIndex: $record->index(), payload: $payload);
         }
 
         $keys = [];

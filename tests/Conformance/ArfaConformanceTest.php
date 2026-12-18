@@ -17,6 +17,7 @@ use KaririCode\DataFlow\Core\Stage\GroupByStage;
 use KaririCode\DataFlow\Core\Stage\LimitStage;
 use KaririCode\DataFlow\Core\Stage\SortStage;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -67,14 +68,16 @@ final class ArfaConformanceTest extends TestCase
 
     // ── Files ────────────────────────────────────────────────────────────
 
-    public function testEveryFileDeclaresStrictTypes(): void
+    #[Test]
+    public function everyFileDeclaresStrictTypes(): void
     {
         foreach (self::files() as $path => $code) {
             self::assertStringContainsString('declare(strict_types=1);', $code, $path);
         }
     }
 
-    public function testOneSymbolPerFileMatchingPsr4Path(): void
+    #[Test]
+    public function oneSymbolPerFileMatchingPsr4Path(): void
     {
         foreach (self::files() as $path => $code) {
             self::assertSame(1, preg_match_all('/^(?:final |abstract |readonly )*(?:class|interface|enum|trait) \w+/m', $code), $path);
@@ -83,7 +86,8 @@ final class ArfaConformanceTest extends TestCase
         self::assertCount(count(self::files()), self::classes());
     }
 
-    public function testSectionMarkersAreSeventyTwoCharacters(): void
+    #[Test]
+    public function sectionMarkersAreSeventyTwoCharacters(): void
     {
         foreach (self::files() as $path => $code) {
             foreach (explode("\n", $code) as $number => $line) {
@@ -94,7 +98,8 @@ final class ArfaConformanceTest extends TestCase
         }
     }
 
-    public function testDocblocksCarrySinceAndArfaReferenceWithoutLegacyTags(): void
+    #[Test]
+    public function docblocksCarrySinceAndArfaReferenceWithoutLegacyTags(): void
     {
         foreach (self::classes() as $class) {
             $doc = (string) $class->getDocComment();
@@ -108,7 +113,8 @@ final class ArfaConformanceTest extends TestCase
 
     // ── Types ────────────────────────────────────────────────────────────
 
-    public function testConcreteClassesAreFinal(): void
+    #[Test]
+    public function concreteClassesAreFinal(): void
     {
         foreach (self::classes() as $class) {
             if ($class->isInterface() || $class->isEnum() || $class->isAbstract()) {
@@ -118,7 +124,8 @@ final class ArfaConformanceTest extends TestCase
         }
     }
 
-    public function testNamingRules(): void
+    #[Test]
+    public function namingRules(): void
     {
         foreach (self::classes() as $class) {
             self::assertDoesNotMatchRegularExpression('/Interface$/', $class->getShortName());
@@ -126,7 +133,8 @@ final class ArfaConformanceTest extends TestCase
         }
     }
 
-    public function testEnumsArePure(): void
+    #[Test]
+    public function enumsArePure(): void
     {
         foreach (self::classes() as $class) {
             if ($class->isEnum() && $class->getName() !== DfCode::class) {
@@ -138,7 +146,8 @@ final class ArfaConformanceTest extends TestCase
         self::assertTrue((new \ReflectionEnum(DfCode::class))->isBacked());
     }
 
-    public function testValueObjectsEventsAndAttributesAreReadonly(): void
+    #[Test]
+    public function valueObjectsEventsAndAttributesAreReadonly(): void
     {
         $readonly = ['Core\\ImmutableRecord', 'Core\\StageResult', 'Core\\PipelineResult', 'Core\\PipelineDefinition',
             'Core\\Schema\\PipelineSchema', 'Core\\Schema\\SchemaColumn', 'Core\\Schema\\SchemaViolation', 'Core\\Schema\\SchemaResult', 'PipelineRunnerProxy'];
@@ -151,7 +160,8 @@ final class ArfaConformanceTest extends TestCase
         }
     }
 
-    public function testNoSerializationAntipatterns(): void
+    #[Test]
+    public function noSerializationAntipatterns(): void
     {
         foreach (self::classes() as $class) {
             foreach (['toArray', 'fromArray', 'jsonSerialize'] as $method) {
@@ -160,7 +170,8 @@ final class ArfaConformanceTest extends TestCase
         }
     }
 
-    public function testCapabilityContractsCoverStatefulStages(): void
+    #[Test]
+    public function capabilityContractsCoverStatefulStages(): void
     {
         self::assertTrue(is_subclass_of(BufferingStage::class, StatefulStage::class));
 
@@ -171,7 +182,8 @@ final class ArfaConformanceTest extends TestCase
 
     // ── Exceptions ───────────────────────────────────────────────────────
 
-    public function testEveryFailureIsAFinalClassOnAFamilyBaseInOneArea(): void
+    #[Test]
+    public function everyFailureIsAFinalClassOnAFamilyBaseInOneArea(): void
     {
         $areas    = [PipelineException::class, StageException::class, SourceException::class, SinkException::class];
         $failures = 0;
@@ -192,7 +204,7 @@ final class ArfaConformanceTest extends TestCase
             ++$failures;
         }
 
-        self::assertSame(13, $failures, 'four areas, one class per family each uses');
+        self::assertSame(24, $failures, 'four areas, one final class per failure (ADR-022)');
 
         foreach ($areas as $area) {
             self::assertTrue((new \ReflectionClass($area))->isInterface(), $area);
@@ -200,7 +212,8 @@ final class ArfaConformanceTest extends TestCase
         }
     }
 
-    public function testCodesLiveInDfCodeInsideTheComponentRange(): void
+    #[Test]
+    public function codesLiveInDfCodeInsideTheComponentRange(): void
     {
         foreach (self::classes() as $class) {
             if ($class->isSubclassOf(DataFlowException::class) || $class->getName() === DataFlowException::class) {
@@ -214,7 +227,8 @@ final class ArfaConformanceTest extends TestCase
         }
     }
 
-    public function testEveryFactoryProducesItsCodeAsIntegerAndMessagePrefix(): void
+    #[Test]
+    public function everyFactoryProducesItsCodeAsIntegerAndMessagePrefix(): void
     {
         foreach (self::classes() as $class) {
             if (!$class->isSubclassOf(DataFlowException::class)) {
@@ -224,10 +238,11 @@ final class ArfaConformanceTest extends TestCase
                 if ($factory->getDeclaringClass()->getName() !== $class->getName()) {
                     continue;
                 }
-                $args = array_map(static fn(\ReflectionParameter $p): mixed => match ((string) $p->getType()) {
-                    'int'        => 7,
-                    '\Throwable', 'Throwable' => new \RuntimeException('cause'),
-                    default      => 'x',
+                $args = array_map(static fn(\ReflectionParameter $p): mixed => match (ltrim((string) $p->getType(), '?\\')) {
+                    'int'       => 7,
+                    'Throwable' => new \RuntimeException('cause'),
+                    'array'     => ['x'],
+                    default     => 'x',
                 }, $factory->getParameters());
 
                 $exception = $factory->invokeArgs(null, $args);
@@ -240,7 +255,8 @@ final class ArfaConformanceTest extends TestCase
         }
     }
 
-    public function testNoBareExceptionConstructionAtThrowSites(): void
+    #[Test]
+    public function noBareExceptionConstructionAtThrowSites(): void
     {
         foreach (self::files() as $path => $code) {
             self::assertDoesNotMatchRegularExpression('/throw\s+new\s/', $code, "{$path}: use a named factory (Spec V4.0 §7)");
@@ -249,7 +265,8 @@ final class ArfaConformanceTest extends TestCase
 
     // ── Package ──────────────────────────────────────────────────────────
 
-    public function testComposerDeclaresConformanceAndOnlyInterfacePackagesAtRuntime(): void
+    #[Test]
+    public function composerDeclaresConformanceAndOnlyInterfacePackagesAtRuntime(): void
     {
         $composer = self::json(__DIR__ . '/../../composer.json');
         $declared = $composer['extra']['kariricode'] ?? [];
@@ -257,7 +274,7 @@ final class ArfaConformanceTest extends TestCase
         // Spec V4.3 §4 / gate G4: arfa.level and asvs.level are required; spec is recommended (E-044).
         self::assertSame(['version' => '1.3', 'level' => 1], $declared['arfa'] ?? null, 'synchronous component: ARFA L1 (Structural)');
         self::assertSame(['version' => '5.0', 'level' => 2], $declared['asvs'] ?? null);
-        self::assertSame('4.6.0', $declared['spec'] ?? null);
+        self::assertSame('4.8.1', $declared['spec'] ?? null);
         self::assertArrayNotHasKey('arfa', $composer['extra'], 'the V4.0 top-level extra.arfa block is superseded');
 
         // Runtime dependencies: kariricode/contract and the PSR interfaces (ADR-019), all
@@ -279,7 +296,8 @@ final class ArfaConformanceTest extends TestCase
         }
     }
 
-    public function testKaririCodeDevkitInstallsThePinnedToolchain(): void
+    #[Test]
+    public function kaririCodeDevkitInstallsThePinnedToolchain(): void
     {
         $devkit = require __DIR__ . '/../../devkit.php';
         self::assertIsArray($devkit);

@@ -27,7 +27,7 @@ namespace KaririCode\DataFlow\Exception;
  *
  * Example:
  *
- *    throw SourceNotFoundException::fileNotFound($path);
+ *    throw SourceFileNotFoundException::atPath($path);
  *
  * References: Spec V4.3.3 §8.4; ADR-018, ADR-021.
  *

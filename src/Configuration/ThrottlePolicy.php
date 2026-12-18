@@ -37,7 +37,7 @@ final readonly class ThrottlePolicy
         public int $maxWaitSeconds = 60,
     ) {
         if ($cost < 1 || $maxWaitSeconds < 0) {
-            throw SourceConfigurationException::invalidConfiguration('throttle', 'cost must be >= 1 and maxWaitSeconds >= 0');
+            throw SourceConfigurationException::throttleOutOfRange();
         }
     }
 }

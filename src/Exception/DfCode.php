@@ -56,6 +56,7 @@ enum DfCode: int implements ErrorCode
     case StageFailed = 5110;
     case StageProcessingFailed = 5111;
     case StageMisconfigured = 5112;
+    case RecordInvalid = 5113;
     case SourceOpenFailed = 5120;
     case SourceReadError = 5121;
     case SourceFileNotFound = 5122;
@@ -67,6 +68,8 @@ enum DfCode: int implements ErrorCode
     case SinkMisconfigured = 5132;
     case UnsupportedValue = 5133;
     case SinkNotOpen = 5134;
+    case SinkRecordRejected = 5135;
+    case SinkIoFailed = 5136;
 
     #[\Override]
     public static function prefix(): string

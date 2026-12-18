@@ -28,7 +28,7 @@ namespace KaririCode\DataFlow\Exception;
  *
  * Example:
  *
- *    throw StageValidationException::recordInvalid($this->name(), $record->index(), 'amount must be positive');
+ *    throw InvalidRecordException::violations($this->name(), $record->index(), ['amount: must be positive']);
  *
  * References: Spec V4.3.3 §8.4; ADR-018, ADR-021.
  *

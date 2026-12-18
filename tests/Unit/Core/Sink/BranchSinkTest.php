@@ -8,6 +8,7 @@ use KaririCode\DataFlow\Core\ImmutableRecord;
 use KaririCode\DataFlow\Exception\SinkException;
 use KaririCode\DataFlow\Core\Sink\ArraySink;
 use KaririCode\DataFlow\Core\Sink\BranchSink;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class BranchSinkTest extends TestCase
@@ -18,7 +19,8 @@ final class BranchSinkTest extends TestCase
         return $deadLetter ? $r->withDeadLetter('test') : $r;
     }
 
-    public function testValidInvalidRouting(): void
+    #[Test]
+    public function validInvalidRouting(): void
     {
         $valid   = new ArraySink();
         $invalid = new ArraySink();
@@ -35,7 +37,8 @@ final class BranchSinkTest extends TestCase
         $this->assertSame('Alice', $valid->records()[0]->payload()['name']);
     }
 
-    public function testCustomPredicateRouting(): void
+    #[Test]
+    public function customPredicateRouting(): void
     {
         $brSink = new ArraySink();
         $usSink = new ArraySink();
@@ -54,7 +57,8 @@ final class BranchSinkTest extends TestCase
         $this->assertCount(1, $usSink->records());
     }
 
-    public function testNoMatchingPredicateThrows(): void
+    #[Test]
+    public function noMatchingPredicateThrows(): void
     {
         $sink = BranchSink::pairs([
             [fn($r) => false, new ArraySink()],
@@ -65,7 +69,8 @@ final class BranchSinkTest extends TestCase
         $sink->write($this->record(['x' => 1]));
     }
 
-    public function testAddBranchChaining(): void
+    #[Test]
+    public function addBranchChaining(): void
     {
         $a    = new ArraySink();
         $b    = new ArraySink();
@@ -81,7 +86,8 @@ final class BranchSinkTest extends TestCase
         $this->assertCount(1, $b->records());
     }
 
-    public function testBranchSinkName(): void
+    #[Test]
+    public function branchSinkName(): void
     {
         $sink = BranchSink::validInvalid(new ArraySink(), new ArraySink());
         $this->assertSame('branch', $sink->name());

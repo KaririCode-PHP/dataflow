@@ -18,7 +18,8 @@ use KaririCode\DataFlow\Core\StageResult;
 use KaririCode\DataFlow\Exception\DfCode;
 use KaririCode\DataFlow\Exception\SourceException;
 use KaririCode\DataFlow\Exception\StageException;
-use KaririCode\DataFlow\Exception\StageValidationException;
+use KaririCode\DataFlow\Exception\InvalidRecordException;
+use KaririCode\DataFlow\Exception\SourceReadFailedException;
 use KaririCode\DataFlow\Integration\LoggingBridge;
 use KaririCode\DataFlow\Integration\RateLimiterBridge;
 use KaririCode\DataFlow\Core\Pipeline\PipelineBuilder;
@@ -28,6 +29,7 @@ use KaririCode\DataFlow\Core\Stage\FlatMapStage;
 use KaririCode\DataFlow\Core\Stage\MapStage;
 use KaririCode\DataFlow\Core\Stage\SortStage;
 use KaririCode\DataFlow\Tests\Fixture\RecordingLogger;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -37,7 +39,8 @@ final class DecoratorContractTest extends TestCase
 {
     // ── LoggingBridge ────────────────────────────────────────────────────
 
-    public function testEveryOutcomeIsLoggedWithTheFullCorrelationContext(): void
+    #[Test]
+    public function everyOutcomeIsLoggedWithTheFullCorrelationContext(): void
     {
         $cases = [
             'skip'        => [StageResult::skip(...), 'info', 'stage.skipped', 'Skip'],
@@ -61,7 +64,8 @@ final class DecoratorContractTest extends TestCase
         }
     }
 
-    public function testContinueIsSilentUnlessRequested(): void
+    #[Test]
+    public function continueIsSilentUnlessRequested(): void
     {
         $quiet = self::logger();
         (new LoggingBridge($quiet, new MapStage(static fn(array $p): array => $p)))->process(new ImmutableRecord(0, []));
@@ -72,25 +76,27 @@ final class DecoratorContractTest extends TestCase
         self::assertSame(['debug', 'stage.ok'], [$verbose->records[0][0], $verbose->records[0][1]]);
     }
 
-    public function testExceptionsAreLoggedWithContextClassCodeAndKind(): void
+    #[Test]
+    public function exceptionsAreLoggedWithContextClassCodeAndKind(): void
     {
         $logger = self::logger();
-        $bridge = new LoggingBridge($logger, self::stage(static fn(): never => throw StageValidationException::recordInvalid('probe', 3, 'bad')));
+        $bridge = new LoggingBridge($logger, self::stage(static fn(): never => throw InvalidRecordException::violations('probe', 3, ['bad'])));
 
         try {
             $bridge->process(new ImmutableRecord(3, []));
             self::fail('the exception must propagate unchanged');
         } catch (StageException $e) {
-            self::assertSame(DfCode::StageProcessingFailed->value, $e->getCode());
+            self::assertSame(DfCode::RecordInvalid->value, $e->getCode());
         }
 
         [, $message, $context] = $logger->records[0];
         self::assertSame('stage.exception', $message);
         self::assertSame(['trace_id', 'pipeline', 'stage', 'index', 'elapsed_us', 'error_class', 'error_code', 'error_kind'], array_keys($context));
-        self::assertSame([StageValidationException::class, 5111, 'Validation'], [$context['error_class'], $context['error_code'], $context['error_kind']]);
+        self::assertSame([InvalidRecordException::class, 5113, 'Validation'], [$context['error_class'], $context['error_code'], $context['error_kind']]);
     }
 
-    public function testReasonCodesAreOnlyTakenFromTheReasonPrefix(): void
+    #[Test]
+    public function reasonCodesAreOnlyTakenFromTheReasonPrefix(): void
     {
         foreach (['see [DF_5111] later' => 'unspecified', 'plain words' => 'unspecified', '[DF_5106] rejected' => 'DF_5106'] as $reason => $code) {
             $logger = self::logger();
@@ -101,7 +107,8 @@ final class DecoratorContractTest extends TestCase
         }
     }
 
-    public function testLifecycleCallsReachTheInnerStage(): void
+    #[Test]
+    public function lifecycleCallsReachTheInnerStage(): void
     {
         $inner = new class implements StatefulStage, RunAware {
             public int $resets = 0;
@@ -136,7 +143,8 @@ final class DecoratorContractTest extends TestCase
         self::assertSame([1, $run], [$inner->resets, $inner->run]);
     }
 
-    public function testRefusesBufferingAndExpandingStages(): void
+    #[Test]
+    public function refusesBufferingAndExpandingStages(): void
     {
         $refused = [
             [self::logger(), SortStage::by('a')],
@@ -155,7 +163,8 @@ final class DecoratorContractTest extends TestCase
 
     // ── RateLimiterBridge ────────────────────────────────────────────────
 
-    public function testWaitingStopsExactlyAtTheBudget(): void
+    #[Test]
+    public function waitingStopsExactlyAtTheBudget(): void
     {
         $limiter = self::denyingLimiter(retryAfter: 1);
         $source  = new RateLimiterBridge(new ArraySource([['a' => 1]]), $limiter, new ThrottlePolicy(key: 'k', maxWaitSeconds: 2));
@@ -164,8 +173,10 @@ final class DecoratorContractTest extends TestCase
         try {
             iterator_to_array($source->cursor());
             self::fail('a limiter that never admits must abort the run');
-        } catch (SourceException $e) {
-            self::assertStringContainsString("key 'k' after waiting 2s", $e->getMessage());
+        } catch (SourceReadFailedException $e) {
+            self::assertSame(2, $e->waitedSeconds);
+            self::assertStringContainsString('the rate limit held after a wait of 2 s', $e->getMessage());
+            self::assertStringNotContainsString("'k'", $e->getMessage(), 'the key of the limiter stays out of the message (E-047)');
         }
 
         $elapsed = (hrtime(true) - $started) / 1e9;
@@ -174,7 +185,8 @@ final class DecoratorContractTest extends TestCase
         self::assertLessThan(3.5, $elapsed);
     }
 
-    public function testAZeroRetryAfterStillCountsAsOneSecondOfWaiting(): void
+    #[Test]
+    public function aZeroRetryAfterStillCountsAsOneSecondOfWaiting(): void
     {
         $limiter = self::denyingLimiter(retryAfter: 0);
         $source  = new RateLimiterBridge(new ArraySource([['a' => 1]]), $limiter, new ThrottlePolicy(maxWaitSeconds: 0));
@@ -183,7 +195,8 @@ final class DecoratorContractTest extends TestCase
         iterator_to_array($source->cursor());
     }
 
-    public function testOpenAndNameDelegateToTheInnerSource(): void
+    #[Test]
+    public function openAndNameDelegateToTheInnerSource(): void
     {
         $inner = new class implements Source {
             public bool $opened = false;

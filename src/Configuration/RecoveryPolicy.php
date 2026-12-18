@@ -39,7 +39,7 @@ final readonly class RecoveryPolicy
         public ?Checkpoint $checkpoint = null,
     ) {
         if ($deadLetterCapacity < 0) {
-            throw PipelineConfigurationException::invalidConfiguration('recovery', "dead-letter capacity must be >= 0, got {$deadLetterCapacity}");
+            throw PipelineConfigurationException::deadLetterCapacityNegative('recovery');
         }
     }
 }

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Core\Stage;
 
+use KaririCode\DataFlow\Exception\InvalidRecordException;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\Stage;
 use KaririCode\DataFlow\Core\StageResult;
-use KaririCode\DataFlow\Exception\StageValidationException;
 
 /**
  * Renames payload fields according to a mapping.
@@ -65,11 +65,7 @@ final class RenameStage implements Stage
             $target = is_string($key) ? ($this->map[$key] ?? $key) : $key;
 
             if (array_key_exists($target, $renamed)) {
-                throw StageValidationException::recordInvalid(
-                    stageName: $this->stageName,
-                    recordIndex: $record->index(),
-                    reason: "renaming would overwrite field '{$target}'",
-                );
+                throw InvalidRecordException::renameWouldOverwrite(stageName: $this->stageName, recordIndex: $record->index(), field: (string) $target);
             }
 
             $renamed[$target] = $value;

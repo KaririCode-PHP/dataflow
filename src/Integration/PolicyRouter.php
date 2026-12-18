@@ -4,15 +4,16 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Integration;
 
+use KaririCode\DataFlow\Exception\StageProcessingFailedException;
+use KaririCode\DataFlow\Exception\StageFailedException;
 use KaririCode\DataFlow\Contract\DataRecord;
+use KaririCode\DataFlow\Core\FailureDetail;
 use KaririCode\DataFlow\Core\StageResult;
 use KaririCode\DataFlow\Enum\ErrorPolicy;
+use KaririCode\DataFlow\Exception\InvalidRecordException;
 use KaririCode\DataFlow\Exception\PipelineException;
-use KaririCode\DataFlow\Exception\PipelineRuntimeException;
 use KaririCode\DataFlow\Exception\StageConfigurationException;
 use KaririCode\DataFlow\Exception\StageException;
-use KaririCode\DataFlow\Exception\StageRuntimeException;
-use KaririCode\DataFlow\Exception\StageValidationException;
 
 /**
  * Maps a bridge-level ErrorPolicy onto a StageResult or a halt.
@@ -32,7 +33,7 @@ use KaririCode\DataFlow\Exception\StageValidationException;
  *
  * Example:
  *
- *    return PolicyRouter::invalid($this->onFailure, $this->stageName, $record, $reason);
+ *    return PolicyRouter::invalid(policy: $this->onFailure, record: $record, error: $failure);
  *
  * @since 4.2.0
  *
@@ -47,23 +48,23 @@ final class PolicyRouter
     {
         $error = $cause instanceof StageException
             ? $cause
-            : StageRuntimeException::processingFailed(stageName: $stage, recordIndex: $record->index(), cause: $cause);
+            : StageProcessingFailedException::onRecord(stageName: $stage, recordIndex: $record->index(), cause: $cause);
 
         return self::route(policy: $policy, stage: $stage, record: $record, error: $error);
     }
 
-    /** Route a record the engine reported as invalid. */
-    public static function invalid(ErrorPolicy $policy, string $stage, DataRecord $record, string $reason): StageResult
+    /** Route a record the engine reported as invalid, with the rule it broke. */
+    public static function invalid(ErrorPolicy $policy, DataRecord $record, InvalidRecordException $error): StageResult
     {
-        return self::route(policy: $policy, stage: $stage, record: $record, error: StageValidationException::recordInvalid(stageName: $stage, recordIndex: $record->index(), reason: $reason));
+        return self::route(policy: $policy, stage: $error->stageName, record: $record, error: $error);
     }
 
     private static function route(ErrorPolicy $policy, string $stage, DataRecord $record, StageException $error): StageResult
     {
         return match ($policy) {
-            ErrorPolicy::Fail       => throw PipelineRuntimeException::stageFailed($stage, $error),
-            ErrorPolicy::Skip       => StageResult::skip($record, $error->getMessage()),
-            ErrorPolicy::DeadLetter => StageResult::deadLetter($record, $error->getMessage()),
+            ErrorPolicy::Fail       => throw StageFailedException::halted($stage, $error),
+            ErrorPolicy::Skip       => StageResult::skip($record, FailureDetail::of($error)),
+            ErrorPolicy::DeadLetter => StageResult::deadLetter($record, FailureDetail::of($error)),
         };
     }
 
@@ -92,10 +93,7 @@ final class PolicyRouter
             }
         }
 
-        throw StageConfigurationException::invalidConfiguration(
-            $stage,
-            "{$method}() returned " . get_debug_type($result) . "; expected an array or a result exposing \${$field}",
-        );
+        throw StageConfigurationException::bridgeResultUnsupported(stageName: $stage, method: $method, field: $field, result: $result);
     }
 
     /** @return list<\Closure(object): mixed> */

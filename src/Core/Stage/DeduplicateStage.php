@@ -70,7 +70,7 @@ final class DeduplicateStage implements StatefulStage
         private readonly int $capacity = 1_000_000,
     ) {
         if ($capacity < 1) {
-            throw StageConfigurationException::invalidConfiguration($stageName, "capacity must be >= 1, got {$capacity}");
+            throw StageConfigurationException::capacityBelowOne($stageName);
         }
 
         $this->fingerprint = $fingerprint(...);
@@ -90,7 +90,7 @@ final class DeduplicateStage implements StatefulStage
         $fields = array_values($fields);
 
         if ($fields === []) {
-            throw StageConfigurationException::invalidConfiguration('deduplicate', 'at least one field is required');
+            throw StageConfigurationException::noDeduplicationField('deduplicate');
         }
 
         return new self(

@@ -1,0 +1,14 @@
+{
+    "schema_version": "1.0",
+    "php_version": "8.4.28",
+    "lanes": {
+        "dataflow-pipeline/jit": {
+            "instructions": 33696163,
+            "ratio": null
+        },
+        "dataflow-pipeline/opcache": {
+            "instructions": 43592349,
+            "ratio": null
+        }
+    }
+}

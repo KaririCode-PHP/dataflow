@@ -43,7 +43,7 @@ final class LimitStage implements StatefulStage
         private readonly string $stageName = 'limit',
     ) {
         if ($limit < 1) {
-            throw StageConfigurationException::invalidConfiguration($stageName, "limit must be ≥ 1, got {$limit}");
+            throw StageConfigurationException::limitBelowOne($stageName);
         }
     }
 

@@ -53,10 +53,7 @@ final readonly class TraceId
     public static function from(string $value): self
     {
         if (preg_match('/^[0-9a-f]{32}$/', $value) !== 1 || $value === self::INVALID) {
-            throw PipelineConfigurationException::invalidConfiguration(
-                'trace',
-                'trace id must be 32 lowercase hexadecimal characters and not all zeros (W3C Trace Context)',
-            );
+            throw PipelineConfigurationException::malformedTraceId();
         }
 
         return new self($value);

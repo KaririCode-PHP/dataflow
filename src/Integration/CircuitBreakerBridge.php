@@ -67,10 +67,7 @@ final readonly class CircuitBreakerBridge implements StatefulStage, RunAware
         $result = $this->circuitBreaker->execute(fn(): StageResult => $this->inner->process($record));
 
         if (!$result instanceof StageResult) {
-            throw StageConfigurationException::invalidConfiguration(
-                $this->inner->name(),
-                'circuit breaker must return the guarded callable result, got ' . get_debug_type($result),
-            );
+            throw StageConfigurationException::circuitBreakerResultUnsupported($this->inner->name(), $result);
         }
 
         return $result;

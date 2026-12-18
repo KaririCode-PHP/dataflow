@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Integration;
 
+use KaririCode\DataFlow\Exception\InvalidRecordException;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\Stage;
 use KaririCode\DataFlow\Core\StageResult;
@@ -57,7 +58,7 @@ final readonly class ObjectNormalizerBridge implements Stage
     public static function hydrate(object $normalizer, string $class, ErrorPolicy $onFailure = ErrorPolicy::DeadLetter): self
     {
         if (!method_exists($normalizer, 'denormalize') || !class_exists($class)) {
-            throw StageConfigurationException::invalidConfiguration('hydrate', 'normalizer must expose denormalize(array $data, string $class), and the class must exist');
+            throw StageConfigurationException::denormalizerMissing('hydrate');
         }
 
         return new self(normalizer: $normalizer, class: $class, onFailure: $onFailure);
@@ -66,7 +67,7 @@ final readonly class ObjectNormalizerBridge implements Stage
     public static function extract(object $normalizer, ErrorPolicy $onFailure = ErrorPolicy::DeadLetter): self
     {
         if (!method_exists($normalizer, 'normalize')) {
-            throw StageConfigurationException::invalidConfiguration('extract', 'normalizer must expose normalize(object $object)');
+            throw StageConfigurationException::objectNormalizerMissing('extract');
         }
 
         return new self(normalizer: $normalizer, class: null, onFailure: $onFailure);
@@ -77,10 +78,12 @@ final readonly class ObjectNormalizerBridge implements Stage
     {
         $payload = $record->payload();
 
-        if ($this->class === null ? !is_object($payload) : !is_array($payload)) {
-            $expected = $this->class === null ? 'an object' : 'an array';
+        if ($this->class === null && !is_object($payload)) {
+            return PolicyRouter::invalid(policy: $this->onFailure, record: $record, error: InvalidRecordException::payloadNotAnObject(stageName: $this->name(), recordIndex: $record->index(), payload: $payload));
+        }
 
-            return PolicyRouter::invalid(policy: $this->onFailure, stage: $this->name(), record: $record, reason: "expected {$expected} payload, got " . get_debug_type($payload));
+        if ($this->class !== null && !is_array($payload)) {
+            return PolicyRouter::invalid(policy: $this->onFailure, record: $record, error: InvalidRecordException::payloadNotAnArray(stageName: $this->name(), recordIndex: $record->index(), payload: $payload));
         }
 
         try {
@@ -94,7 +97,7 @@ final readonly class ObjectNormalizerBridge implements Stage
         $valid = $this->class === null ? is_array($converted) : $converted instanceof $this->class;
 
         if (!$valid) {
-            throw StageConfigurationException::invalidConfiguration($this->name(), 'the normalizer returned ' . get_debug_type($converted));
+            throw StageConfigurationException::normalizerResultUnsupported($this->name(), $converted);
         }
 
         return StageResult::continue($record->withPayload($converted));

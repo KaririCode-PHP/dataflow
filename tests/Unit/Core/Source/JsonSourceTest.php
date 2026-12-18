@@ -7,12 +7,14 @@ namespace KaririCode\DataFlow\Tests\Unit\Core\Source;
 use KaririCode\DataFlow\Exception\SourceException;
 use KaririCode\DataFlow\Core\Source\JsonSource;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(\KaririCode\DataFlow\Core\Source\JsonSource::class)]
 final class JsonSourceTest extends TestCase
 {
-    public function testJsonlModeReadsOneObjectPerLine(): void
+    #[Test]
+    public function jsonlModeReadsOneObjectPerLine(): void
     {
         $path = $this->writeTempFile(
             '{"id":1,"name":"Alice"}' . "\n"
@@ -34,7 +36,8 @@ final class JsonSourceTest extends TestCase
         self::assertNull($source->count());
     }
 
-    public function testJsonlModeEmitsMalformedLinesAsRawStrings(): void
+    #[Test]
+    public function jsonlModeEmitsMalformedLinesAsRawStrings(): void
     {
         $path = $this->writeTempFile('{"ok":true}' . "\n" . 'not-valid-json' . "\n");
 
@@ -51,7 +54,8 @@ final class JsonSourceTest extends TestCase
         self::assertSame('not-valid-json', $payloads[1]);
     }
 
-    public function testArrayModeReadsTopLevelArray(): void
+    #[Test]
+    public function arrayModeReadsTopLevelArray(): void
     {
         $path = $this->writeTempFile(json_encode([
             ['id' => 1],
@@ -71,7 +75,8 @@ final class JsonSourceTest extends TestCase
         self::assertSame(['id' => 3], $payloads[2]);
     }
 
-    public function testThrowsForMissingFile(): void
+    #[Test]
+    public function throwsForMissingFile(): void
     {
         $this->expectException(SourceException::class);
 
@@ -79,7 +84,8 @@ final class JsonSourceTest extends TestCase
         $source->open();
     }
 
-    public function testNameContainsFilename(): void
+    #[Test]
+    public function nameContainsFilename(): void
     {
         $path   = $this->writeTempFile('');
         $source = new JsonSource($path);

@@ -14,6 +14,7 @@ use KaririCode\DataFlow\Core\Stage\MapStage;
 use KaririCode\DataFlow\Core\Stage\TapStage;
 use KaririCode\DataFlow\Core\Stage\ValidateStage;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(\KaririCode\DataFlow\Core\Stage\FilterStage::class)]
@@ -26,7 +27,8 @@ final class StageTest extends TestCase
 {
     // ── FilterStage ──────────────────────────────────────────────────────
 
-    public function testFilterPassesMatchingRecord(): void
+    #[Test]
+    public function filterPassesMatchingRecord(): void
     {
         $stage  = new FilterStage(fn($p): bool => $p['active']);
         $record = new ImmutableRecord(0, ['active' => true]);
@@ -36,7 +38,8 @@ final class StageTest extends TestCase
         self::assertSame(StageOutcome::Continue, $result->outcome);
     }
 
-    public function testFilterDropsNonMatchingRecord(): void
+    #[Test]
+    public function filterDropsNonMatchingRecord(): void
     {
         $stage  = new FilterStage(fn($p): bool => $p['active']);
         $record = new ImmutableRecord(0, ['active' => false]);
@@ -47,7 +50,8 @@ final class StageTest extends TestCase
         self::assertSame('filtered by predicate', $result->reason);
     }
 
-    public function testFilterHasCustomName(): void
+    #[Test]
+    public function filterHasCustomName(): void
     {
         $stage = new FilterStage(fn($p): bool => true, 'my-filter');
         self::assertSame('my-filter', $stage->name());
@@ -55,7 +59,8 @@ final class StageTest extends TestCase
 
     // ── MapStage ─────────────────────────────────────────────────────────
 
-    public function testMapTransformsPayload(): void
+    #[Test]
+    public function mapTransformsPayload(): void
     {
         $stage  = new MapStage(fn(array $p): array => [...$p, 'email' => strtolower($p['email'])]);
         $record = new ImmutableRecord(0, ['email' => 'TEST@EXAMPLE.COM']);
@@ -66,7 +71,8 @@ final class StageTest extends TestCase
         self::assertSame('test@example.com', $result->record->payload()['email']);
     }
 
-    public function testMapOriginalRecordUnchanged(): void
+    #[Test]
+    public function mapOriginalRecordUnchanged(): void
     {
         $stage    = new MapStage(fn($p): array => ['new' => true]);
         $original = new ImmutableRecord(0, ['old' => true]);
@@ -78,7 +84,8 @@ final class StageTest extends TestCase
 
     // ── ValidateStage ────────────────────────────────────────────────────
 
-    public function testValidateContinuesOnSuccess(): void
+    #[Test]
+    public function validateContinuesOnSuccess(): void
     {
         $stage  = new ValidateStage(fn($p): bool => isset($p['id']));
         $record = new ImmutableRecord(0, ['id' => 1]);
@@ -88,7 +95,8 @@ final class StageTest extends TestCase
         self::assertSame(StageOutcome::Continue, $result->outcome);
     }
 
-    public function testValidateDeadLettersOnFailure(): void
+    #[Test]
+    public function validateDeadLettersOnFailure(): void
     {
         $stage  = new ValidateStage(fn($p): bool => isset($p['id']), ErrorPolicy::DeadLetter);
         $record = new ImmutableRecord(0, ['name' => 'no-id']);
@@ -99,7 +107,8 @@ final class StageTest extends TestCase
         self::assertTrue($result->record->isDeadLetter());
     }
 
-    public function testValidateSkipsOnFailureWhenPolicyIsSkip(): void
+    #[Test]
+    public function validateSkipsOnFailureWhenPolicyIsSkip(): void
     {
         $stage  = new ValidateStage(fn($p): bool => false, ErrorPolicy::Skip);
         $record = new ImmutableRecord(0, []);
@@ -111,7 +120,8 @@ final class StageTest extends TestCase
 
     // ── EnrichStage ──────────────────────────────────────────────────────
 
-    public function testEnrichMergesExtraData(): void
+    #[Test]
+    public function enrichMergesExtraData(): void
     {
         $stage  = new EnrichStage(fn($p): array => ['country_name' => 'Brazil']);
         $record = new ImmutableRecord(0, ['country_code' => 'BR']);
@@ -125,7 +135,8 @@ final class StageTest extends TestCase
 
     // ── DeduplicateStage ─────────────────────────────────────────────────
 
-    public function testDeduplicatePassesUniqueRecords(): void
+    #[Test]
+    public function deduplicatePassesUniqueRecords(): void
     {
         $stage = new DeduplicateStage(fn($p): string => $p['id']);
 
@@ -137,7 +148,8 @@ final class StageTest extends TestCase
         self::assertSame(2, $stage->seenCount());
     }
 
-    public function testDeduplicateDropsDuplicates(): void
+    #[Test]
+    public function deduplicateDropsDuplicates(): void
     {
         $stage = new DeduplicateStage(fn($p): string => $p['id']);
 
@@ -150,7 +162,8 @@ final class StageTest extends TestCase
 
     // ── TapStage ─────────────────────────────────────────────────────────
 
-    public function testTapDoesNotMutateRecord(): void
+    #[Test]
+    public function tapDoesNotMutateRecord(): void
     {
         $tapped = [];
         $stage  = new TapStage(function (object $r) use (&$tapped): void {

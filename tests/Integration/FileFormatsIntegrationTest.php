@@ -21,6 +21,7 @@ use KaririCode\DataFlow\Core\Stage\FilterStage;
 use KaririCode\DataFlow\Core\Stage\MapStage;
 use KaririCode\DataFlow\Core\Stage\ValidateStage;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversNothing]
@@ -39,7 +40,8 @@ final class FileFormatsIntegrationTest extends TestCase
 
     // ── CSV → JSON pipeline ──────────────────────────────────────────────
 
-    public function testCsvSourceToJsonSinkFullPipeline(): void
+    #[Test]
+    public function csvSourceToJsonSinkFullPipeline(): void
     {
         $csvPath  = $this->tempFile('csv');
         $jsonPath = $this->tempFile('jsonl');
@@ -72,7 +74,8 @@ final class FileFormatsIntegrationTest extends TestCase
         self::assertSame(0.95, $first['score']);
     }
 
-    public function testJsonSourceToArraySink(): void
+    #[Test]
+    public function jsonSourceToArraySink(): void
     {
         $jsonPath = $this->tempFile('jsonl');
         file_put_contents(
@@ -93,7 +96,8 @@ final class FileFormatsIntegrationTest extends TestCase
         self::assertSame([1, 3], array_column($sink->payloads(), 'id'));
     }
 
-    public function testCsvToCsvTransformation(): void
+    #[Test]
+    public function csvToCsvTransformation(): void
     {
         $inPath  = $this->tempFile('csv');
         $outPath = $this->tempFile('csv');
@@ -115,7 +119,8 @@ final class FileFormatsIntegrationTest extends TestCase
 
     // ── Stop directive ───────────────────────────────────────────────────
 
-    public function testStopDirectiveHaltsPipeline(): void
+    #[Test]
+    public function stopDirectiveHaltsPipeline(): void
     {
         $stopAfter = 3;
         $count     = 0;
@@ -155,7 +160,8 @@ final class FileFormatsIntegrationTest extends TestCase
 
     // ── Fail policy ──────────────────────────────────────────────────────
 
-    public function testFailPolicyHaltsPipelineOnException(): void
+    #[Test]
+    public function failPolicyHaltsPipelineOnException(): void
     {
         $this->expectException(\KaririCode\DataFlow\Exception\PipelineException::class);
 
@@ -169,7 +175,8 @@ final class FileFormatsIntegrationTest extends TestCase
 
     // ── MicroBatch mode ──────────────────────────────────────────────────
 
-    public function testMicroBatchModeProcessesAllRecords(): void
+    #[Test]
+    public function microBatchModeProcessesAllRecords(): void
     {
         $data = array_map(fn(int $i): array => ['n' => $i], range(1, 50));
         $sink = new ArraySink();
@@ -187,7 +194,8 @@ final class FileFormatsIntegrationTest extends TestCase
 
     // ── Performance sanity ───────────────────────────────────────────────
 
-    public function testThroughputIsPositive(): void
+    #[Test]
+    public function throughputIsPositive(): void
     {
         $data   = array_map(fn(int $i): array => ['n' => $i], range(1, 1000));
         $result = DataFlow::pipeline()

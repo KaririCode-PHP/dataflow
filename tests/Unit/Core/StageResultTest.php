@@ -8,6 +8,7 @@ use KaririCode\DataFlow\Core\ImmutableRecord;
 use KaririCode\DataFlow\Core\StageResult;
 use KaririCode\DataFlow\Enum\StageOutcome;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(\KaririCode\DataFlow\Core\StageResult::class)]
@@ -20,7 +21,8 @@ final class StageResultTest extends TestCase
         $this->record = new ImmutableRecord(0, ['key' => 'value']);
     }
 
-    public function testContinueFactory(): void
+    #[Test]
+    public function continueFactory(): void
     {
         $result = StageResult::continue($this->record);
 
@@ -32,7 +34,8 @@ final class StageResultTest extends TestCase
         self::assertFalse($result->isDropped());
     }
 
-    public function testSkipFactory(): void
+    #[Test]
+    public function skipFactory(): void
     {
         $result = StageResult::skip($this->record, 'filtered');
 
@@ -42,7 +45,8 @@ final class StageResultTest extends TestCase
         self::assertTrue($result->isDropped());
     }
 
-    public function testDeadLetterFactory(): void
+    #[Test]
+    public function deadLetterFactory(): void
     {
         $result = StageResult::deadLetter($this->record, 'schema error');
 
@@ -53,7 +57,8 @@ final class StageResultTest extends TestCase
         self::assertTrue($result->isDropped());
     }
 
-    public function testStopFactory(): void
+    #[Test]
+    public function stopFactory(): void
     {
         $result = StageResult::stop($this->record);
 

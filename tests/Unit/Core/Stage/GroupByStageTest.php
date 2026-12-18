@@ -12,6 +12,7 @@ use KaririCode\DataFlow\Core\Aggregation\Min;
 use KaririCode\DataFlow\Core\Aggregation\Sum;
 use KaririCode\DataFlow\Core\ImmutableRecord;
 use KaririCode\DataFlow\Core\Stage\GroupByStage;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class GroupByStageTest extends TestCase
@@ -30,7 +31,8 @@ final class GroupByStageTest extends TestCase
 
     // ── Count ────────────────────────────────────────────────────────────
 
-    public function testGroupByWithCount(): void
+    #[Test]
+    public function groupByWithCount(): void
     {
         $stage = GroupByStage::by('country');
         $this->loadStage($stage, [
@@ -54,7 +56,8 @@ final class GroupByStageTest extends TestCase
 
     // ── Sum + Avg ────────────────────────────────────────────────────────
 
-    public function testGroupByWithSumAndAvg(): void
+    #[Test]
+    public function groupByWithSumAndAvg(): void
     {
         $stage = GroupByStage::byWith(['dept'], [
             Sum::ofAs('salary', 'total_salary'),
@@ -86,7 +89,8 @@ final class GroupByStageTest extends TestCase
 
     // ── Min + Max ────────────────────────────────────────────────────────
 
-    public function testGroupByWithMinMax(): void
+    #[Test]
+    public function groupByWithMinMax(): void
     {
         $stage = GroupByStage::byWith(['category'], [
             Min::ofAs('price', 'min_price'),
@@ -108,7 +112,8 @@ final class GroupByStageTest extends TestCase
 
     // ── Collect ──────────────────────────────────────────────────────────
 
-    public function testCollectAggregation(): void
+    #[Test]
+    public function collectAggregation(): void
     {
         $stage = GroupByStage::byWith(['user_id'], [Collect::of('tag')]);
 
@@ -124,7 +129,8 @@ final class GroupByStageTest extends TestCase
 
     // ── Buffer management ────────────────────────────────────────────────
 
-    public function testFinalizeEmptiesBuffer(): void
+    #[Test]
+    public function finalizeEmptiesBuffer(): void
     {
         $stage = GroupByStage::by('x');
         $stage->process($this->record(['x' => 'a']));
@@ -133,7 +139,8 @@ final class GroupByStageTest extends TestCase
         $this->assertSame(0, $stage->bufferSize());
     }
 
-    public function testEmptyStageReturnsEmptyGroups(): void
+    #[Test]
+    public function emptyStageReturnsEmptyGroups(): void
     {
         $stage  = GroupByStage::by('x');
         $groups = $stage->finalize();
@@ -143,7 +150,8 @@ final class GroupByStageTest extends TestCase
 
     // ── Validation ───────────────────────────────────────────────────────
 
-    public function testNoGroupKeysThrows(): void
+    #[Test]
+    public function noGroupKeysThrows(): void
     {
         $this->expectException(\KaririCode\DataFlow\Exception\StageException::class);
         new GroupByStage([]);

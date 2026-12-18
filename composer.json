@@ -75,6 +75,7 @@
         "psalm": "kcode run psalm --no-cache --show-info=false",
         "complexity": "kcode complexity src tools/complexity-baseline.json",
         "perf-audit": "kcode perf:audit",
+        "perf-cachegrind": "kcode --no-docker perf:cachegrind",
         "mutation": [
             "Composer\\Config::disableProcessTimeout",
             "kcode run infection --threads=max --no-progress --show-mutations=0"
@@ -114,11 +115,11 @@
                 "version": "5.0",
                 "level": 2
             },
-            "spec": "4.6.0",
+            "spec": "4.8.1",
             "error-code-range": "DF 5100–5199"
         },
         "branch-alias": {
-            "dev-main": "7.x-dev"
+            "dev-main": "8.x-dev"
         }
     },
     "minimum-stability": "stable",

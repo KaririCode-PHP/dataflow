@@ -66,7 +66,7 @@ final class CachedSource implements Source
         ?string                 $cacheKey = null,
     ) {
         if ($ttl < 1) {
-            throw SourceConfigurationException::invalidConfiguration($this->name(), "ttl must be >= 1 second, got {$ttl}");
+            throw SourceConfigurationException::ttlBelowOne($this->name());
         }
 
         $this->cacheKey = $cacheKey ?? $this->deriveKey();
@@ -207,10 +207,7 @@ final class CachedSource implements Source
         try {
             $identity = serialize($this->inner);
         } catch (\Throwable) {
-            throw SourceConfigurationException::invalidConfiguration(
-                $this->name(),
-                'cannot derive a cache key from a source holding closures or resources; pass $cacheKey explicitly',
-            );
+            throw SourceConfigurationException::cacheKeyNotDerivable($this->name());
         }
 
         return 'dataflow:source:' . hash('xxh128', $this->inner::class . "\0" . $identity);

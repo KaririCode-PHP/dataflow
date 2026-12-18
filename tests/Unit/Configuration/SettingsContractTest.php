@@ -22,6 +22,7 @@ use KaririCode\DataFlow\ValueObject\RecordCounts;
 use KaririCode\DataFlow\ValueObject\RunOutcome;
 use KaririCode\DataFlow\ValueObject\TraceId;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -31,7 +32,8 @@ final class SettingsContractTest extends TestCase
 {
     // ── Documented defaults ──────────────────────────────────────────────
 
-    public function testDefaultsMatchTheDocumentation(): void
+    #[Test]
+    public function defaultsMatchTheDocumentation(): void
     {
         $execution = new ExecutionPolicy();
         self::assertSame([PipelineMode::Batch, 500, ErrorPolicy::DeadLetter, 1_000], [$execution->mode, $execution->batchSize, $execution->errorPolicy, $execution->flushIntervalMs]);
@@ -83,7 +85,8 @@ final class SettingsContractTest extends TestCase
     }
 
     #[DataProvider('boundaries')]
-    public function testBoundary(\Closure $build, bool $accepted): void
+    #[Test]
+    public function boundary(\Closure $build, bool $accepted): void
     {
         try {
             $build();
@@ -95,7 +98,8 @@ final class SettingsContractTest extends TestCase
 
     // ── HttpOptions: header injection and host normalisation ─────────────
 
-    public function testLineBreaksAreRefusedInHeaderNamesAndValues(): void
+    #[Test]
+    public function lineBreaksAreRefusedInHeaderNamesAndValues(): void
     {
         foreach ([["X-A\r\nX-B" => 'v'], ['X-A' => "v\nX-B: 1"]] as $headers) {
             try {
@@ -107,7 +111,8 @@ final class SettingsContractTest extends TestCase
         }
     }
 
-    public function testAllowedHostsAreLowercasedIntoAList(): void
+    #[Test]
+    public function allowedHostsAreLowercasedIntoAList(): void
     {
         $options = new HttpOptions(allowedHosts: ['a' => 'API.Example.com', 'b' => 'cdn.example.com']);
 
@@ -119,7 +124,8 @@ final class SettingsContractTest extends TestCase
 
     // ── TraceId format ───────────────────────────────────────────────────
 
-    public function testTraceIdRejectsAnythingBeyondExactly32LowercaseHex(): void
+    #[Test]
+    public function traceIdRejectsAnythingBeyondExactly32LowercaseHex(): void
     {
         $valid = '4bf92f3577b34da6a3ce929d0e0e4736';
         self::assertSame($valid, TraceId::from($valid)->value);
@@ -137,7 +143,8 @@ final class SettingsContractTest extends TestCase
 
     // ── Schema columns and types ─────────────────────────────────────────
 
-    public function testTypedColumnFactoriesAreRequiredUnlessToldOtherwise(): void
+    #[Test]
+    public function typedColumnFactoriesAreRequiredUnlessToldOtherwise(): void
     {
         $factories = [
             'integer'  => SchemaType::Integer,
@@ -163,7 +170,8 @@ final class SettingsContractTest extends TestCase
 
     // ── ValueFormatter: one assertion per supported shape ────────────────
 
-    public function testValueFormatterRendersEverySupportedShape(): void
+    #[Test]
+    public function valueFormatterRendersEverySupportedShape(): void
     {
         $stringable = new class implements \Stringable {
             public function __toString(): string

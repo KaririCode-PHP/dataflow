@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Configuration;
 
+use KaririCode\DataFlow\Exception\InvalidBatchSizeException;
 use KaririCode\DataFlow\Enum\ErrorPolicy;
 use KaririCode\DataFlow\Enum\PipelineMode;
 use KaririCode\DataFlow\Exception\PipelineConfigurationException;
@@ -37,11 +38,11 @@ final readonly class ExecutionPolicy
         public int $flushIntervalMs = 1_000,
     ) {
         if ($batchSize < 1) {
-            throw PipelineConfigurationException::invalidBatchSize($batchSize);
+            throw InvalidBatchSizeException::belowOne($batchSize);
         }
 
         if ($flushIntervalMs < 1) {
-            throw PipelineConfigurationException::invalidConfiguration('execution', "flush interval must be >= 1 ms, got {$flushIntervalMs}");
+            throw PipelineConfigurationException::flushIntervalBelowOne('execution');
         }
     }
 }

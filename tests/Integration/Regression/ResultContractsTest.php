@@ -14,6 +14,7 @@ use KaririCode\DataFlow\Enum\StageOutcome;
 use KaririCode\DataFlow\Integration\SanitizerBridge;
 use KaririCode\DataFlow\Integration\TransformerBridge;
 use KaririCode\DataFlow\Integration\ValidatorBridge;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -25,7 +26,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class ResultContractsTest extends TestCase
 {
-    public function testSanitizerBridgeReadsTheContractResult(): void
+    #[Test]
+    public function sanitizerBridgeReadsTheContractResult(): void
     {
         $sanitizer = new class {
             /** @param array<string, mixed> $data */
@@ -44,7 +46,8 @@ final class ResultContractsTest extends TestCase
         $this->assertSame(['name' => 'Ana'], $result->record->payload());
     }
 
-    public function testSanitizerBridgeReadsTheSanitizedPropertyOfSanitizer21(): void
+    #[Test]
+    public function sanitizerBridgeReadsTheSanitizedPropertyOfSanitizer21(): void
     {
         $sanitizer = new class {
             /** @param array<string, mixed> $data */
@@ -63,7 +66,8 @@ final class ResultContractsTest extends TestCase
         $this->assertSame(['name' => 'Ana'], $result->record->payload());
     }
 
-    public function testTransformerBridgeReadsTheContractResult(): void
+    #[Test]
+    public function transformerBridgeReadsTheContractResult(): void
     {
         $transformer = new class {
             /** @param array<string, mixed> $data */
@@ -82,7 +86,8 @@ final class ResultContractsTest extends TestCase
         $this->assertSame(['age' => 42], $result->record->payload());
     }
 
-    public function testTransformerBridgeReadsTheTransformedPropertyOfTransformer31(): void
+    #[Test]
+    public function transformerBridgeReadsTheTransformedPropertyOfTransformer31(): void
     {
         $transformer = new class {
             /** @param array<string, mixed> $data */
@@ -101,7 +106,8 @@ final class ResultContractsTest extends TestCase
         $this->assertSame(['age' => 42], $result->record->payload());
     }
 
-    public function testValidatorBridgeReadsTheContractResult(): void
+    #[Test]
+    public function validatorBridgeReadsTheContractResult(): void
     {
         $valid = (new ValidatorBridge($this->validator([])))->process($this->record(['email' => 'ana@example.com']));
         $invalid = (new ValidatorBridge($this->validator([

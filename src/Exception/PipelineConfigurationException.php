@@ -8,65 +8,126 @@ use KaririCode\DataFlow\Enum\ErrorKind;
 use KaririCode\Exception\ConfigurationException;
 
 /**
- * Pipeline failure of the Configuration family: misconfiguration, or API misuse caught by a state guard; never worth retrying (HTTP edge: 500).
+ * A pipeline, its policies, its schema or its result built with settings
+ * that break a rule.
  *
- * Created only by its named factories below. Catch PipelineException for every
- * pipeline failure, or Contract\Exception\Configuration to handle the family at
- * an edge regardless of the component that threw it.
+ * Each named constructor states one rule in a fixed text. The pipeline or
+ * the part the rule concerns is `$subject`: a pipeline name, or
+ * `execution`, `recovery`, `schema`, `result` or `trace`.
  *
- * Preconditions: created only through its named factories.
+ * One final class per failure (Specification 4.8.1 §8.4, ADR-022): family
+ * Configuration, kind Configuration, code 5104
+ * (DfCode::PipelineMisconfigured). It implements PipelineException, so one
+ * catch takes every failure of the component.
  *
- * Thread-safety: immutable after construction.
+ * Preconditions: built only by its named constructors; a message never
+ * repeats a value of a record (E-047).
+ *
+ * Thread-safety: immutable once thrown.
  *
  * Side effects: none.
  *
  * ARFA 1.3 P4 (Protocol Agnosticism): the family, not the transport,
  * classifies the failure.
  *
- * Example:
+ * Example: `new ExecutionPolicy(flushIntervalMs: 0)` throws
+ * flushIntervalBelowOne('execution').
  *
- *    catch (Configuration $failure) { $edge->respond($failure); }
+ * References: Spec V4.3.3 §8.4; KaririCode Specification 4.8.1 §8.4,
+ * E-047, E-073, E-074; ADR-018, ADR-021, ADR-022.
  *
- * References: kariricode/contract 2.11.0, namespace Exception (Spec V4.3.3
- * §8.4); kariricode/exception 2.0, the family bases; ADR-018, ADR-021.
- *
- * @since 5.1.0
+ * @since 8.0.0
  *
  * @api
  */
 final class PipelineConfigurationException extends ConfigurationException implements PipelineException
 {
-    private function __construct(DfCode $code, public readonly ErrorKind $kind, string $message, ?\Throwable $previous = null)
+    /** How the failure classifies beside its family (Spec V4.3 §8.1). */
+    public private(set) ErrorKind $kind = ErrorKind::Configuration;
+
+    /** The pipeline, or the part of it, the rule concerns. */
+    public private(set) string $subject = '';
+
+    /** The least value the setting accepts, when the rule is a bound. */
+    public private(set) ?int $minimum = null;
+
+    /** The schema column whose default breaks its type, for invalidColumnDefault(). */
+    public private(set) ?string $column = null;
+
+    /** The type the default of that column must have, for invalidColumnDefault(). */
+    public private(set) ?string $type = null;
+
+    private function __construct(string $message, ?\Throwable $previous = null)
     {
-        parent::__construct(errorCode: $code, message: $message, previous: $previous);
+        parent::__construct(errorCode: DfCode::PipelineMisconfigured, message: $message, previous: $previous);
     }
 
-    public static function missingSource(string $name): self
+    public static function flushIntervalBelowOne(string $subject): self
     {
-        return new self(code: DfCode::PipelineMissingSource, kind: ErrorKind::Configuration, message: "Pipeline '{$name}' has no source configured.");
+        $failure = new self('Pipeline ' . self::quote($subject) . ' misconfigured: the flush interval must be at least 1 ms.');
+        $failure->subject = $subject;
+        $failure->minimum = 1;
+
+        return $failure;
     }
 
-    public static function missingSink(string $name): self
+    public static function deadLetterCapacityNegative(string $subject): self
     {
-        return new self(code: DfCode::PipelineMissingSink, kind: ErrorKind::Configuration, message: "Pipeline '{$name}' has no sink configured.");
+        $failure = new self('Pipeline ' . self::quote($subject) . ' misconfigured: the dead-letter capacity must be at least 0.');
+        $failure->subject = $subject;
+        $failure->minimum = 0;
+
+        return $failure;
     }
 
-    public static function invalidBatchSize(int $size): self
+    public static function observersNotAList(string $subject): self
     {
-        return new self(code: DfCode::InvalidBatchSize, kind: ErrorKind::Configuration, message: "Batch size must be >= 1; got {$size}.");
+        $failure = new self('Pipeline ' . self::quote($subject) . ' misconfigured: observers must be a list of PipelineObserver instances.');
+        $failure->subject = $subject;
+
+        return $failure;
     }
 
-    public static function alreadyRunning(string $name): self
+    public static function stagesNotAList(string $subject): self
     {
-        return new self(
-            code: DfCode::PipelineAlreadyRunning,
-            kind: ErrorKind::StateGuard,
-            message: "Pipeline '{$name}' is already running; run() is not re-entrant.",
-        );
+        $failure = new self('Pipeline ' . self::quote($subject) . ' misconfigured: stages must be a list of Stage instances.');
+        $failure->subject = $subject;
+
+        return $failure;
     }
 
-    public static function invalidConfiguration(string $name, string $detail): self
+    public static function checkpointWithBufferingStage(string $subject): self
     {
-        return new self(code: DfCode::PipelineMisconfigured, kind: ErrorKind::Configuration, message: "Pipeline '{$name}' misconfigured: {$detail}");
+        $failure = new self('Pipeline ' . self::quote($subject) . ' misconfigured: checkpointing cannot be combined with a BufferingStage (GroupBy/Sort): a resumed run would aggregate a partial dataset.');
+        $failure->subject = $subject;
+
+        return $failure;
+    }
+
+    public static function invalidColumnDefault(string $column, string $type): self
+    {
+        $failure = new self('The default of schema column ' . self::quote($column) . ' is not a valid ' . $type . '.');
+        $failure->subject = 'schema';
+        $failure->column = $column;
+        $failure->type = $type;
+
+        return $failure;
+    }
+
+    public static function negativeRecordCounts(): self
+    {
+        $failure = new self('Record counts must be at least 0.');
+        $failure->subject = 'result';
+        $failure->minimum = 0;
+
+        return $failure;
+    }
+
+    public static function malformedTraceId(): self
+    {
+        $failure = new self('A trace id is 32 lowercase hexadecimal characters and not all zeros (W3C Trace Context).');
+        $failure->subject = 'trace';
+
+        return $failure;
     }
 }

@@ -83,10 +83,7 @@ final readonly class PipelineSchema
     public function add(SchemaColumn $col): self
     {
         if ($col->default !== null && $this->convert(field: $col->name, type: $col->type, value: $col->default) instanceof SchemaViolation) {
-            throw PipelineConfigurationException::invalidConfiguration(
-                'schema',
-                "default of column '{$col->name}' is not a valid {$col->type->label()}",
-            );
+            throw PipelineConfigurationException::invalidColumnDefault($col->name, $col->type->label());
         }
 
         $columns = $this->columns;

@@ -6,12 +6,14 @@ namespace KaririCode\DataFlow\Tests\Unit\Core;
 
 use KaririCode\DataFlow\Core\ImmutableRecord;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(\KaririCode\DataFlow\Core\ImmutableRecord::class)]
 final class ImmutableRecordTest extends TestCase
 {
-    public function testBasicProperties(): void
+    #[Test]
+    public function basicProperties(): void
     {
         $record = new ImmutableRecord(0, ['id' => 1]);
 
@@ -22,7 +24,8 @@ final class ImmutableRecordTest extends TestCase
         self::assertNull($record->deadLetterReason());
     }
 
-    public function testWithPayloadProducesNewInstance(): void
+    #[Test]
+    public function withPayloadProducesNewInstance(): void
     {
         $original = new ImmutableRecord(0, 'original');
         $mutated  = $original->withPayload('new');
@@ -33,7 +36,8 @@ final class ImmutableRecordTest extends TestCase
         self::assertSame(0, $mutated->index()); // Index preserved
     }
 
-    public function testWithTagAppendsTag(): void
+    #[Test]
+    public function withTagAppendsTag(): void
     {
         $record = (new ImmutableRecord(1, null))->withTag('enriched')->withTag('validated');
 
@@ -42,7 +46,8 @@ final class ImmutableRecordTest extends TestCase
         self::assertFalse($record->hasTag('unknown'));
     }
 
-    public function testWithDeadLetterMarksRecord(): void
+    #[Test]
+    public function withDeadLetterMarksRecord(): void
     {
         $record = (new ImmutableRecord(2, ['bad' => true]))->withDeadLetter('schema violation');
 
@@ -51,7 +56,8 @@ final class ImmutableRecordTest extends TestCase
         self::assertContains('dead-letter', $record->tags());
     }
 
-    public function testOriginalUnaffectedByMutations(): void
+    #[Test]
+    public function originalUnaffectedByMutations(): void
     {
         $original = new ImmutableRecord(0, ['x' => 1]);
         $original->withPayload(['x' => 2]);
@@ -63,7 +69,8 @@ final class ImmutableRecordTest extends TestCase
         self::assertFalse($original->isDeadLetter());
     }
 
-    public function testNullPayloadIsAllowed(): void
+    #[Test]
+    public function nullPayloadIsAllowed(): void
     {
         $record = new ImmutableRecord(0, null);
 

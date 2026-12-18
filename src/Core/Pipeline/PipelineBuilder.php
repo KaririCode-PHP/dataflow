@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Core\Pipeline;
 
+use KaririCode\DataFlow\Exception\InvalidBatchSizeException;
+use KaririCode\DataFlow\Exception\MissingSinkException;
+use KaririCode\DataFlow\Exception\MissingSourceException;
 use KaririCode\Contract\Resilience\RetryPolicy;
 use KaririCode\DataFlow\Configuration\ExecutionPolicy;
 use KaririCode\DataFlow\Configuration\Instrumentation;
@@ -130,7 +133,7 @@ final class PipelineBuilder
     public function withBatchSize(int $size): self
     {
         if ($size < 1) {
-            throw PipelineConfigurationException::invalidBatchSize($size);
+            throw InvalidBatchSizeException::belowOne($size);
         }
 
         $clone = clone $this;
@@ -170,7 +173,7 @@ final class PipelineBuilder
     public function withDeadLetterCapacity(int $capacity): self
     {
         if ($capacity < 0) {
-            throw PipelineConfigurationException::invalidConfiguration($this->name, "dead-letter capacity must be >= 0, got {$capacity}");
+            throw PipelineConfigurationException::deadLetterCapacityNegative($this->name);
         }
 
         $clone = clone $this;
@@ -182,7 +185,7 @@ final class PipelineBuilder
     public function flushEvery(int $milliseconds): self
     {
         if ($milliseconds < 1) {
-            throw PipelineConfigurationException::invalidConfiguration($this->name, "flush interval must be >= 1 ms, got {$milliseconds}");
+            throw PipelineConfigurationException::flushIntervalBelowOne($this->name);
         }
 
         $clone = clone $this;
@@ -226,11 +229,11 @@ final class PipelineBuilder
     public function build(): PipelineDefinition
     {
         if ($this->source === null) {
-            throw PipelineConfigurationException::missingSource($this->name);
+            throw MissingSourceException::forPipeline($this->name);
         }
 
         if ($this->sink === null) {
-            throw PipelineConfigurationException::missingSink($this->name);
+            throw MissingSinkException::forPipeline($this->name);
         }
 
         return new PipelineDefinition(source: $this->source, stages: $this->stages, sink: $this->sink, settings: new PipelineSettings(

@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Core\Sink;
 
+use KaririCode\DataFlow\Exception\UnwritableRecordException;
+use KaririCode\DataFlow\Exception\SinkWriteFailedException;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\DeadLetterRoutingSink;
 use KaririCode\DataFlow\Contract\Sink;
 use KaririCode\DataFlow\Exception\SinkConfigurationException;
 use KaririCode\DataFlow\Exception\SinkException;
-use KaririCode\DataFlow\Exception\SinkRuntimeException;
-use KaririCode\DataFlow\Exception\SinkValidationException;
 
 /**
  * Routes each record to the first sink whose predicate matches.
@@ -69,7 +69,7 @@ final class BranchSink implements DeadLetterRoutingSink
         private readonly bool $routeDeadLetters,
     ) {
         if ($routes === []) {
-            throw SinkConfigurationException::invalidConfiguration('branch', 'at least one route is required');
+            throw SinkConfigurationException::noRoute();
         }
     }
 
@@ -93,7 +93,7 @@ final class BranchSink implements DeadLetterRoutingSink
 
         foreach ($pairs as $position => $pair) {
             if (!is_array($pair) || !is_callable($pair[0] ?? null) || !(($pair[1] ?? null) instanceof Sink)) {
-                throw SinkConfigurationException::invalidConfiguration('branch', "pair #{$position} must be [callable, Sink]");
+                throw SinkConfigurationException::routeMalformed($position);
             }
 
             $routes[] = ['predicate' => $pair[0](...), 'sink' => $pair[1]];
@@ -135,7 +135,7 @@ final class BranchSink implements DeadLetterRoutingSink
             try {
                 $matches = (bool) $predicate($record);
             } catch (\Throwable $e) {
-                throw SinkRuntimeException::writeFailed($this->name(), $e);
+                throw SinkWriteFailedException::forSink($this->name(), $e);
             }
 
             if ($matches) {
@@ -144,7 +144,7 @@ final class BranchSink implements DeadLetterRoutingSink
             }
         }
 
-        throw SinkValidationException::recordRejected(sinkName: $this->name(), recordIndex: $record->index(), reason: 'no branch predicate matched and no fallback route is configured');
+        throw UnwritableRecordException::noRouteMatched(sinkName: $this->name(), recordIndex: $record->index());
     }
 
     #[\Override]

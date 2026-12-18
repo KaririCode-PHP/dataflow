@@ -6,6 +6,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%202-blue)](#conformance)
+[![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
 
 Synchronous ETL and streaming pipelines with schema coercion, dead-letter routing and checkpoints.
 
@@ -117,8 +118,42 @@ composer require kariricode/event-dispatcher  # EventDispatcherBridge
 
 Contributors work from the committed `composer.lock`, resolved from
 Packagist. Install [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit)
-1.3.1 once, then run `composer install`, `kcode init` (the toolchain pinned
+1.9.0 once, then run `composer install`, `kcode init` (the toolchain pinned
 in `devkit.php`) and `composer check` (CONTRIBUTING.md, ADR-020).
+
+### Upgrading from 7.x to 8.0
+
+Every failure is one final class whose private constructor fixes its code,
+and every rule has its own named constructor (KaririCode Specification
+4.8.1 §8.4, ADR-022). `catch` of an area (`StageException`,
+`SourceException`, …), of `DataFlowException` or of a contract family keeps
+working; code that builds or names a 7.x class changes:
+
+| 7.x | 8.0 |
+|-----|-----|
+| `PipelineConfigurationException::missingSource()` / `missingSink()` | `MissingSourceException::forPipeline()` / `MissingSinkException::forPipeline()` |
+| `PipelineConfigurationException::invalidBatchSize()` | `InvalidBatchSizeException::belowOne()` |
+| `PipelineConfigurationException::alreadyRunning()` | `PipelineAlreadyRunningException::named()` |
+| `PipelineConfigurationException::invalidConfiguration()` | a rule of `PipelineConfigurationException`, such as `flushIntervalBelowOne()` |
+| `PipelineRuntimeException::checkpointFailed()` | `CheckpointFailedException::notPersisted()` |
+| `PipelineRuntimeException::stageFailed()` | `StageFailedException::halted()`, still a `PipelineException` |
+| `PipelineValidationException::recordRejected()` | `RecordRejectedException::bySource()` or `bySchema()` |
+| `StageRuntimeException::processingFailed()` | `StageProcessingFailedException::onRecord()` |
+| `StageValidationException::recordInvalid()`, DF_5111 | a rule of `InvalidRecordException`, DF_5113, such as `violations()` |
+| `StageConfigurationException::invalidConfiguration()` | a rule of `StageConfigurationException`, such as `limitBelowOne()` |
+| `SourceRuntimeException::openFailed()` | `SourceOpenFailedException::forSource()` |
+| `SourceRuntimeException::readError()` / `readFailed()` | `SourceReadFailedException::fromCause()`, or a rule such as `afterRow()` |
+| `SourceNotFoundException::fileNotFound()` | `SourceFileNotFoundException::atPath()` |
+| `SourceConfigurationException::invalidConfiguration()` / `cursorExhausted()` | a rule of `SourceConfigurationException` / `CursorExhaustedException::currentCalled()` |
+| `SourceProtocolException::protocolError()` | a rule of `SourceProtocolException`, such as `statusNotOk()` |
+| `SinkRuntimeException::writeFailed()` / `flushFailed()` | `SinkWriteFailedException::forSink()` / `SinkFlushFailedException::forSink()` |
+| `SinkRuntimeException::ioFailed()`, DF_5131 | a rule of `SinkIoFailedException`, DF_5136, such as `shortWrite()` |
+| `SinkValidationException::recordRejected()`, DF_5130 | a rule of `UnwritableRecordException`, DF_5135, such as `noRouteMatched()` |
+| `SinkValidationException::unsupportedValue()` | `UnsupportedValueException::ofType()` |
+| `SinkConfigurationException::invalidConfiguration()` / `notOpen()` | a rule of `SinkConfigurationException` / `SinkNotOpenException::named()` |
+| `PolicyRouter::invalid($policy, $stage, $record, $reason)` | `PolicyRouter::invalid(policy: $policy, record: $record, error: $failure)`, with the `InvalidRecordException` of the rule |
+| a message that repeats the cause, what a validator reported or a rejected value | the typed data of the failure (`$violations`, `$fields`, `$position`, `$status`, …) and `getPrevious()`; dead-letter reasons and the opt-in text of `LoggingBridge` still carry them |
+| identifiers quoted `'name'` | quoted as JSON strings, `"name"` |
 
 ### Upgrading from 5.1 to 6.0
 
@@ -1063,6 +1098,7 @@ pipeline executor calls `finalize()` after the source is exhausted (ADR-009).
 | Document | Description |
 |---|---|
 | [SPEC-001](docs/spec/SPEC-001-dataflow.md) | Full specification: architecture, contracts, modes, error model, measured gates |
+| [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md) | Spec 4.8.1 compliance: every gate measured |
 | [QD-V460-COMPLIANCE](docs/quality/QD-V460-COMPLIANCE.md) | Spec 4.6.0 compliance: every gate measured |
 | [QD-V433-COMPLIANCE](docs/quality/QD-V433-COMPLIANCE.md) | Spec V4.3.3 compliance: every gate measured, every judgment call |
 | [ADR-001](docs/adr/ADR-001-immutable-record.md) | Why records are PHP 8.4 `readonly` — alternatives and trade-offs |
@@ -1086,6 +1122,7 @@ pipeline executor calls `finalize()` after the source is exhausted (ADR-009).
 | [ADR-019](docs/adr/ADR-019-ecosystem-retry-psr-and-state-guards.md) | Ecosystem retry policy, PSR collaborators, state-guard family |
 | [ADR-020](docs/adr/ADR-020-toolchain-through-kcode.md) | Quality gates through KaririCode Devkit, lock from Packagist |
 | [ADR-021](docs/adr/ADR-021-exceptions-on-the-family-bases.md) | Failures on the kariricode/exception bases, codes in DfCode, areas as interfaces |
+| [ADR-022](docs/adr/ADR-022-one-class-per-failure.md) | One final class per failure, one named constructor per rule, typed data instead of text (Specification 4.8.1) |
 | [Competitive Analysis](docs/COMPETITIVE_ANALYSIS.md) | Gap analysis vs flow-php and php-etl |
 
 ## Ecosystem
@@ -1111,69 +1148,80 @@ kariricode/async-primitives' `BackoffRetryPolicy`.
 ## Errors
 
 `getCode()` returns the integer; every message starts with the bracketed code,
-e.g. `[DF_5110] Stage 'validate' failed: ...`. DataFlow owns the range
+e.g. `[DF_5110] Stage "validate" failed.`. DataFlow owns the range
 5100-5199 of the KaririCode ecosystem allocation.
 
 ```php
 // illustrative — $pipeline comes from your application or an earlier example
-use KaririCode\DataFlow\Exception\DfCode;
-use KaririCode\DataFlow\Exception\PipelineException;
+use KaririCode\DataFlow\Exception\InvalidRecordException;
+use KaririCode\DataFlow\Exception\StageFailedException;
 
 try {
     $pipeline->run();
-} catch (PipelineException $e) {
-    if ($e->getCode() === DfCode::StageFailed->value) { /* ... */ }
+} catch (StageFailedException $e) {
+    $failure = $e->getPrevious();                 // what the stage threw
+    if ($failure instanceof InvalidRecordException) {
+        $violations = $failure->violations;       // what the validator reported
+    }
 }
 ```
 
-Every exception is a final class on the kariricode/exception base of one
-`kariricode/contract` family (`Contract\Exception\Validation`, `NotFound`,
-`Configuration`, `Protocol` or `Runtime`), so an edge maps it without knowing
-DataFlow. It carries `$e->errorCode` (`DfCode`) and `$e->kind` (`ErrorKind`),
-which refines the family; state guards belong to `Configuration` and are
-never retried (ADR-019, ADR-021). `catch (SourceException $e)` catches every
-source failure; the concrete class is one such as
-`SourceNotFoundException`. Every state guard has a
-query that avoids it: `isRunning()`, `canBuild()`, `valid()`, `isOpen()`.
+Every failure is one final class (KaririCode Specification 4.8.1 §8.4,
+ADR-022) on the kariricode/exception base of one `kariricode/contract`
+family (`Contract\Exception\Validation`, `NotFound`, `Configuration`,
+`Protocol` or `Runtime`), so an edge maps it without knowing DataFlow. Its
+private constructor fixes its `DfCode` case (`$e->errorCode`), `$e->kind`
+(`ErrorKind`) refines the family, and each named constructor states one
+rule. What varies is typed data on the failure, never text in the message:
+no message repeats a value of a record, a dependency's text or what a
+validator reported (E-047); the dependency's failure stays the previous
+exception. State guards belong to `Configuration` and are never retried
+(ADR-019, ADR-021). `catch (SourceException $e)` catches every source
+failure, and a halt under the Fail policy (DF_5110) is a `PipelineException`.
+Every state guard has a query that avoids it: `isRunning()`, `canBuild()`,
+`valid()`, `isOpen()`.
 
-| Code | Prefix | Kind | Factories |
-|------|--------|------|-----------|
-| 5100 | `[DF_5100]` | Configuration | `PipelineConfigurationException::missingSource()` |
-| 5101 | `[DF_5101]` | Configuration | `PipelineConfigurationException::missingSink()` |
-| 5102 | `[DF_5102]` | Configuration | `PipelineConfigurationException::invalidBatchSize()` |
-| 5103 | `[DF_5103]` | StateGuard | `PipelineConfigurationException::alreadyRunning()` |
-| 5104 | `[DF_5104]` | Configuration | `PipelineConfigurationException::invalidConfiguration()` |
-| 5105 | `[DF_5105]` | Runtime | `PipelineRuntimeException::checkpointFailed()` |
-| 5106 | `[DF_5106]` | Validation | `PipelineValidationException::recordRejected()` |
-| 5110 | `[DF_5110]` | Runtime | `PipelineRuntimeException::stageFailed()` |
-| 5111 | `[DF_5111]` | Runtime / Validation | `StageRuntimeException::processingFailed()`, `StageValidationException::recordInvalid()` |
-| 5112 | `[DF_5112]` | Configuration | `StageConfigurationException::undecoratable()`, `StageConfigurationException::invalidConfiguration()` |
-| 5120 | `[DF_5120]` | Runtime | `SourceRuntimeException::openFailed()` |
-| 5121 | `[DF_5121]` | Runtime | `SourceRuntimeException::readError()`, `SourceRuntimeException::readFailed()` |
-| 5122 | `[DF_5122]` | NotFound | `SourceNotFoundException::fileNotFound()` |
-| 5123 | `[DF_5123]` | Configuration | `SourceConfigurationException::invalidConfiguration()` |
-| 5124 | `[DF_5124]` | StateGuard | `SourceConfigurationException::cursorExhausted()` |
-| 5125 | `[DF_5125]` | Protocol | `SourceProtocolException::protocolError()` |
-| 5130 | `[DF_5130]` | Runtime / Validation | `SinkRuntimeException::writeFailed()`, `SinkValidationException::recordRejected()` |
-| 5131 | `[DF_5131]` | Runtime | `SinkRuntimeException::flushFailed()`, `SinkRuntimeException::ioFailed()` |
-| 5132 | `[DF_5132]` | Configuration | `SinkConfigurationException::invalidConfiguration()` |
-| 5133 | `[DF_5133]` | Validation | `SinkValidationException::unsupportedValue()` |
-| 5134 | `[DF_5134]` | StateGuard | `SinkConfigurationException::notOpen()` |
+| Code | Class | Kind | Named constructors |
+|------|-------|------|--------------------|
+| 5100 | `MissingSourceException` | Configuration | `forPipeline()` |
+| 5101 | `MissingSinkException` | Configuration | `forPipeline()` |
+| 5102 | `InvalidBatchSizeException` | Configuration | `belowOne()` |
+| 5103 | `PipelineAlreadyRunningException` | StateGuard | `named()` |
+| 5104 | `PipelineConfigurationException` | Configuration | `flushIntervalBelowOne()`, `deadLetterCapacityNegative()`, `observersNotAList()`, `stagesNotAList()`, `checkpointWithBufferingStage()`, `invalidColumnDefault()`, `negativeRecordCounts()`, `malformedTraceId()` |
+| 5105 | `CheckpointFailedException` | Runtime | `notPersisted()` |
+| 5106 | `RecordRejectedException` | Validation | `bySource()`, `bySchema()` |
+| 5110 | `StageFailedException` | Runtime | `halted()` |
+| 5111 | `StageProcessingFailedException` | Runtime | `onRecord()` |
+| 5112 | `StageConfigurationException` | Configuration | `undecoratable()`, `limitBelowOne()`, `capacityBelowOne()`, `noDeduplicationField()`, `expandOnly()`, `noGroupKey()`, `aggregationNotAnAggregation()`, `aggregationOutputsCollide()`, `validatorResultUnsupported()`, `circuitBreakerResultUnsupported()`, `mapperMethodMissing()`, `mapperTargetClassMissing()`, `mapperResultUnsupported()`, `normalizerMethodMissing()`, `denormalizerMissing()`, `objectNormalizerMissing()`, `normalizerResultUnsupported()`, `bridgeResultUnsupported()`, `processorMethodMissing()`, `sanitizerMethodMissing()`, `transformerMethodMissing()`, `validatorMethodMissing()`, `validatorResultUnreadable()` |
+| 5113 | `InvalidRecordException` | Validation | `expansionNotRecords()`, `expanderNotIterable()`, `payloadNotAnArray()`, `payloadNotAnObject()`, `mapperNeedsAnObject()`, `renameWouldOverwrite()`, `violations()` |
+| 5120 | `SourceOpenFailedException` | Runtime | `forSource()` |
+| 5121 | `SourceReadFailedException` | Runtime | `fromCause()`, `fileNotReadable()`, `fileNotOpened()`, `afterRow()`, `afterLine()`, `duplicateHeader()`, `notAnArray()`, `xmlNotOpened()`, `malformedXml()`, `xmlElementNotExpanded()`, `curlNotInitialised()`, `curlFailed()`, `requestFailed()`, `rateLimitExceeded()` |
+| 5122 | `SourceFileNotFoundException` | NotFound | `atPath()` |
+| 5123 | `SourceConfigurationException` | Configuration | `csvDialectInvalid()`, `timeoutBelowOne()`, `headerHasLineBreak()`, `paginationAmbiguous()`, `maxPagesBelowOne()`, `throttleOutOfRange()`, `ttlBelowOne()`, `cacheKeyNotDerivable()`, `skipRowsNegative()`, `factoryNotIterable()`, `schemeUnsupported()`, `hostNotAllowed()`, `xmlExtensionsMissing()` |
+| 5124 | `CursorExhaustedException` | StateGuard | `currentCalled()` |
+| 5125 | `SourceProtocolException` | Protocol | `paginationStalled()`, `cursorRepeated()`, `invalidJsonBody()`, `statusNotOk()` |
+| 5130 | `SinkWriteFailedException` | Runtime | `forSink()` |
+| 5131 | `SinkFlushFailedException` | Runtime | `forSink()` |
+| 5132 | `SinkConfigurationException` | Configuration | `xmlLayoutNamesEmpty()`, `noRoute()`, `routeMalformed()`, `xmlWriterMissing()`, `appendUnsupported()`, `invalidRootElement()` |
+| 5133 | `UnsupportedValueException` | Validation | `ofType()`, `notJsonEncodable()`, `arrayInAttribute()` |
+| 5134 | `SinkNotOpenException` | StateGuard | `named()` |
+| 5135 | `UnwritableRecordException` | Validation | `noRouteMatched()`, `payloadNotAnArray()`, `fieldsNotInHeader()`, `fieldNotWritable()`, `notJsonEncodable()`, `notXmlWritable()` |
+| 5136 | `SinkIoFailedException` | Runtime | `fileExists()`, `fileNotOpened()`, `shortWrite()`, `documentNotFinished()`, `flushFailed()`, `rowNotWritten()`, `headerNotRead()` |
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V460-COMPLIANCE](docs/quality/QD-V460-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
+This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | 4.6.0 |
+| KaririCode Specification | 4.8.1 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 2 |
 | Error codes | DF 5100–5199 |
 
 ## Compatibility
 
-The 124 public types tagged `@api` are covered: within 7.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
+The 135 public types tagged `@api` are covered: within 8.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 
@@ -1187,6 +1235,7 @@ kcode init         # the toolchain pinned in devkit.php, into .kcode/
 composer check     # every gate: style, static analysis, complexity, tests, mutation
 composer test      # the test suites
 composer mutation  # mutation testing
+composer perf-cachegrind  # instruction counts of the lane dataflow-pipeline (needs Valgrind)
 composer security  # Composer audit and the secret scan
 composer sbom      # CycloneDX SBOM
 ```
@@ -1195,6 +1244,7 @@ composer sbom      # CycloneDX SBOM
 
 - [SPEC-001: KaririCode\DataFlow 6.0](docs/spec/SPEC-001-dataflow.md)
 - [Architecture decision records](docs/adr) (21)
+- [QD-V480-COMPLIANCE: kariricode/dataflow](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/dataflow](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/dataflow 6.0.0](docs/quality/QD-V433-COMPLIANCE.md)
 - [KaririCode\DataFlow — Competitive Analysis & Roadmap](docs/COMPETITIVE_ANALYSIS.md)

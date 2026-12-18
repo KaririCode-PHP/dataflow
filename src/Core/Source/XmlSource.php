@@ -159,7 +159,7 @@ final class XmlSource implements Source
         $result = self::attributesOf($node);
         $text   = '';
 
-        /** @var \DOMNode $child */
+        /** @var \DOMNode $child Psalm types an element of a DOMNodeList as mixed (E-077). */
         foreach ($node->childNodes as $child) {
             if ($child->nodeType === \XML_TEXT_NODE || $child->nodeType === \XML_CDATA_SECTION_NODE) {
                 $text .= $child->nodeValue ?? '';
@@ -183,7 +183,7 @@ final class XmlSource implements Source
     {
         $result = [];
 
-        /** @var \DOMAttr $attribute */
+        /** @var \DOMAttr $attribute Psalm types an element of a DOMNamedNodeMap as mixed (E-077). */
         foreach ($node->attributes ?? [] as $attribute) {
             $result['@' . $attribute->nodeName] = $attribute->nodeValue;
         }

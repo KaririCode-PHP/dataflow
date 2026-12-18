@@ -7,6 +7,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [8.0.1] — 2026-12-18
+
+### Fixed
+
+- The two inline type overrides of `XmlSource` name the tool limitation
+  they work around: Psalm types an element of a `DOMNodeList` and of a
+  `DOMNamedNodeMap` as `mixed` (E-077). No behaviour changes.
+
 ## [8.0.0] — 2026-12-17
 
 Conformance with KaririCode Specification 4.8.1: one final class per

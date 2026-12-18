@@ -1067,6 +1067,13 @@ by `SettingsContractTest`.
 | `withProgressReporter()` | `callable(int $processed, int $total)` | none |
 | `withTraceId()` | W3C trace id to join an upstream trace | generated per run |
 
+kariricode/framework 6.1 boots `DataFlowServiceProvider` without being told: the
+package declares it under `extra.kariricode.providers` of its
+composer.json, and `PackageManifest` reads it from the installed
+packages. An application that needs another configuration passes its own
+instance to `PackageManifest::providers()`, which takes the place of the
+declared one.
+
 ## Limits
 
 - `GroupByStage` and `SortStage` buffer the whole dataset in memory before they emit ([ADR-009](docs/adr/ADR-009-buffering-stage.md)).

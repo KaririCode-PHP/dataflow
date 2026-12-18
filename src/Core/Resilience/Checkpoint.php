@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Core\Resilience;
 
+use KaririCode\DataFlow\Exception\CheckpointFailedException;
 use KaririCode\DataFlow\Exception\PipelineException;
-use KaririCode\DataFlow\Exception\PipelineRuntimeException;
 
 /**
  * Durable progress marker enabling at-least-once resumption of a pipeline.
@@ -73,7 +73,7 @@ final class Checkpoint
 
         if (@file_put_contents($tmp, $json, \LOCK_EX) === false || !@rename($tmp, $this->filePath)) {
             @unlink($tmp);
-            throw PipelineRuntimeException::checkpointFailed($this->filePath, 'write or rename failed');
+            throw CheckpointFailedException::notPersisted($this->filePath);
         }
 
         $this->lastIndex = $index;

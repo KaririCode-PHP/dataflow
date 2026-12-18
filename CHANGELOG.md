@@ -7,6 +7,70 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [8.0.0] — 2026-12-17
+
+Conformance with KaririCode Specification 4.8.1: one final class per
+failure, one named constructor per rule, typed data instead of text, and
+no message that repeats a value of a record or a dependency's text
+(ADR-022). The README maps every 7.x factory to its 8.0 class.
+
+### Changed
+
+- **Breaking:** each `DfCode` case has its own final class, whose private
+  constructor fixes the code: 24 classes replace the 13 of ADR-021
+  (`PipelineRuntimeException`, `PipelineValidationException`,
+  `StageRuntimeException`, `StageValidationException`,
+  `SourceRuntimeException`, `SourceNotFoundException`,
+  `SinkRuntimeException` and `SinkValidationException` are gone; the
+  configuration and protocol classes keep their names). `catch` of an
+  area, of `DataFlowException` or of a contract family keeps working.
+- **Breaking:** every rule has a named constructor in a fixed text, and no
+  named constructor takes the text of its message:
+  `StageConfigurationException::limitBelowOne()`,
+  `SourceReadFailedException::afterRow()`,
+  `SourceProtocolException::statusNotOk()`,
+  `SinkIoFailedException::shortWrite()` and 102 more replace
+  `invalidConfiguration()`, `recordInvalid()`, `readFailed()`,
+  `protocolError()`, `ioFailed()` and `recordRejected()` (SPEC-001 §16).
+- **Breaking:** three codes move. An invalid record is DF_5113
+  (`InvalidRecordException`, was DF_5111), a record a sink cannot write is
+  DF_5135 (`UnwritableRecordException`, was DF_5130), and a file a sink
+  cannot create, write or finish is DF_5136 (`SinkIoFailedException`, was
+  DF_5131, the code of a failed flush).
+- **Breaking:** no message repeats what a validator reported, a
+  dependency's text (JSON, libxml, cURL), a URL, the key of a rate limiter
+  or the columns of a record (E-047). They are typed data on the failure
+  (`$violations`, `$fields`, `$position`, `$status`, `$curlError`,
+  `$waitedSeconds`, `$returnedType`, …) or its previous exception; a
+  refused value keeps only its type. Identifiers are quoted as JSON
+  strings (`"name"`).
+- **Breaking:** `PolicyRouter::invalid()` takes the `InvalidRecordException`
+  of the rule the record broke: `invalid(policy:, record:, error:)`.
+- A record the source rejects under the Fail policy raises
+  `RecordRejectedException::bySource()` with the source's reason in
+  `$deadLetterReason`; a record that breaks the schema raises
+  `bySchema()` with the fields in `$fields`.
+- Dead-letter reasons, and the text `LoggingBridge` logs with
+  `exposeExceptionMessages: true`, keep the violations or the cause a
+  message leaves out (`FailureDetail`, internal).
+- `HttpSource` no longer builds a redacted URL for its messages: no
+  message names the URL.
+- Tests carry `#[Test]` and no `test` prefix (§19.8); `ExceptionShapeTest`
+  and `TestNamesTest` check §8.4 and §19.8.
+
+### Added
+
+- `SchemaResult::fields()`: the fields its violations name.
+- The lane `dataflow-pipeline` and `composer perf-cachegrind`: 1,000
+  records per pass through a schema, a filter and a map, against the
+  baseline in `tools/quality/devkit-instructions.json` (§13.4); SPEC-001
+  §18 states its counts beside the throughput.
+- `NamedConstructorsTest`: the message, the data and the cause of every
+  named constructor.
+- Devkit 1.9.0 in CI, pinned by its SHA-256.
+
+---
+
 ## [7.0.0] — 2026-12-16
 
 The folders of `src/` follow the project structure of the KaririCode

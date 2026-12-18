@@ -53,7 +53,7 @@ final class TransformerBridge implements Stage
         private readonly string      $stageName  = 'transformer',
     ) {
         if (!method_exists($transformer, 'transform')) {
-            throw StageConfigurationException::invalidConfiguration($stageName, 'transformer must expose transform(array $data, array $rules)');
+            throw StageConfigurationException::transformerMethodMissing($stageName);
         }
     }
 

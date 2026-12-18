@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Core\Sink;
 
+use KaririCode\DataFlow\Exception\UnwritableRecordException;
+use KaririCode\DataFlow\Exception\SinkNotOpenException;
+use KaririCode\DataFlow\Exception\UnsupportedValueException;
+use KaririCode\DataFlow\Exception\SinkIoFailedException;
+use KaririCode\DataFlow\Exception\SinkWriteFailedException;
 use KaririCode\DataFlow\Configuration\XmlLayout;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\Sink;
 use KaririCode\DataFlow\Enum\SaveMode;
 use KaririCode\DataFlow\Exception\SinkConfigurationException;
 use KaririCode\DataFlow\Exception\SinkException;
-use KaririCode\DataFlow\Exception\SinkRuntimeException;
-use KaririCode\DataFlow\Exception\SinkValidationException;
 
 /**
  * Streaming XML writer; the inverse mapping of XmlSource.
@@ -78,14 +81,11 @@ final class XmlSink implements Sink
     public function open(): void
     {
         if (!extension_loaded('xmlwriter')) {
-            throw SinkConfigurationException::invalidConfiguration($this->name(), 'ext-xmlwriter is required');
+            throw SinkConfigurationException::xmlWriterMissing($this->name());
         }
 
         if ($this->saveMode === SaveMode::Append) {
-            throw SinkConfigurationException::invalidConfiguration(
-                $this->name(),
-                'SaveMode::Append is not supported; use Overwrite or write a new file and merge externally',
-            );
+            throw SinkConfigurationException::appendUnsupported($this->name());
         }
 
         $this->written = 0;
@@ -93,7 +93,7 @@ final class XmlSink implements Sink
         $exists        = is_file($this->filePath);
 
         if ($exists && $this->saveMode === SaveMode::ErrorIfExists) {
-            throw SinkRuntimeException::ioFailed($this->name(), 'file already exists and SaveMode::ErrorIfExists is set');
+            throw SinkIoFailedException::fileExists($this->name());
         }
 
         if ($exists && $this->saveMode === SaveMode::IgnoreIfExists) {
@@ -104,14 +104,14 @@ final class XmlSink implements Sink
         $writer = new \XMLWriter();
 
         if (!@$writer->openUri($this->filePath)) {
-            throw SinkRuntimeException::ioFailed($this->name(), 'cannot open file for writing');
+            throw SinkIoFailedException::fileNotOpened($this->name());
         }
 
         try {
             $writer->startDocument('1.0', $this->layout->encoding);
             $writer->startElement($this->layout->rootElement);
         } catch (\ValueError $e) {
-            throw SinkConfigurationException::invalidConfiguration($this->name(), "invalid root element name: {$e->getMessage()}");
+            throw SinkConfigurationException::invalidRootElement($this->name(), $e);
         }
 
         $this->writer = $writer;
@@ -127,7 +127,7 @@ final class XmlSink implements Sink
         $writer = $this->writer;
 
         if ($writer === null) {
-            throw SinkConfigurationException::notOpen($this->name());
+            throw SinkNotOpenException::named($this->name());
         }
 
         $payload = $record->payload();
@@ -137,9 +137,9 @@ final class XmlSink implements Sink
         try {
             $this->writeNode(out: $memory, name: $this->layout->recordElement, value: is_array($payload) ? $payload : ['value' => $payload]);
         } catch (SinkException $e) {
-            throw SinkValidationException::recordRejected(sinkName: $this->name(), recordIndex: $record->index(), reason: $e->getMessage());
+            throw UnwritableRecordException::notXmlWritable(sinkName: $this->name(), recordIndex: $record->index(), previous: $e);
         } catch (\Throwable $e) {
-            throw SinkRuntimeException::writeFailed($this->name(), $e);
+            throw SinkWriteFailedException::forSink($this->name(), $e);
         }
 
         $writer->writeRaw($memory->outputMemory());
@@ -171,7 +171,7 @@ final class XmlSink implements Sink
         $writer->endElement(); // </rootElement>
 
         if (!$writer->endDocument()) {
-            throw SinkRuntimeException::ioFailed($this->name(), 'could not finish the document');
+            throw SinkIoFailedException::documentNotFinished($this->name());
         }
 
         $writer->flush();
@@ -220,7 +220,7 @@ final class XmlSink implements Sink
             }
 
             if (is_array($child)) {
-                throw SinkValidationException::unsupportedValue("array in attribute '{$key}'");
+                throw UnsupportedValueException::arrayInAttribute($key);
             }
 
             $out->writeAttribute(substr($key, 1), ValueFormatter::toText($child));

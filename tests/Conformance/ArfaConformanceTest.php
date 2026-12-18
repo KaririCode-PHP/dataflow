@@ -204,7 +204,7 @@ final class ArfaConformanceTest extends TestCase
             ++$failures;
         }
 
-        self::assertSame(13, $failures, 'four areas, one class per family each uses');
+        self::assertSame(24, $failures, 'four areas, one final class per failure (ADR-022)');
 
         foreach ($areas as $area) {
             self::assertTrue((new \ReflectionClass($area))->isInterface(), $area);
@@ -238,10 +238,11 @@ final class ArfaConformanceTest extends TestCase
                 if ($factory->getDeclaringClass()->getName() !== $class->getName()) {
                     continue;
                 }
-                $args = array_map(static fn(\ReflectionParameter $p): mixed => match ((string) $p->getType()) {
-                    'int'        => 7,
-                    '\Throwable', 'Throwable' => new \RuntimeException('cause'),
-                    default      => 'x',
+                $args = array_map(static fn(\ReflectionParameter $p): mixed => match (ltrim((string) $p->getType(), '?\\')) {
+                    'int'       => 7,
+                    'Throwable' => new \RuntimeException('cause'),
+                    'array'     => ['x'],
+                    default     => 'x',
                 }, $factory->getParameters());
 
                 $exception = $factory->invokeArgs(null, $args);

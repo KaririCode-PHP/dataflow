@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Tests\Integration\Regression;
 
+use KaririCode\DataFlow\Exception\InvalidRecordException;
 use KaririCode\Contract\Processor\ProcessingResult;
 use KaririCode\DataFlow\Core\ImmutableRecord;
 use KaririCode\DataFlow\DataFlow;
@@ -78,8 +79,9 @@ final class BridgeShapesTest extends TestCase
         try {
             $invalid->process(new ImmutableRecord(0, ['a' => '']));
             self::fail('errors in the result make the record invalid');
-        } catch (StageException $e) {
-            self::assertStringContainsString('a: a is required', $e->getMessage());
+        } catch (InvalidRecordException $e) {
+            self::assertSame(['a: a is required'], $e->violations);
+            self::assertStringNotContainsString('a is required', $e->getMessage(), 'what the processor reported stays out of the message (E-047)');
         }
     }
 

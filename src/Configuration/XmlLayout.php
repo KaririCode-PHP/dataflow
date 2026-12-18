@@ -37,7 +37,7 @@ final readonly class XmlLayout
         public string $encoding = 'UTF-8',
     ) {
         if ($rootElement === '' || $recordElement === '') {
-            throw SinkConfigurationException::invalidConfiguration('xml', 'root and record element names must not be empty');
+            throw SinkConfigurationException::xmlLayoutNamesEmpty();
         }
     }
 }

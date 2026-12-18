@@ -11,7 +11,7 @@ composer security    # validate, audit of both locks, secret scan, group securit
 
 [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`)
 installs the tools and runs this repository's configs (ADR-020). Install
-1.3.1 and check it against its published SHA-256. Mutation testing needs
+1.9.0 and check it against its published SHA-256. Mutation testing needs
 pcov or Xdebug. `php bench/run.php [records]` reproduces the performance
 table of SPEC-001 §18; run it on an otherwise idle machine.
 
@@ -27,6 +27,7 @@ table of SPEC-001 §18; run it on an otherwise idle machine.
 | `composer psalm` | Psalm, errorLevel 1 | 0 errors |
 | `composer security` | `composer validate --strict`, `composer audit` of both locks, secret scan, PHPUnit group `security` | green |
 | `composer mutation` | Infection | MSI ≥ 80 % and covered MSI ≥ 80 % |
+| `composer perf-cachegrind` | `kcode perf:cachegrind`, Valgrind | each lane of `devkit.php` within 1 % of `tools/quality/devkit-instructions.json` (§13.4); CI has no Valgrind, so run it where it is installed |
 | `composer sbom` | `kcode sbom` | CycloneDX 1.5 SBOM of `composer.lock` in `sbom.cdx.json` |
 
 Supply chain (§32): `composer.lock` is committed, CI pins every action by

@@ -40,7 +40,7 @@ final readonly class CsvDialect
         public bool $header = true,
     ) {
         if (strlen($separator) !== 1 || strlen($enclosure) !== 1 || strlen($escape) > 1 || $separator === $enclosure) {
-            throw SourceConfigurationException::invalidConfiguration('csv', 'separator and enclosure must be distinct single bytes; escape must be empty or one byte');
+            throw SourceConfigurationException::csvDialectInvalid();
         }
     }
 }

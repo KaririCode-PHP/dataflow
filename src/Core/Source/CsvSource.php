@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Core\Source;
 
+use KaririCode\DataFlow\Exception\SourceFileNotFoundException;
+use KaririCode\DataFlow\Exception\SourceReadFailedException;
 use KaririCode\DataFlow\Configuration\CsvDialect;
 use KaririCode\DataFlow\Contract\Source;
 use KaririCode\DataFlow\Core\DataCursor;
 use KaririCode\DataFlow\Core\ImmutableRecord;
 use KaririCode\DataFlow\Exception\SourceConfigurationException;
 use KaririCode\DataFlow\Exception\SourceException;
-use KaririCode\DataFlow\Exception\SourceNotFoundException;
-use KaririCode\DataFlow\Exception\SourceRuntimeException;
 
 /**
  * Streaming CSV reader: O(1) memory, one row per record.
@@ -63,7 +63,7 @@ final class CsvSource implements Source
         private readonly int $skipRows = 0,
     ) {
         if ($skipRows < 0) {
-            throw SourceConfigurationException::invalidConfiguration($this->name(), "skipRows must be >= 0, got {$skipRows}");
+            throw SourceConfigurationException::skipRowsNegative($this->name());
         }
     }
 
@@ -71,7 +71,7 @@ final class CsvSource implements Source
     public function open(): void
     {
         if (!is_file($this->path)) {
-            throw SourceNotFoundException::fileNotFound($this->path);
+            throw SourceFileNotFoundException::atPath($this->path);
         }
     }
 
@@ -104,8 +104,8 @@ final class CsvSource implements Source
 
         if ($handle === false) {
             throw is_file($this->path)
-                ? SourceRuntimeException::readFailed($this->name(), 'file is not readable')
-                : SourceNotFoundException::fileNotFound($this->path);
+                ? SourceReadFailedException::fileNotReadable($this->name())
+                : SourceFileNotFoundException::atPath($this->path);
         }
 
         try {
@@ -142,7 +142,7 @@ final class CsvSource implements Source
         }
 
         if (!feof($handle)) {
-            throw SourceRuntimeException::readFailed($this->name(), "read failed after row {$row}");
+            throw SourceReadFailedException::afterRow($this->name(), $row);
         }
     }
 
@@ -193,10 +193,7 @@ final class CsvSource implements Source
         $duplicates = array_unique(array_diff_assoc($headers, array_unique($headers)));
 
         if ($duplicates !== []) {
-            throw SourceRuntimeException::readFailed(
-                $this->name(),
-                'duplicate header column(s): ' . implode(', ', $duplicates),
-            );
+            throw SourceReadFailedException::duplicateHeader($this->name(), array_values(array_map(strval(...), $duplicates)));
         }
 
         return $headers;

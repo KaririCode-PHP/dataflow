@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Integration;
 
+use KaririCode\DataFlow\Exception\InvalidRecordException;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\Stage;
 use KaririCode\DataFlow\Core\StageResult;
@@ -56,11 +57,11 @@ final readonly class MapperBridge implements Stage
         private string $stageName = 'mapper',
     ) {
         if (!method_exists($mapper, 'map')) {
-            throw StageConfigurationException::invalidConfiguration($stageName, 'mapper must expose map(object $source, string $targetClass)');
+            throw StageConfigurationException::mapperMethodMissing($stageName);
         }
 
         if ($targetClass === null || !class_exists($targetClass)) {
-            throw StageConfigurationException::invalidConfiguration($stageName, 'an existing target class is required; to turn objects into arrays use ObjectNormalizerBridge::extract()');
+            throw StageConfigurationException::mapperTargetClassMissing($stageName);
         }
 
         $this->targetClass = $targetClass;
@@ -72,12 +73,7 @@ final readonly class MapperBridge implements Stage
         $payload = $record->payload();
 
         if (!is_object($payload)) {
-            return PolicyRouter::invalid(
-                policy: $this->onFailure,
-                stage: $this->stageName,
-                record: $record,
-                reason: 'expected an object payload, got ' . get_debug_type($payload) . '; hydrate rows with ObjectNormalizerBridge::hydrate() first',
-            );
+            return PolicyRouter::invalid(policy: $this->onFailure, record: $record, error: InvalidRecordException::mapperNeedsAnObject(stageName: $this->stageName, recordIndex: $record->index(), payload: $payload));
         }
 
         try {
@@ -106,10 +102,7 @@ final readonly class MapperBridge implements Stage
         };
 
         if (!is_object($target) || !$target instanceof $this->targetClass) {
-            throw StageConfigurationException::invalidConfiguration(
-                $this->stageName,
-                'map() returned ' . get_debug_type($result) . "; expected {$this->targetClass} or a result exposing \$target",
-            );
+            throw StageConfigurationException::mapperResultUnsupported($this->stageName, $result);
         }
 
         return $target;

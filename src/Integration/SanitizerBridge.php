@@ -53,7 +53,7 @@ final class SanitizerBridge implements Stage
         private readonly string      $stageName  = 'sanitizer',
     ) {
         if (!method_exists($sanitizer, 'sanitize')) {
-            throw StageConfigurationException::invalidConfiguration($stageName, 'sanitizer must expose sanitize(array $data, array $rules)');
+            throw StageConfigurationException::sanitizerMethodMissing($stageName);
         }
     }
 

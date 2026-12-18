@@ -50,11 +50,11 @@ final readonly class HttpPagination
         $this->nextCursor = $nextCursor === null ? null : $nextCursor(...);
 
         if ($nextPage !== null && $nextCursor !== null) {
-            throw SourceConfigurationException::invalidConfiguration('http', 'choose page-number or cursor pagination, not both');
+            throw SourceConfigurationException::paginationAmbiguous();
         }
 
         if ($maxPages !== null && $maxPages < 1) {
-            throw SourceConfigurationException::invalidConfiguration('http', "maxPages must be >= 1, got {$maxPages}");
+            throw SourceConfigurationException::maxPagesBelowOne();
         }
     }
 

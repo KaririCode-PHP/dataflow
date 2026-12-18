@@ -8,42 +8,87 @@ use KaririCode\DataFlow\Enum\ErrorKind;
 use KaririCode\Exception\ProtocolException;
 
 /**
- * Source failure of the Protocol family: a remote peer violated its protocol (HTTP edge: 400 or 502).
+ * An HTTP source whose server answered outside the protocol the source
+ * follows.
  *
- * Created only by its named factories below. Catch SourceException for every
- * source failure, or Contract\Exception\Protocol to handle the family at
- * an edge regardless of the component that threw it.
+ * Each named constructor states one rule; the source is `$sourceName`, the
+ * status `$status`, and the URL stays out of the message.
  *
- * Preconditions: created only through its named factories.
+ * One final class per failure (Specification 4.8.1 §8.4, ADR-022): family
+ * Protocol, kind Protocol, code 5125 (DfCode::SourceProtocolError). It
+ * implements SourceException, so one catch takes every failure of the
+ * component.
  *
- * Thread-safety: immutable after construction.
+ * Preconditions: built only by its named constructors; a message never
+ * repeats a value of a record (E-047).
+ *
+ * Thread-safety: immutable once thrown.
  *
  * Side effects: none.
  *
  * ARFA 1.3 P4 (Protocol Agnosticism): the family, not the transport,
  * classifies the failure.
  *
- * Example:
+ * Example: an HTTP source that receives a 503 throws statusNotOk('orders',
+ * 503).
  *
- *    catch (Protocol $failure) { $edge->respond($failure); }
+ * References: Spec V4.3.3 §8.4; KaririCode Specification 4.8.1 §8.4,
+ * E-047, E-073, E-074; ADR-018, ADR-021, ADR-022.
  *
- * References: kariricode/contract 2.11.0, namespace Exception (Spec V4.3.3
- * §8.4); kariricode/exception 2.0, the family bases; ADR-018, ADR-021.
- *
- * @since 5.1.0
+ * @since 8.0.0
  *
  * @api
  */
 final class SourceProtocolException extends ProtocolException implements SourceException
 {
-    private function __construct(DfCode $code, public readonly ErrorKind $kind, string $message, ?\Throwable $previous = null)
+    /** How the failure classifies beside its family (Spec V4.3 §8.1). */
+    public private(set) ErrorKind $kind = ErrorKind::Protocol;
+
+    /** The source that read the answer. */
+    public private(set) string $sourceName = '';
+
+    /** The HTTP status, for statusNotOk(). */
+    public private(set) ?int $status = null;
+
+    /** The page the pagination did not advance past, for paginationStalled(). */
+    public private(set) ?int $page = null;
+
+    private function __construct(string $message, ?\Throwable $previous = null)
     {
-        parent::__construct(errorCode: $code, message: $message, previous: $previous);
+        parent::__construct(errorCode: DfCode::SourceProtocolError, message: $message, previous: $previous);
     }
 
-    /** A remote peer violated its protocol (HTTP status, malformed response body). */
-    public static function protocolError(string $sourceName, string $detail): self
+    public static function paginationStalled(string $sourceName, int $page): self
     {
-        return new self(code: DfCode::SourceProtocolError, kind: ErrorKind::Protocol, message: "Source '{$sourceName}' protocol error: {$detail}");
+        $failure = new self('Source ' . self::quote($sourceName) . " protocol error: the pagination did not advance past page {$page}.");
+        $failure->sourceName = $sourceName;
+        $failure->page = $page;
+
+        return $failure;
+    }
+
+    public static function cursorRepeated(string $sourceName): self
+    {
+        $failure = new self('Source ' . self::quote($sourceName) . ' protocol error: the pagination cursor repeated.');
+        $failure->sourceName = $sourceName;
+
+        return $failure;
+    }
+
+    public static function invalidJsonBody(string $sourceName, ?\Throwable $previous = null): self
+    {
+        $failure = new self('Source ' . self::quote($sourceName) . ' protocol error: the body is not valid JSON.', $previous);
+        $failure->sourceName = $sourceName;
+
+        return $failure;
+    }
+
+    public static function statusNotOk(string $sourceName, int $status): self
+    {
+        $failure = new self('Source ' . self::quote($sourceName) . " protocol error: the server answered HTTP {$status}.");
+        $failure->sourceName = $sourceName;
+        $failure->status = $status;
+
+        return $failure;
     }
 }

@@ -109,8 +109,8 @@ final class MappingBridgesTest extends TestCase
         $hydrate = ObjectNormalizerBridge::hydrate(new ObjectNormalizer(), CustomerRow::class)->process(new ImmutableRecord(0, new CustomerRow()));
         $extract = ObjectNormalizerBridge::extract(new ObjectNormalizer())->process(new ImmutableRecord(0, ['a' => 1]));
 
-        self::assertStringContainsString('expected an array payload', (string) $hydrate->reason);
-        self::assertStringContainsString('expected an object payload', (string) $extract->reason);
+        self::assertStringContainsString('the payload must be an array', (string) $hydrate->reason);
+        self::assertStringContainsString('the payload must be an object', (string) $extract->reason);
     }
 
     #[Test]

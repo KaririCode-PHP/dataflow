@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Core\Source;
 
+use KaririCode\DataFlow\Exception\SourceFileNotFoundException;
+use KaririCode\DataFlow\Exception\SourceReadFailedException;
 use KaririCode\DataFlow\Contract\Source;
 use KaririCode\DataFlow\Core\DataCursor;
 use KaririCode\DataFlow\Core\ImmutableRecord;
 use KaririCode\DataFlow\Exception\SourceException;
-use KaririCode\DataFlow\Exception\SourceNotFoundException;
-use KaririCode\DataFlow\Exception\SourceRuntimeException;
 
 /**
  * JSON Lines (default) or JSON-array reader.
@@ -60,7 +60,7 @@ final class JsonSource implements Source
     public function open(): void
     {
         if (!is_file($this->path)) {
-            throw SourceNotFoundException::fileNotFound($this->path);
+            throw SourceFileNotFoundException::atPath($this->path);
         }
     }
 
@@ -92,7 +92,7 @@ final class JsonSource implements Source
         $handle = @fopen($this->path, 'r');
 
         if ($handle === false) {
-            throw SourceRuntimeException::readFailed($this->name(), 'file cannot be opened');
+            throw SourceReadFailedException::fileNotOpened($this->name());
         }
 
         try {
@@ -124,7 +124,7 @@ final class JsonSource implements Source
             }
 
             if (!feof($handle)) {
-                throw SourceRuntimeException::readFailed($this->name(), "read failed after line {$line}");
+                throw SourceReadFailedException::afterLine($this->name(), $line);
             }
         } finally {
             fclose($handle);
@@ -136,7 +136,7 @@ final class JsonSource implements Source
         $raw = @file_get_contents($this->path);
 
         if ($raw === false) {
-            throw SourceRuntimeException::readFailed($this->name(), 'file cannot be read');
+            throw SourceReadFailedException::fileNotReadable($this->name());
         }
 
         if (str_starts_with($raw, self::UTF8_BOM)) {
@@ -146,14 +146,11 @@ final class JsonSource implements Source
         try {
             $document = json_decode($raw, associative: true, flags: \JSON_THROW_ON_ERROR);
         } catch (\JsonException $e) {
-            throw SourceRuntimeException::readError($this->name(), $e);
+            throw SourceReadFailedException::fromCause($this->name(), $e);
         }
 
         if (!is_array($document) || !array_is_list($document)) {
-            throw SourceRuntimeException::readFailed(
-                $this->name(),
-                'arrayMode requires a JSON array at the root, got ' . get_debug_type($document),
-            );
+            throw SourceReadFailedException::notAnArray($this->name(), $document);
         }
 
         $index = 0;

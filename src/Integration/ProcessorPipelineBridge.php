@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Integration;
 
+use KaririCode\DataFlow\Exception\InvalidRecordException;
+use KaririCode\DataFlow\Exception\StageProcessingFailedException;
 use KaririCode\Contract\Processor\ProcessingResult;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\Stage;
 use KaririCode\DataFlow\Core\StageResult;
 use KaririCode\DataFlow\Exception\StageConfigurationException;
 use KaririCode\DataFlow\Exception\StageException;
-use KaririCode\DataFlow\Exception\StageRuntimeException;
-use KaririCode\DataFlow\Exception\StageValidationException;
 
 /**
  * Runs a processor or a kariricode/processor-pipeline Pipeline as a stage.
@@ -51,7 +51,7 @@ final class ProcessorPipelineBridge implements Stage
         private readonly string $stageName = 'processor-pipeline',
     ) {
         if (!method_exists($processor, 'process')) {
-            throw StageConfigurationException::invalidConfiguration($stageName, 'processor must expose process(mixed $input): mixed');
+            throw StageConfigurationException::processorMethodMissing($stageName);
         }
     }
 
@@ -61,13 +61,13 @@ final class ProcessorPipelineBridge implements Stage
         try {
             $result = $this->processor->process($record->payload());
         } catch (\Throwable $e) {
-            throw StageRuntimeException::processingFailed(stageName: $this->stageName, recordIndex: $record->index(), cause: $e);
+            throw StageProcessingFailedException::onRecord(stageName: $this->stageName, recordIndex: $record->index(), cause: $e);
         }
 
         $errors = self::errorsOf($result);
 
         if ($errors !== []) {
-            throw StageValidationException::recordInvalid(stageName: $this->stageName, recordIndex: $record->index(), reason: self::describe($errors));
+            throw InvalidRecordException::violations(stageName: $this->stageName, recordIndex: $record->index(), violations: self::violations($errors));
         }
 
         return StageResult::continue($record->withPayload(self::outputOf($result)));
@@ -96,8 +96,11 @@ final class ProcessorPipelineBridge implements Stage
         return is_object($result) && method_exists($result, 'getProcessedData') ? $result->getProcessedData() : $result;
     }
 
-    /** @param array<array-key, mixed> $errors */
-    private static function describe(array $errors): string
+    /**
+     * @param  array<array-key, mixed> $errors
+     * @return list<string>
+     */
+    private static function violations(array $errors): array
     {
         $parts = [];
 
@@ -106,7 +109,7 @@ final class ProcessorPipelineBridge implements Stage
             $parts[] = is_string($field) ? "{$field}: {$text}" : $text;
         }
 
-        return implode('; ', $parts);
+        return $parts;
     }
 
     private static function text(mixed $messages): string

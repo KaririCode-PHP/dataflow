@@ -18,7 +18,8 @@ use KaririCode\DataFlow\Core\StageResult;
 use KaririCode\DataFlow\Exception\DfCode;
 use KaririCode\DataFlow\Exception\SourceException;
 use KaririCode\DataFlow\Exception\StageException;
-use KaririCode\DataFlow\Exception\StageValidationException;
+use KaririCode\DataFlow\Exception\InvalidRecordException;
+use KaririCode\DataFlow\Exception\SourceReadFailedException;
 use KaririCode\DataFlow\Integration\LoggingBridge;
 use KaririCode\DataFlow\Integration\RateLimiterBridge;
 use KaririCode\DataFlow\Core\Pipeline\PipelineBuilder;
@@ -79,19 +80,19 @@ final class DecoratorContractTest extends TestCase
     public function exceptionsAreLoggedWithContextClassCodeAndKind(): void
     {
         $logger = self::logger();
-        $bridge = new LoggingBridge($logger, self::stage(static fn(): never => throw StageValidationException::recordInvalid('probe', 3, 'bad')));
+        $bridge = new LoggingBridge($logger, self::stage(static fn(): never => throw InvalidRecordException::violations('probe', 3, ['bad'])));
 
         try {
             $bridge->process(new ImmutableRecord(3, []));
             self::fail('the exception must propagate unchanged');
         } catch (StageException $e) {
-            self::assertSame(DfCode::StageProcessingFailed->value, $e->getCode());
+            self::assertSame(DfCode::RecordInvalid->value, $e->getCode());
         }
 
         [, $message, $context] = $logger->records[0];
         self::assertSame('stage.exception', $message);
         self::assertSame(['trace_id', 'pipeline', 'stage', 'index', 'elapsed_us', 'error_class', 'error_code', 'error_kind'], array_keys($context));
-        self::assertSame([StageValidationException::class, 5111, 'Validation'], [$context['error_class'], $context['error_code'], $context['error_kind']]);
+        self::assertSame([InvalidRecordException::class, 5113, 'Validation'], [$context['error_class'], $context['error_code'], $context['error_kind']]);
     }
 
     #[Test]
@@ -172,8 +173,10 @@ final class DecoratorContractTest extends TestCase
         try {
             iterator_to_array($source->cursor());
             self::fail('a limiter that never admits must abort the run');
-        } catch (SourceException $e) {
-            self::assertStringContainsString("key 'k' after waiting 2s", $e->getMessage());
+        } catch (SourceReadFailedException $e) {
+            self::assertSame(2, $e->waitedSeconds);
+            self::assertStringContainsString('the rate limit held after a wait of 2 s', $e->getMessage());
+            self::assertStringNotContainsString("'k'", $e->getMessage(), 'the key of the limiter stays out of the message (E-047)');
         }
 
         $elapsed = (hrtime(true) - $started) / 1e9;

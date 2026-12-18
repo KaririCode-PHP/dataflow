@@ -43,6 +43,19 @@ final readonly class SchemaResult
         return $this->violations === [];
     }
 
+    /**
+     * The fields the violations name, each once, in the order they broke.
+     *
+     * @return list<string>
+     */
+    public function fields(): array
+    {
+        return array_values(array_unique(array_map(
+            static fn(SchemaViolation $v): string => $v->field,
+            $this->violations,
+        )));
+    }
+
     /** All violations joined as one dead-letter reason. */
     public function reason(): string
     {

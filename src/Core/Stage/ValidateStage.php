@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Core\Stage;
 
+use KaririCode\DataFlow\Exception\StageFailedException;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\Stage;
 use KaririCode\DataFlow\Core\StageResult;
 use KaririCode\DataFlow\Enum\ErrorPolicy;
 use KaririCode\DataFlow\Exception\PipelineException;
-use KaririCode\DataFlow\Exception\PipelineRuntimeException;
 use KaririCode\DataFlow\Exception\StageConfigurationException;
 use KaririCode\DataFlow\Exception\StageException;
-use KaririCode\DataFlow\Exception\StageValidationException;
+use KaririCode\DataFlow\Exception\InvalidRecordException;
 
 /**
  * Validate payloads with a callable and route invalid records by policy.
@@ -72,19 +72,19 @@ final class ValidateStage implements Stage
     #[\Override]
     public function process(DataRecord $record): StageResult
     {
-        $reason = $this->reasonFor(($this->validator)($record->payload()));
+        $violations = $this->violationsOf(($this->validator)($record->payload()));
 
-        if ($reason === null) {
+        if ($violations === []) {
             return StageResult::continue($record);
         }
 
         return match ($this->policy) {
-            ErrorPolicy::Fail       => throw PipelineRuntimeException::stageFailed(
+            ErrorPolicy::Fail       => throw StageFailedException::halted(
                 $this->stageName,
-                StageValidationException::recordInvalid(stageName: $this->stageName, recordIndex: $record->index(), reason: $reason),
+                InvalidRecordException::violations(stageName: $this->stageName, recordIndex: $record->index(), violations: $violations),
             ),
-            ErrorPolicy::Skip       => StageResult::skip($record, $reason),
-            ErrorPolicy::DeadLetter => StageResult::deadLetter($record, $reason),
+            ErrorPolicy::Skip       => StageResult::skip($record, implode('; ', $violations)),
+            ErrorPolicy::DeadLetter => StageResult::deadLetter($record, implode('; ', $violations)),
         };
     }
 
@@ -96,23 +96,27 @@ final class ValidateStage implements Stage
 
     // ── Internal ─────────────────────────────────────────────────────────
 
-    /** Null when valid; otherwise the failure reason. */
-    private function reasonFor(mixed $result): ?string
+    /**
+     * Empty when the record is valid; otherwise what the validator reported, one entry per field.
+     *
+     * @return list<string>
+     */
+    private function violationsOf(mixed $result): array
     {
         return match (true) {
-            $result === true, $result === []  => null,
-            $result === false                 => 'validation failed',
-            is_string($result)                => $result !== '' ? $result : 'validation failed',
+            $result === true, $result === []  => [],
+            $result === false                 => ['validation failed'],
+            is_string($result)                => [$result !== '' ? $result : 'validation failed'],
             is_array($result)                 => $this->flatten($result),
-            default                           => throw StageConfigurationException::invalidConfiguration(
-                $this->stageName,
-                'validator must return bool, string or array, got ' . get_debug_type($result),
-            ),
+            default                           => throw StageConfigurationException::validatorResultUnsupported($this->stageName, $result),
         };
     }
 
-    /** @param array<array-key, mixed> $errors */
-    private function flatten(array $errors): string
+    /**
+     * @param  array<array-key, mixed> $errors
+     * @return list<string>
+     */
+    private function flatten(array $errors): array
     {
         $parts = [];
 
@@ -124,6 +128,6 @@ final class ValidateStage implements Stage
             $parts[] = is_string($field) ? "{$field}: {$text}" : $text;
         }
 
-        return implode('; ', $parts);
+        return $parts;
     }
 }

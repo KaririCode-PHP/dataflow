@@ -140,32 +140,30 @@ final class SpecV43ConformanceTest extends TestCase
         ];
         $checked = 0;
 
-        foreach ([PipelineException::class, StageException::class, SourceException::class, SinkException::class] as $area) {
-            $prefix = substr((new \ReflectionClass($area))->getShortName(), 0, -strlen('Exception'));
+        $areas = [PipelineException::class, StageException::class, SourceException::class, SinkException::class];
 
-            // ADR-021: the factories live on the final classes of the area.
-            foreach (glob(__DIR__ . "/../../src/Exception/{$prefix}*Exception.php") ?: [] as $file) {
-                $class = new \ReflectionClass('KaririCode\\DataFlow\\Exception\\' . basename($file, '.php'));
-                if ($class->isInterface()) {
+        // ADR-022: one final class per failure, whose named constructors build it.
+        foreach (glob(__DIR__ . '/../../src/Exception/*Exception.php') ?: [] as $file) {
+            $class = new \ReflectionClass('KaririCode\\DataFlow\\Exception\\' . basename($file, '.php'));
+            if ($class->isInterface()) {
+                continue;
+            }
+
+            foreach ($class->getMethods(\ReflectionMethod::IS_STATIC) as $factory) {
+                if (!$factory->isPublic() || $factory->getDeclaringClass()->getName() !== $class->getName()) {
                     continue;
                 }
 
-                foreach ($class->getMethods(\ReflectionMethod::IS_STATIC) as $factory) {
-                    if (!$factory->isPublic() || $factory->getDeclaringClass()->getName() !== $class->getName()) {
-                        continue;
-                    }
+                $failure     = $factory->invokeArgs(null, array_map(self::sample(...), $factory->getParameters()));
+                $implemented = array_values(array_filter($families, static fn(string $family): bool => $failure instanceof $family));
 
-                    $failure     = $factory->invokeArgs(null, array_map(self::sample(...), $factory->getParameters()));
-                    $implemented = array_values(array_filter($families, static fn(string $family): bool => $failure instanceof $family));
-
-                    self::assertInstanceOf($area, $failure);
-                    self::assertSame([$expected[$failure->kind->name]], $implemented, "{$class->getShortName()}::{$factory->getName()}()");
-                    ++$checked;
-                }
+                self::assertCount(1, array_filter($areas, static fn(string $area): bool => $failure instanceof $area), $class->getShortName());
+                self::assertSame([$expected[$failure->kind->name]], $implemented, "{$class->getShortName()}::{$factory->getName()}()");
+                ++$checked;
             }
         }
 
-        self::assertSame(26, $checked, 'every factory is checked');
+        self::assertSame(106, $checked, 'every named constructor is checked');
     }
 
     private static function sample(\ReflectionParameter $parameter): mixed
@@ -175,6 +173,7 @@ final class SpecV43ConformanceTest extends TestCase
         return match (true) {
             str_contains($type, 'Throwable') => new \RuntimeException('cause'),
             str_contains($type, 'int')       => 1,
+            $type === 'array'                => ['x'],
             default                          => 'x',
         };
     }

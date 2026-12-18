@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Tests\Integration\Regression;
 
+use KaririCode\DataFlow\Exception\RecordRejectedException;
 use KaririCode\Contract\Resilience\RetryPolicy;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\DeadLetterRoutingSink;
@@ -223,8 +224,10 @@ final class ExecutionContractTest extends TestCase
         try {
             DataFlow::pipeline()->from(new CsvSource($csv))->onError(ErrorPolicy::Fail)->into(new ArraySink())->run();
             self::fail('a poison record must halt a Fail pipeline');
-        } catch (PipelineException $e) {
-            self::assertStringContainsString('rejected by source csv:' . basename($csv) . ': CSV row 3 has 1 fields', $e->getMessage());
+        } catch (RecordRejectedException $e) {
+            self::assertSame('csv:' . basename($csv), $e->origin);
+            self::assertStringContainsString('CSV row 3 has 1 fields', (string) $e->deadLetterReason);
+            self::assertStringContainsString('rejected by source "csv:' . basename($csv) . '"', $e->getMessage());
         } finally {
             unlink($csv);
         }

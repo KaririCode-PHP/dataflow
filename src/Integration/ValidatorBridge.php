@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Integration;
 
+use KaririCode\DataFlow\Exception\InvalidRecordException;
 use KaririCode\Contract\Result\ValidationResult;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\Stage;
@@ -54,7 +55,7 @@ final class ValidatorBridge implements Stage
         private readonly string      $stageName  = 'validator',
     ) {
         if (!method_exists($validator, 'validate')) {
-            throw StageConfigurationException::invalidConfiguration($stageName, 'validator must expose validate(array $data, array $rules)');
+            throw StageConfigurationException::validatorMethodMissing($stageName);
         }
     }
 
@@ -64,7 +65,7 @@ final class ValidatorBridge implements Stage
         $payload = $record->payload();
 
         if (!is_array($payload)) {
-            return PolicyRouter::invalid(policy: $this->onFailure, stage: $this->stageName, record: $record, reason: 'payload must be an array, got ' . get_debug_type($payload));
+            return PolicyRouter::invalid(policy: $this->onFailure, record: $record, error: InvalidRecordException::payloadNotAnArray(stageName: $this->stageName, recordIndex: $record->index(), payload: $payload));
         }
 
         try {
@@ -76,19 +77,16 @@ final class ValidatorBridge implements Stage
         if ($result instanceof ValidationResult) {
             return $result->isValid
                 ? StageResult::continue($record)
-                : PolicyRouter::invalid(policy: $this->onFailure, stage: $this->stageName, record: $record, reason: self::describeResult($result));
+                : PolicyRouter::invalid(policy: $this->onFailure, record: $record, error: InvalidRecordException::violations(stageName: $this->stageName, recordIndex: $record->index(), violations: self::violationsOf($result)));
         }
 
         if (!is_object($result) || (!property_exists($result, 'isValid') && !method_exists($result, 'isValid'))) {
-            throw StageConfigurationException::invalidConfiguration(
-                $this->stageName,
-                'validate() must return a result exposing $isValid or isValid(), got ' . get_debug_type($result),
-            );
+            throw StageConfigurationException::validatorResultUnreadable($this->stageName, $result);
         }
 
         return self::isValid($result)
             ? StageResult::continue($record)
-            : PolicyRouter::invalid(policy: $this->onFailure, stage: $this->stageName, record: $record, reason: $this->describe($result));
+            : PolicyRouter::invalid(policy: $this->onFailure, record: $record, error: InvalidRecordException::violations(stageName: $this->stageName, recordIndex: $record->index(), violations: $this->violations($result)));
     }
 
     #[\Override]
@@ -99,8 +97,12 @@ final class ValidatorBridge implements Stage
 
     // ── Internal ─────────────────────────────────────────────────────────
 
-    /** Every message of a kariricode/contract ValidationResult, grouped by field in the order the rules ran. */
-    private static function describeResult(ValidationResult $result): string
+    /**
+     * Every message of a kariricode/contract ValidationResult, grouped by field in the order the rules ran.
+     *
+     * @return list<string>
+     */
+    private static function violationsOf(ValidationResult $result): array
     {
         $messages = [];
 
@@ -114,7 +116,7 @@ final class ValidatorBridge implements Stage
             $parts[] = $field . ': ' . implode(', ', $texts);
         }
 
-        return $parts === [] ? 'validation failed' : implode('; ', $parts);
+        return $parts === [] ? ['validation failed'] : $parts;
     }
 
     /** Spec V4.3.3 E-042 property ($isValid) first, then the pre-4.3 method. */
@@ -135,13 +137,14 @@ final class ValidatorBridge implements Stage
         return is_array($errors) ? $errors : [];
     }
 
-    private function describe(object $result): string
+    /** @return list<string> */
+    private function violations(object $result): array
     {
         $parts = method_exists($result, 'failedFields') && method_exists($result, 'errorsFor')
             ? $this->describeByField($result)
             : $this->describeErrors(self::errorsOf($result));
 
-        return $parts === [] ? 'validation failed' : implode('; ', $parts);
+        return $parts === [] ? ['validation failed'] : $parts;
     }
 
     /** @return list<string> */

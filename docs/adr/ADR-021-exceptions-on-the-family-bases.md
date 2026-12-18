@@ -1,6 +1,6 @@
 # ADR-021: Failures on the kariricode/exception Bases, Codes in DfCode, Areas as Interfaces
 
-**Status:** Accepted; amends ADR-018 (families, codes, kinds and messages stay)  
+**Status:** Accepted; amends ADR-018 (families, codes, kinds and messages stay); the classes and their factories amended by ADR-022 (one final class per failure, 8.0.0)  
 **Date:** 2026-11-27  
 **Authors:** Walmir Silva <walmir.silva@kariricode.org>  
 **Component:** KaririCode\DataFlow 6.0.0

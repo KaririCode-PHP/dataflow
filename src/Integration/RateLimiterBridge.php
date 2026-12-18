@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Integration;
 
+use KaririCode\DataFlow\Exception\SourceReadFailedException;
 use KaririCode\Contract\Resilience\RateLimiter;
 use KaririCode\DataFlow\Configuration\ThrottlePolicy;
 use KaririCode\DataFlow\Contract\Source;
 use KaririCode\DataFlow\Core\DataCursor;
-use KaririCode\DataFlow\Exception\SourceRuntimeException;
 
 /**
  * Throttles a source with a kariricode/contract RateLimiter.
@@ -104,10 +104,7 @@ final readonly class RateLimiterBridge implements Source
             $retryAfter = max(1, $decision->retryAfter);
 
             if (!$this->policy->waitOnThrottle || $waited + $retryAfter > $this->policy->maxWaitSeconds) {
-                throw SourceRuntimeException::readFailed(
-                    $this->name(),
-                    "rate limit exceeded for key '{$this->policy->key}' after waiting {$waited}s",
-                );
+                throw SourceReadFailedException::rateLimitExceeded($this->name(), $waited);
             }
 
             sleep($retryAfter);

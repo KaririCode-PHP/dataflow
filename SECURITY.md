@@ -16,9 +16,14 @@ Security-relevant behaviour:
   redirects are not followed (fail closed). Without it, a URL built from
   user input can reach internal addresses (SSRF): set the list, and build
   URL templates from configuration, never from request data.
-- **Logged URLs.** Error messages carry the URL without its query string or
-  credentials, so an API key passed as a query parameter does not reach logs
-  or dead-letter reasons.
+- **Logged URLs.** Since 8.0.0 an error message names the source and the
+  rule it broke, never the URL, so an API key passed in a URL does not reach
+  logs or dead-letter reasons; an HTTP status is typed data on the failure
+  (`SourceProtocolException::$status`).
+- **Messages.** No message repeats a value of a record, a dependency's text
+  or what a validator reported (E-047); they are typed data on the failure
+  or its previous exception. Dead-letter reasons keep them for triage, and
+  `LoggingBridge` writes them only with `exposeExceptionMessages: true`.
 - **XML source.** `XmlSource` parses with network access disabled
   (`LIBXML_NONET`) and turns a malformed document into `SourceException`
   (DF_5121) instead of a truncated stream.

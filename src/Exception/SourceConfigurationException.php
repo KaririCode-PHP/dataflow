@@ -8,46 +8,162 @@ use KaririCode\DataFlow\Enum\ErrorKind;
 use KaririCode\Exception\ConfigurationException;
 
 /**
- * Source failure of the Configuration family: misconfiguration, or API misuse caught by a state guard; never worth retrying (HTTP edge: 500).
+ * A source, or its CSV, HTTP or throttle settings, built with values that
+ * break a rule.
  *
- * Created only by its named factories below. Catch SourceException for every
- * source failure, or Contract\Exception\Configuration to handle the family at
- * an edge regardless of the component that threw it.
+ * Each named constructor states one rule in a fixed text; the source, or
+ * the settings the rule concerns (`csv`, `http`, `throttle`), is
+ * `$subject`, and a rejected value stays out of the message (E-047).
  *
- * Preconditions: created only through its named factories.
+ * One final class per failure (Specification 4.8.1 §8.4, ADR-022): family
+ * Configuration, kind Configuration, code 5123
+ * (DfCode::SourceMisconfigured). It implements SourceException, so one
+ * catch takes every failure of the component.
  *
- * Thread-safety: immutable after construction.
+ * Preconditions: built only by its named constructors; a message never
+ * repeats a value of a record (E-047).
+ *
+ * Thread-safety: immutable once thrown.
  *
  * Side effects: none.
  *
  * ARFA 1.3 P4 (Protocol Agnosticism): the family, not the transport,
  * classifies the failure.
  *
- * Example:
+ * Example: `new HttpOptions(timeoutSeconds: 0)` throws timeoutBelowOne().
  *
- *    catch (Configuration $failure) { $edge->respond($failure); }
+ * References: Spec V4.3.3 §8.4; KaririCode Specification 4.8.1 §8.4,
+ * E-047, E-073, E-074; ADR-018, ADR-021, ADR-022.
  *
- * References: kariricode/contract 2.11.0, namespace Exception (Spec V4.3.3
- * §8.4); kariricode/exception 2.0, the family bases; ADR-018, ADR-021.
- *
- * @since 5.1.0
+ * @since 8.0.0
  *
  * @api
  */
 final class SourceConfigurationException extends ConfigurationException implements SourceException
 {
-    private function __construct(DfCode $code, public readonly ErrorKind $kind, string $message, ?\Throwable $previous = null)
+    /** How the failure classifies beside its family (Spec V4.3 §8.1). */
+    public private(set) ErrorKind $kind = ErrorKind::Configuration;
+
+    /** The source, or the settings, the rule concerns. */
+    public private(set) string $subject = '';
+
+    /** The least value the setting accepts, when the rule is a bound. */
+    public private(set) ?int $minimum = null;
+
+    /** The type a source factory produced, for factoryNotIterable(). */
+    public private(set) ?string $producedType = null;
+
+    private function __construct(string $message, ?\Throwable $previous = null)
     {
-        parent::__construct(errorCode: $code, message: $message, previous: $previous);
+        parent::__construct(errorCode: DfCode::SourceMisconfigured, message: $message, previous: $previous);
     }
 
-    public static function invalidConfiguration(string $sourceName, string $detail): self
+    public static function csvDialectInvalid(): self
     {
-        return new self(code: DfCode::SourceMisconfigured, kind: ErrorKind::Configuration, message: "Source '{$sourceName}' misconfigured: {$detail}");
+        $failure = new self('The CSV dialect is invalid: separator and enclosure must be distinct single bytes; escape must be empty or one byte.');
+        $failure->subject = 'csv';
+
+        return $failure;
     }
 
-    public static function cursorExhausted(): self
+    public static function timeoutBelowOne(): self
     {
-        return new self(code: DfCode::CursorExhausted, kind: ErrorKind::StateGuard, message: 'current() called on an exhausted cursor.');
+        $failure = new self('The HTTP options are invalid: timeoutSeconds must be at least 1.');
+        $failure->subject = 'http';
+        $failure->minimum = 1;
+
+        return $failure;
+    }
+
+    public static function headerHasLineBreak(): self
+    {
+        $failure = new self('The HTTP options are invalid: header names and values must not contain CR or LF.');
+        $failure->subject = 'http';
+
+        return $failure;
+    }
+
+    public static function paginationAmbiguous(): self
+    {
+        $failure = new self('The HTTP pagination is invalid: choose page-number or cursor pagination, not both.');
+        $failure->subject = 'http';
+
+        return $failure;
+    }
+
+    public static function maxPagesBelowOne(): self
+    {
+        $failure = new self('The HTTP pagination is invalid: maxPages must be at least 1.');
+        $failure->subject = 'http';
+        $failure->minimum = 1;
+
+        return $failure;
+    }
+
+    public static function throttleOutOfRange(): self
+    {
+        $failure = new self('The throttle policy is invalid: cost must be at least 1 and maxWaitSeconds at least 0.');
+        $failure->subject = 'throttle';
+
+        return $failure;
+    }
+
+    public static function ttlBelowOne(string $sourceName): self
+    {
+        $failure = new self('Source ' . self::quote($sourceName) . ' misconfigured: the ttl must be at least 1 second.');
+        $failure->subject = $sourceName;
+        $failure->minimum = 1;
+
+        return $failure;
+    }
+
+    public static function cacheKeyNotDerivable(string $sourceName): self
+    {
+        $failure = new self('Source ' . self::quote($sourceName) . ' misconfigured: cannot derive a cache key from a source holding closures or resources; pass $cacheKey explicitly.');
+        $failure->subject = $sourceName;
+
+        return $failure;
+    }
+
+    public static function skipRowsNegative(string $sourceName): self
+    {
+        $failure = new self('Source ' . self::quote($sourceName) . ' misconfigured: skipRows must be at least 0.');
+        $failure->subject = $sourceName;
+        $failure->minimum = 0;
+
+        return $failure;
+    }
+
+    public static function factoryNotIterable(string $sourceName, mixed $produced): self
+    {
+        $failure = new self('Source ' . self::quote($sourceName) . ' misconfigured: the factory must return an iterable.');
+        $failure->subject = $sourceName;
+        $failure->producedType = get_debug_type($produced);
+
+        return $failure;
+    }
+
+    public static function schemeUnsupported(string $sourceName): self
+    {
+        $failure = new self('Source ' . self::quote($sourceName) . ' misconfigured: only http:// and https:// URLs are supported.');
+        $failure->subject = $sourceName;
+
+        return $failure;
+    }
+
+    public static function hostNotAllowed(string $sourceName): self
+    {
+        $failure = new self('Source ' . self::quote($sourceName) . ' misconfigured: the host is not in HttpOptions::$allowedHosts.');
+        $failure->subject = $sourceName;
+
+        return $failure;
+    }
+
+    public static function xmlExtensionsMissing(string $sourceName): self
+    {
+        $failure = new self('Source ' . self::quote($sourceName) . ' misconfigured: ext-xmlreader and ext-dom are required.');
+        $failure->subject = $sourceName;
+
+        return $failure;
     }
 }

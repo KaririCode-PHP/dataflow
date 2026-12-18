@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Tests\Integration\Regression;
 
+use KaririCode\DataFlow\Exception\UnwritableRecordException;
 use KaririCode\DataFlow\Configuration\HttpOptions;
 use KaririCode\DataFlow\Configuration\HttpPagination;
 use KaririCode\DataFlow\Configuration\XmlLayout;
@@ -151,7 +152,7 @@ final class SourcesAndSinksTest extends TestCase
         $this->expectException(SourceException::class);
         $this->expectExceptionCode(DfCode::SourceReadError->value);
         // The libxml wording differs across versions; the contract is a loud, named read error.
-        $this->expectExceptionMessageMatches("/^\\[DF_5121\\] Source 'xml:bad\\.xml' read error: .+/");
+        $this->expectExceptionMessageMatches('/^\\[DF_5121\\] Source "xml:bad\\.xml" read error: .+/');
         $this->drain(new XmlSource($this->file('bad.xml', '<r><item><a>1</a></item><item><a>2</a>')));
     }
 
@@ -299,9 +300,13 @@ final class SourcesAndSinksTest extends TestCase
         $sink->open();
         $sink->write(new ImmutableRecord(0, ['a' => 1]));
 
-        $this->expectException(SinkException::class);
-        $this->expectExceptionMessageMatches("/fields not in the CSV header: b/");
-        $sink->write(new ImmutableRecord(1, ['a' => 2, 'b' => 3]));
+        try {
+            $sink->write(new ImmutableRecord(1, ['a' => 2, 'b' => 3]));
+            self::fail('a field outside the header must be refused');
+        } catch (UnwritableRecordException $e) {
+            self::assertSame(['b'], $e->fields);
+            self::assertStringContainsString('fields that are not in the CSV header', $e->getMessage());
+        }
     }
 
     #[Test]

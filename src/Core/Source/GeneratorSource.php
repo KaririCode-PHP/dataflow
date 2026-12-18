@@ -57,10 +57,7 @@ final class GeneratorSource implements Source
         $produced = ($this->factory)();
 
         if (!is_iterable($produced)) {
-            throw SourceConfigurationException::invalidConfiguration(
-                $this->sourceName,
-                'factory must return an iterable, got ' . get_debug_type($produced),
-            );
+            throw SourceConfigurationException::factoryNotIterable($this->sourceName, $produced);
         }
 
         $generator = $produced instanceof \Generator

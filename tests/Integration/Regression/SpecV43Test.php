@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Tests\Integration\Regression;
 
+use KaririCode\DataFlow\Exception\SinkNotOpenException;
 use KaririCode\Contract\Resilience\RetryPolicy;
 use KaririCode\DataFlow\Configuration\HttpOptions;
 use KaririCode\DataFlow\Contract\DataRecord;
@@ -19,7 +20,7 @@ use KaririCode\DataFlow\Exception\PipelineException;
 use KaririCode\DataFlow\Exception\SinkConfigurationException;
 use KaririCode\DataFlow\Exception\SinkException;
 use KaririCode\DataFlow\Exception\SourceException;
-use KaririCode\DataFlow\Exception\StageRuntimeException;
+use KaririCode\DataFlow\Exception\StageProcessingFailedException;
 use KaririCode\DataFlow\Integration\EventDispatcherBridge;
 use KaririCode\DataFlow\Integration\EventDispatcherObserver;
 use KaririCode\DataFlow\Integration\LoggingBridge;
@@ -119,7 +120,7 @@ final class SpecV43Test extends TestCase
 
             [$level, $message, $context] = $logger->records[0];
             self::assertSame(['error', 'stage.exception'], [$level, $message]);
-            self::assertSame(StageRuntimeException::class, $context['error_class'], 'MapStage wraps foreign failures (Runtime family)');
+            self::assertSame(StageProcessingFailedException::class, $context['error_class'], 'MapStage wraps foreign failures (Runtime family)');
             self::assertSame('Runtime', $context['error_kind']);
             self::assertSame($expose, str_contains((string) json_encode($context), 'ana@example.org'));
         }
@@ -325,13 +326,14 @@ final class SpecV43Test extends TestCase
     {
         foreach (glob(__DIR__ . '/../../../src/Exception/*Exception.php') ?: [] as $file) {
             $code = (string) file_get_contents($file);
-            preg_match_all('/new self\(\s*(?:code:\s*)?DfCode::\w+,\s*(?:kind:\s*)?(\S+)/', $code, $calls);
-            preg_match_all('/public static function \w+\(/', $code, $factories);
 
-            self::assertCount(count($factories[0]), $calls[1], basename($file) . ': every factory passes a DfCode case and a kind');
-            foreach ($calls[1] as $kindArgument) {
-                self::assertStringStartsWith('ErrorKind::', $kindArgument, basename($file));
+            if (str_starts_with(basename($file), 'DataFlow') || preg_match('/^interface /m', $code) === 1) {
+                continue;
             }
+
+            // ADR-022: one class per failure fixes its kind and, in its private constructor, its code.
+            self::assertMatchesRegularExpression('/public private\(set\) ErrorKind \$kind = ErrorKind::\w+;/', $code, basename($file) . ': the class fixes its kind');
+            self::assertSame(1, preg_match_all('/errorCode: DfCode::\w+/', $code), basename($file) . ': the constructor fixes one DfCode case');
         }
     }
 
@@ -365,7 +367,7 @@ final class SpecV43Test extends TestCase
 
         self::assertSame([\DomainException::class, \DomainException::class], $policy->seen);
         self::assertSame(1, $result->deadLetterCount);
-        self::assertInstanceOf(DataFlowException::class, SinkConfigurationException::notOpen('x'));
+        self::assertInstanceOf(DataFlowException::class, SinkNotOpenException::named('x'));
     }
 
     // ── Fakes ────────────────────────────────────────────────────────────

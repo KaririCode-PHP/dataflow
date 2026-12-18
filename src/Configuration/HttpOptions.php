@@ -49,12 +49,12 @@ final readonly class HttpOptions
         array $allowedHosts = [],
     ) {
         if ($timeoutSeconds < 1) {
-            throw SourceConfigurationException::invalidConfiguration('http', "timeoutSeconds must be >= 1, got {$timeoutSeconds}");
+            throw SourceConfigurationException::timeoutBelowOne();
         }
 
         foreach ($headers as $name => $value) {
             if (preg_match('/[\r\n]/', $name . $value) === 1) {
-                throw SourceConfigurationException::invalidConfiguration('http', 'header names and values must not contain CR or LF');
+                throw SourceConfigurationException::headerHasLineBreak();
             }
         }
 

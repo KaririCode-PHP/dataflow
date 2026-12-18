@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Core\Source;
 
+use KaririCode\DataFlow\Exception\SourceFileNotFoundException;
+use KaririCode\DataFlow\Exception\SourceReadFailedException;
 use KaririCode\DataFlow\Contract\Source;
 use KaririCode\DataFlow\Core\DataCursor;
 use KaririCode\DataFlow\Core\ImmutableRecord;
 use KaririCode\DataFlow\Exception\SourceConfigurationException;
 use KaririCode\DataFlow\Exception\SourceException;
-use KaririCode\DataFlow\Exception\SourceNotFoundException;
-use KaririCode\DataFlow\Exception\SourceRuntimeException;
 
 /**
  * Streaming XML reader: one record per matching element, O(record) memory.
@@ -68,11 +68,11 @@ final class XmlSource implements Source
     public function open(): void
     {
         if (!is_file($this->filePath)) {
-            throw SourceNotFoundException::fileNotFound($this->filePath);
+            throw SourceFileNotFoundException::atPath($this->filePath);
         }
 
         if (!extension_loaded('xmlreader') || !extension_loaded('dom')) {
-            throw SourceConfigurationException::invalidConfiguration($this->name(), 'ext-xmlreader and ext-dom are required');
+            throw SourceConfigurationException::xmlExtensionsMissing($this->name());
         }
     }
 
@@ -107,15 +107,15 @@ final class XmlSource implements Source
 
         try {
             if (!@$reader->open(uri: $this->filePath, encoding: null, flags: \LIBXML_NONET)) {
-                throw SourceRuntimeException::readFailed($this->name(), 'XMLReader could not open the file');
+                throw SourceReadFailedException::xmlNotOpened($this->name());
             }
 
             yield from $this->records($reader);
 
-            $error = $this->lastLibxmlError();
+            $line = $this->lastLibxmlLine();
 
-            if ($error !== null) {
-                throw SourceRuntimeException::readFailed($this->name(), "malformed XML: {$error}");
+            if ($line !== null) {
+                throw SourceReadFailedException::malformedXml($this->name(), $line);
             }
         } finally {
             $reader->close();
@@ -147,7 +147,7 @@ final class XmlSource implements Source
         $node = @$reader->expand(new \DOMDocument()); // false on malformed content
 
         if ($node === false) {
-            throw SourceRuntimeException::readFailed($this->name(), $this->lastLibxmlError() ?? 'element expansion failed');
+            throw SourceReadFailedException::xmlElementNotExpanded($this->name(), $this->lastLibxmlLine());
         }
 
         return $node;
@@ -218,16 +218,11 @@ final class XmlSource implements Source
             : [$current, $value];
     }
 
-    private function lastLibxmlError(): ?string
+    /** The line of the last libxml error, or null when there is none; its text never reaches a message (E-047). */
+    private function lastLibxmlLine(): ?int
     {
         $errors = libxml_get_errors();
 
-        if ($errors === []) {
-            return null;
-        }
-
-        $error = $errors[array_key_last($errors)];
-
-        return sprintf('%s (line %d)', trim($error->message), $error->line);
+        return $errors === [] ? null : $errors[array_key_last($errors)]->line;
     }
 }

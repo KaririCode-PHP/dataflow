@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Integration;
 
+use KaririCode\DataFlow\Core\FailureDetail;
 use KaririCode\DataFlow\Contract\BufferingStage;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\ExpandingStage;
@@ -28,7 +29,8 @@ use Psr\Log\LoggerInterface;
  * PII redaction (Spec V4.3 §3 P5, E-047): exception messages and
  * dead-letter reasons may carry data from user code, so by default only
  * the error class, code ([DF_51xx]) and kind are logged; pass
- * $exposeExceptionMessages = true to log the text as well.
+ * $exposeExceptionMessages = true to log the text as well, with the
+ * violations or the cause a DataFlow message leaves out (FailureDetail).
  *
  * Preconditions: a PSR-3 LoggerInterface; buffering and expanding stages cannot be
  * decorated (DF_5112).
@@ -138,7 +140,7 @@ final class LoggingBridge implements StatefulStage, RunAware
         }
 
         if ($this->exposeExceptionMessages) {
-            $fields['error_message'] = $e->getMessage();
+            $fields['error_message'] = FailureDetail::of($e);
         }
 
         return $fields;

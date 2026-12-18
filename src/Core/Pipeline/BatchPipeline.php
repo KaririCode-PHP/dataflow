@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Core\Pipeline;
 
+use KaririCode\DataFlow\Core\FailureDetail;
+use KaririCode\DataFlow\Exception\InvalidRecordException;
+use KaririCode\DataFlow\Exception\StageProcessingFailedException;
+use KaririCode\DataFlow\Exception\StageFailedException;
+use KaririCode\DataFlow\Exception\PipelineAlreadyRunningException;
 use KaririCode\DataFlow\Configuration\ExecutionPolicy;
 use KaririCode\DataFlow\Configuration\Instrumentation;
 use KaririCode\DataFlow\Configuration\RecoveryPolicy;
@@ -26,11 +31,8 @@ use KaririCode\DataFlow\Enum\StageOutcome;
 use KaririCode\DataFlow\Exception\DataFlowException;
 use KaririCode\DataFlow\Exception\PipelineConfigurationException;
 use KaririCode\DataFlow\Exception\PipelineException;
-use KaririCode\DataFlow\Exception\PipelineRuntimeException;
-use KaririCode\DataFlow\Exception\PipelineValidationException;
+use KaririCode\DataFlow\Exception\RecordRejectedException;
 use KaririCode\DataFlow\Exception\StageException;
-use KaririCode\DataFlow\Exception\StageRuntimeException;
-use KaririCode\DataFlow\Exception\StageValidationException;
 use KaririCode\DataFlow\Core\Resilience\DeadLetterQueue;
 use KaririCode\DataFlow\ValueObject\RecordCounts;
 use KaririCode\DataFlow\ValueObject\RunOutcome;
@@ -119,7 +121,7 @@ final class BatchPipeline implements Pipeline
     public function run(): PipelineResult
     {
         if ($this->running) {
-            throw PipelineConfigurationException::alreadyRunning($this->def->name());
+            throw PipelineAlreadyRunningException::named($this->def->name());
         }
 
         $this->running = true;
@@ -223,7 +225,12 @@ final class BatchPipeline implements Pipeline
     private function processSourceRecord(DataRecord $record): void
     {
         if ($record->isDeadLetter()) {
-            $this->reject(record: $record, reason: $record->deadLetterReason() ?? 'rejected by source', origin: 'source ' . $this->def->source->name());
+            $source = $this->def->source->name();
+            $this->reject(
+                record: $record,
+                reason: $record->deadLetterReason() ?? 'rejected by source',
+                failure: static fn(): RecordRejectedException => RecordRejectedException::bySource(sourceName: $source, recordIndex: $record->index(), deadLetterReason: $record->deadLetterReason()),
+            );
 
             return;
         }
@@ -234,7 +241,11 @@ final class BatchPipeline implements Pipeline
             $validation = $schema->apply($record);
 
             if (!$validation->isValid()) {
-                $this->reject(record: $record, reason: $validation->reason(), origin: 'schema');
+                $this->reject(
+                    record: $record,
+                    reason: $validation->reason(),
+                    failure: static fn(): RecordRejectedException => RecordRejectedException::bySchema($record->index(), $validation->fields()),
+                );
 
                 return;
             }
@@ -331,7 +342,7 @@ final class BatchPipeline implements Pipeline
 
             if (!array_all($expanded, static fn(mixed $out): bool => $out instanceof DataRecord)) {
                 $this->applyPolicy(
-                    e: StageValidationException::recordInvalid(stageName: $stage->name(), recordIndex: $record->index(), reason: 'expand() must return DataRecord instances'),
+                    e: InvalidRecordException::expansionNotRecords(stageName: $stage->name(), recordIndex: $record->index()),
                     record: $record,
                     stage: $stage,
                 );
@@ -444,23 +455,24 @@ final class BatchPipeline implements Pipeline
         } catch (DataFlowException $e) {
             throw $e;
         } catch (\Throwable $e) {
-            throw StageRuntimeException::processingFailed(stageName: $stage->name(), recordIndex: $record->index(), cause: $e);
+            throw StageProcessingFailedException::onRecord(stageName: $stage->name(), recordIndex: $record->index(), cause: $e);
         }
     }
 
     private function applyPolicy(StageException $e, DataRecord $record, Stage $stage): void
     {
         match ($this->execution->errorPolicy) {
-            ErrorPolicy::Fail       => throw PipelineRuntimeException::stageFailed($stage->name(), $e),
+            ErrorPolicy::Fail       => throw StageFailedException::halted($stage->name(), $e),
             ErrorPolicy::Skip       => ++$this->skipped,
-            ErrorPolicy::DeadLetter => $this->deadLetter($record->withDeadLetter($e->getMessage())),
+            ErrorPolicy::DeadLetter => $this->deadLetter($record->withDeadLetter(FailureDetail::of($e))),
         };
     }
 
-    private function reject(DataRecord $record, string $reason, string $origin): void
+    /** @param \Closure(): RecordRejectedException $failure built only when the Fail policy throws it */
+    private function reject(DataRecord $record, string $reason, \Closure $failure): void
     {
         match ($this->execution->errorPolicy) {
-            ErrorPolicy::Fail       => throw PipelineValidationException::recordRejected(origin: $origin, recordIndex: $record->index(), reason: $reason),
+            ErrorPolicy::Fail       => throw $failure(),
             ErrorPolicy::Skip       => ++$this->skipped,
             ErrorPolicy::DeadLetter => $this->deadLetter($record->isDeadLetter() ? $record : $record->withDeadLetter($reason)),
         };

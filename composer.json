@@ -116,7 +116,10 @@
                 "level": 2
             },
             "spec": "4.8.1",
-            "error-code-range": "DF 5100–5199"
+            "error-code-range": "DF 5100–5199",
+            "providers": [
+                "KaririCode\\DataFlow\\Provider\\DataFlowServiceProvider"
+            ]
         },
         "branch-alias": {
             "dev-main": "8.x-dev"

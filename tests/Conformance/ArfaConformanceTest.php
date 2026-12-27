@@ -305,11 +305,19 @@ final class ArfaConformanceTest extends TestCase
 
         $tools = $devkit['tools'] ?? null;
         self::assertIsArray($tools);
-        foreach (['phpunit', 'phpstan', 'psalm', 'php-cs-fixer', 'infection/infection', 'tomasvotruba/cognitive-complexity'] as $tool) {
+        foreach (['phpunit', 'phpstan', 'psalm', 'php-cs-fixer', 'infection/infection'] as $tool) {
             self::assertArrayHasKey($tool, $tools);
             self::assertIsString($tools[$tool]);
             self::assertMatchesRegularExpression('/\A\d+\.\d+\.\d+\z/', $tools[$tool], "§32: {$tool} is pinned to one version");
         }
+
+        // E-099 is provided by the admitted DevKit, not by an abandoned Composer package.
+        self::assertArrayNotHasKey('tomasvotruba/cognitive-complexity', $tools);
+        $lock = self::json(__DIR__ . '/../../devkit.lock');
+        self::assertNotContains('tomasvotruba/cognitive-complexity', array_column($lock['packages'], 'name'));
+        $phpstan = (string) file_get_contents(__DIR__ . '/../../phpstan.neon');
+        self::assertStringContainsString('.kcode/cognitive/extension.neon', $phpstan);
+        self::assertMatchesRegularExpression('/^\s+function: 15$/m', $phpstan);
 
         $composer = self::json(__DIR__ . '/../../composer.json');
         self::assertSame(

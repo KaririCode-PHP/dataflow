@@ -2,7 +2,7 @@
 # cognitive-complexity rule of §13 (<= 15 per method); kcode installs both
 # (devkit.php, ADR-020).
 includes:
-    - .kcode/vendor/tomasvotruba/cognitive-complexity/config/extension.neon
+    - .kcode/cognitive/extension.neon
 
 parameters:
     level: max

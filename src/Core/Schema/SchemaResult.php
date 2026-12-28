@@ -23,8 +23,20 @@ use KaririCode\DataFlow\Contract\DataRecord;
  *
  * Example:
  *
- *    $result = $schema->apply($record);
- *    if (!$result->isValid()) { echo $result->reason(); }
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Schema\PipelineSchema;
+ * use KaririCode\DataFlow\Core\Schema\SchemaType;
+ *
+ * $schema = PipelineSchema::define()->column('age', SchemaType::Integer);
+ *
+ * $result = $schema->apply(new ImmutableRecord(0, ['age' => 'thirty']));
+ *
+ * assert(!$result->isValid() && $result->fields() === ['age']);
+ * assert(str_contains($result->reason(), 'cannot coerce to integer'));
+ * ```
+ *
+ * References: SPEC-001 §8 (schema).
  *
  * @since 4.2.0
  *

@@ -27,7 +27,18 @@ namespace KaririCode\DataFlow\Exception;
  *
  * Example:
  *
- *    throw SourceFileNotFoundException::atPath($path);
+ * ```php
+ * use KaririCode\DataFlow\Core\Source\CsvSource;
+ * use KaririCode\DataFlow\Exception\SourceException;
+ * use KaririCode\DataFlow\Exception\SourceFileNotFoundException;
+ *
+ * try {
+ *     new CsvSource('/no/such/users.csv')->open();
+ * } catch (SourceException $e) {
+ *     $failure = $e;
+ * }
+ * assert(isset($failure) && $failure instanceof SourceFileNotFoundException);
+ * ```
  *
  * References: Spec V4.3.3 §8.4; ADR-018, ADR-021.
  *

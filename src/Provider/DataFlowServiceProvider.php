@@ -25,7 +25,17 @@ use KaririCode\DataFlow\Core\Pipeline\PipelineBuilder;
  *
  * Example:
  *
- *    foreach ((new DataFlowServiceProvider())->bindings() as $id => $factory) { $container->set($id, $factory); }
+ * ```php
+ * use KaririCode\DataFlow\Core\Pipeline\PipelineBuilder;
+ * use KaririCode\DataFlow\Provider\DataFlowServiceProvider;
+ *
+ * $provider = new DataFlowServiceProvider();
+ *
+ * // register($container) binds these on a BindableContainer
+ * $factory = $provider->bindings()[PipelineBuilder::class];
+ *
+ * assert($factory() instanceof PipelineBuilder && !$factory()->canBuild());
+ * ```
  *
  * References: PSR-11 Container Interface.
  *

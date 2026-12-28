@@ -21,7 +21,22 @@ namespace KaririCode\DataFlow\Core\Schema;
  *
  * Example:
  *
- *    new SchemaColumn('locale', SchemaType::String, presence: Presence::optional('pt-BR'))
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Schema\PipelineSchema;
+ * use KaririCode\DataFlow\Core\Schema\Presence;
+ * use KaririCode\DataFlow\Core\Schema\SchemaColumn;
+ * use KaririCode\DataFlow\Core\Schema\SchemaType;
+ *
+ * $column = new SchemaColumn('locale', SchemaType::String, presence: Presence::optional('pt-BR'));
+ * $schema = PipelineSchema::define()->add($column);
+ *
+ * $result = $schema->apply(new ImmutableRecord(0, []));
+ *
+ * assert($result->record->payload() === ['locale' => 'pt-BR']);
+ * ```
+ *
+ * References: SPEC-001 §8 (schema).
  *
  * @since 5.0.0
  *

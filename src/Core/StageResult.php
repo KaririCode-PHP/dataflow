@@ -33,9 +33,18 @@ use KaririCode\DataFlow\Enum\StageOutcome;
  *
  * Example:
  *
- *    StageResult::continue($record)  // pass through
- *   StageResult::skip($record, 'empty email')  // discard
- *   StageResult::deadLetter($record, 'schema violation')  // DLQ
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\StageResult;
+ *
+ * $record = new ImmutableRecord(0, ['email' => '']);
+ *
+ * $result = StageResult::deadLetter($record, 'empty email');
+ *
+ * assert($result->isDropped() && !$result->isTerminal());
+ * assert($result->record->deadLetterReason() === 'empty email');
+ * assert(StageResult::continue($record)->isContinue());
+ * ```
  *
  * References: Railway Oriented Programming (Wlaschin).
  *

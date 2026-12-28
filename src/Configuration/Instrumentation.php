@@ -25,7 +25,29 @@ use KaririCode\DataFlow\ValueObject\TraceId;
  *
  * Example:
  *
- *    new Instrumentation('import-users', [new EventDispatcherObserver($dispatcher)])
+ * ```php
+ * use KaririCode\DataFlow\Configuration\Instrumentation;
+ * use KaririCode\DataFlow\Configuration\PipelineSettings;
+ * use KaririCode\DataFlow\Core\PipelineDefinition;
+ * use KaririCode\DataFlow\Core\Sink\NullSink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $seen = [];
+ * $instrumentation = new Instrumentation(
+ *     name: 'import-users',
+ *     progress: static function (int $processed, int $total) use (&$seen): void {
+ *         $seen[] = "{$processed}/{$total}";
+ *     },
+ * );
+ * $users = new ArraySource([['id' => 1], ['id' => 2]]);
+ * $settings = new PipelineSettings(instrumentation: $instrumentation);
+ * DataFlow::run(new PipelineDefinition($users, [], new NullSink(), $settings));
+ *
+ * assert($seen === ['2/2']);
+ * ```
+ *
+ * References: SPEC-001 §14 (observability); ADR-015.
  *
  * @since 5.0.0
  *

@@ -26,9 +26,23 @@ use KaririCode\Exception\RuntimeException;
  * ARFA 1.3 P4 (Protocol Agnosticism): the family, not the transport,
  * classifies the failure.
  *
- * Example: `(new JsonSink('out.jsonl', saveMode:
- * SaveMode::ErrorIfExists))->open()` throws fileExists('json:out.jsonl')
- * when the file exists.
+ * Example:
+ *
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\JsonSink;
+ * use KaririCode\DataFlow\Enum\SaveMode;
+ * use KaririCode\DataFlow\Exception\SinkIoFailedException;
+ *
+ * $file = sys_get_temp_dir() . '/io-orders.jsonl';
+ * file_put_contents($file, "{}\n");
+ * try {
+ *     new JsonSink($file, saveMode: SaveMode::ErrorIfExists)->open();
+ * } catch (SinkIoFailedException $e) {
+ *     $refused = $e;
+ * }
+ * unlink($file);
+ * assert(isset($refused) && $refused->sinkName === 'json:io-orders.jsonl');
+ * ```
  *
  * References: Spec V4.3.3 §8.4; KaririCode Specification 4.8.1 §8.4,
  * E-047, E-073, E-074; ADR-018, ADR-021, ADR-022.

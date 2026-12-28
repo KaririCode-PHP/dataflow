@@ -43,7 +43,26 @@ use Psr\Log\LoggerInterface;
  *
  * Example:
  *
- *    new LoggingBridge($psr3Logger, new MapStage($fn))
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Stage\ValidateStage;
+ * use KaririCode\DataFlow\Integration\LoggingBridge;
+ * use Psr\Log\AbstractLogger;
+ *
+ * $logger = new class extends AbstractLogger {
+ *     public array $lines = [];
+ *     public function log($level, string|Stringable $message, array $context = []): void
+ *     {
+ *         $this->lines[] = "{$level} {$message}";
+ *     }
+ * };
+ * $validate = new ValidateStage(static fn(array $o): bool => isset($o['id']));
+ * $stage = new LoggingBridge($logger, $validate);
+ *
+ * $stage->process(new ImmutableRecord(0, ['id' => null]));
+ *
+ * assert($logger->lines === ['warning stage.dead_letter']);
+ * ```
  *
  * References: PSR-3 Logger Interface; OWASP Top 10:2025 A09 (logging failures).
  *

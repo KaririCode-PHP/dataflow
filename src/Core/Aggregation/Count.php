@@ -25,7 +25,17 @@ use KaririCode\DataFlow\Contract\Aggregation;
  *
  * Example:
  *
- *    GroupByStage::by('country')  // Count::as('count') added automatically
+ * ```php
+ * use KaririCode\DataFlow\Core\Aggregation\Count;
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Stage\GroupByStage;
+ *
+ * $stage = GroupByStage::byWith(['country'], [Count::as('customers')]);
+ * $stage->process(new ImmutableRecord(0, ['country' => 'BR']));
+ * $stage->process(new ImmutableRecord(1, ['country' => 'BR']));
+ *
+ * assert($stage->finalize()[0]->payload() === ['country' => 'BR', 'customers' => 2]);
+ * ```
  *
  * References: Enterprise Integration Patterns, Aggregator.
  *

@@ -21,16 +21,6 @@ use KaririCode\DataFlow\Core\StageResult;
  * side effects only; its return value is discarded. The original
  * record is always passed to the next stage unchanged.
  *
- * USAGE
- * -----
- *   $stage = new TapStage(
- *       tap: function(DataRecord $r): void {
- *           $this->meter->increment('pipeline.records.seen');
- *           $this->logger->debug('record', ['index' => $r->index()]);
- *       },
- *       stageName: 'metrics-tap',
- *   );
- *
  * Preconditions: the callback is for side effects; its return value is
  * ignored and the record continues unchanged.
  *
@@ -45,7 +35,20 @@ use KaririCode\DataFlow\Core\StageResult;
  *
  * Example:
  *
- *    new TapStage(fn($p) => error_log(json_encode($p))) // side-effect only
+ * ```php
+ * use KaririCode\DataFlow\Contract\DataRecord;
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Stage\TapStage;
+ *
+ * $audit = [];
+ * $stage = new TapStage(static function (DataRecord $record) use (&$audit): void {
+ *     $audit[] = $record->payload()['id'];
+ * });
+ *
+ * $result = $stage->process(new ImmutableRecord(0, ['id' => 42]));
+ *
+ * assert($audit === [42] && $result->record->payload() === ['id' => 42]);
+ * ```
  *
  * References: Enterprise Integration Patterns, Wire Tap.
  *

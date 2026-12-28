@@ -17,11 +17,23 @@ namespace KaririCode\DataFlow\Attribute;
  *
  * Example:
  *
- *   #[PipelineStage(order: 1, enabled: true)]
+ * ```php
+ * use KaririCode\DataFlow\Attribute\PipelineStage;
+ *
+ * #[PipelineStage(name: 'normalize-email', priority: 10)]
+ * final class NormalizeEmail {}
+ *
+ * $attribute = new ReflectionClass(NormalizeEmail::class)->getAttributes(PipelineStage::class)[0];
+ *
+ * // DataFlow never reads it: your registry or container does, as here
+ * assert($attribute->newInstance()->priority === 10);
+ * ```
  *
  * Metadata only: DataFlow never reads this attribute at runtime. It is
  * consumed by ecosystem tooling (kariricode/class-discovery, DI
  * registration) to locate and describe pipeline classes.
+ *
+ * References: SPEC-001 §3 (contracts and attributes).
  *
  * @since 4.0.0
  *

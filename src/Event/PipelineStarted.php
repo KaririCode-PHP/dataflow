@@ -22,7 +22,27 @@ use KaririCode\DataFlow\Core\RunContext;
  *
  * Example:
  *
- *    $dispatcher->dispatch(new PipelineStarted($run));
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\NullSink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\DataFlow;
+ * use KaririCode\DataFlow\Event\PipelineStarted;
+ * use KaririCode\DataFlow\Integration\EventDispatcherObserver;
+ * use Psr\EventDispatcher\EventDispatcherInterface;
+ *
+ * $dispatcher = new class implements EventDispatcherInterface {
+ *     public array $events = [];
+ *     public function dispatch(object $event): object
+ *     {
+ *         return $this->events[] = $event;
+ *     }
+ * };
+ * DataFlow::pipeline()->named('orders')->from(new ArraySource([]))->into(new NullSink())
+ *     ->observedBy(new EventDispatcherObserver($dispatcher))->run();
+ *
+ * $started = $dispatcher->events[0];
+ * assert($started instanceof PipelineStarted && $started->run->pipelineName() === 'orders');
+ * ```
  *
  * References: PSR-14 Event Dispatcher.
  *

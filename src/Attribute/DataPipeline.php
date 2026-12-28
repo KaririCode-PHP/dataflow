@@ -20,7 +20,18 @@ namespace KaririCode\DataFlow\Attribute;
  *
  * Example:
  *
- *   #[DataPipeline(name: 'user-import', mode: PipelineMode::Batch)]
+ * ```php
+ * use KaririCode\DataFlow\Attribute\DataPipeline;
+ *
+ * #[DataPipeline(name: 'order-import', description: 'Loads the daily orders')]
+ * final class OrderImport {}
+ *
+ * $attribute = new ReflectionClass(OrderImport::class)->getAttributes(DataPipeline::class)[0];
+ *
+ * assert($attribute->newInstance()->name === 'order-import');
+ * ```
+ *
+ * References: SPEC-001 §3 (contracts and attributes).
  *
  * @since 4.0.0
  *

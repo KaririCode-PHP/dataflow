@@ -31,7 +31,16 @@ use KaririCode\DataFlow\Exception\SinkException;
  *
  * Example:
  *
- *    ValueFormatter::toText(new \DateTimeImmutable('2024-01-15')); // 2024-01-15T00:00:00+00:00
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\ValueFormatter;
+ *
+ * assert(ValueFormatter::toText(null) === '');
+ * assert(ValueFormatter::toText(false) === 'false');
+ * assert(ValueFormatter::toText(new DateTimeImmutable('2026-01-15 UTC')) === '2026-01-15T00:00:00+00:00');
+ * assert(ValueFormatter::toText(['sku' => 'A-1']) === '{"sku":"A-1"}');
+ * ```
+ *
+ * References: SPEC-001 §12 (sinks).
  *
  * @since 4.2.0
  *

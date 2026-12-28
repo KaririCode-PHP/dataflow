@@ -46,11 +46,26 @@ use KaririCode\DataFlow\Exception\SinkException;
  *
  * Example:
  *
- *    BranchSink::validInvalid(new CsvSink('ok.csv'), new JsonSink('dead-letters.jsonl'))
- *    BranchSink::pairs([
- *        [fn(DataRecord $r): bool => $r->payload()['country'] === 'BR', $brSink],
- *        [fn(DataRecord $r): bool => true, $otherSink],
- *    ])
+ * ```php
+ * use KaririCode\DataFlow\Contract\DataRecord;
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Sink\BranchSink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $domestic = new ArraySink();
+ * $abroad = new ArraySink();
+ * $sink = BranchSink::pairs([
+ *     [static fn(DataRecord $r): bool => $r->payload()['country'] === 'BR', $domestic],
+ *     [static fn(DataRecord $r): bool => true, $abroad],
+ * ]);
+ *
+ * $orders = new ArraySource([['country' => 'PT'], ['country' => 'BR']]);
+ * DataFlow::pipeline()->from($orders)->into($sink)->run();
+ *
+ * assert($domestic->payloads() === [['country' => 'BR']]);
+ * assert($abroad->payloads() === [['country' => 'PT']]);
+ * ```
  *
  * References: Enterprise Integration Patterns, Content-Based Router.
  *

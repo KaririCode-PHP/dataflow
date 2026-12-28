@@ -28,7 +28,23 @@ use KaririCode\DataFlow\Exception\SourceConfigurationException;
  *
  * Example:
  *
- *    new GeneratorSource(function (): \Generator { foreach ($pdo->query($sql) as $row) yield $row; })
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Source\GeneratorSource;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $source = new GeneratorSource(static function (): Generator {
+ *     foreach (range(1, 3) as $id) {
+ *         yield ['id' => $id];   // one row in memory at a time
+ *     }
+ * });
+ * $sink = new ArraySink();
+ * DataFlow::pipeline()->from($source)->into($sink)->run();
+ *
+ * assert(count($sink->records()) === 3 && $source->count() === null);
+ * ```
+ *
+ * References: SPEC-001 §11 (sources); ADR-002.
  *
  * @since 4.0.0
  *

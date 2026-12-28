@@ -40,7 +40,23 @@ use KaririCode\DataFlow\Exception\SourceConfigurationException;
  *
  * Example:
  *
- *    foreach ($source->cursor() as $record) { ... }
+ * ```php
+ * use KaririCode\DataFlow\Core\DataCursor;
+ *
+ * $cursor = new DataCursor((static function (): Generator {
+ *     yield ['sku' => 'A-1'];   // a raw value is wrapped in an ImmutableRecord
+ *     yield ['sku' => 'B-2'];
+ * })());
+ *
+ * $skus = [];
+ * foreach ($cursor as $position => $record) {
+ *     $skus[$position] = $record->payload()['sku'];
+ * }
+ *
+ * assert($skus === ['A-1', 'B-2']);
+ * ```
+ *
+ * References: SPEC-001 §3 (contracts); ADR-002.
  *
  * @since 4.0.0
  *

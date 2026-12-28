@@ -52,7 +52,26 @@ use KaririCode\DataFlow\Core\StageResult;
  *
  * Example:
  *
- *   new MapStage(fn($p) => [...$p, 'name' => strtoupper($p['name'])]);
+ * ```php
+ * use KaririCode\DataFlow\Contract\DataRecord;
+ * use KaririCode\DataFlow\Contract\Stage;
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\Core\StageResult;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $upper = new class implements Stage {
+ *     public function process(DataRecord $record): StageResult
+ *     {
+ *         return StageResult::continue($record->withPayload(strtoupper($record->payload())));
+ *     }
+ *     public function name(): string { return 'uppercase'; }
+ * };
+ * $sink = new ArraySink();
+ * DataFlow::pipeline()->from(new ArraySource(['ana']))->pipe($upper)->into($sink)->run();
+ *
+ * assert($sink->payloads() === ['ANA']);
+ * ```
  *
  * References: Railway Oriented Programming (Wlaschin).
  *

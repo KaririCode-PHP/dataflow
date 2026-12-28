@@ -33,7 +33,19 @@ namespace KaririCode\DataFlow\Contract;
  *
  * Example:
  *
- *   $r2 = $record->withPayload(['name' => 'Alice']);
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ *
+ * $record = new ImmutableRecord(0, ['email' => 'ANA@example.com']);   // a DataRecord
+ *
+ * $clean = $record->withPayload(['email' => 'ana@example.com'])->withTag('normalized');
+ * $rejected = $clean->withDeadLetter('unknown customer');
+ *
+ * assert($record->payload() === ['email' => 'ANA@example.com']);   // the original is untouched
+ * assert($rejected->isDeadLetter() && $rejected->tags() === ['normalized', 'dead-letter']);
+ * ```
+ *
+ * References: SPEC-001 §3 (contracts); ADR-001.
  *
  * @since 4.0.0
  *

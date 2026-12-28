@@ -44,7 +44,17 @@ use KaririCode\DataFlow\ValueObject\TraceId;
  *
  * Example:
  *
- *    PipelineBuilder::create()->named('import')->from($src)->pipe($stage)->into($sink)->build()
+ * ```php
+ * use KaririCode\DataFlow\Core\Pipeline\PipelineBuilder;
+ * use KaririCode\DataFlow\Core\Sink\NullSink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ *
+ * $builder = PipelineBuilder::create()->named('order-import');
+ * $complete = $builder->from(new ArraySource([['id' => 1]]))->into(new NullSink());
+ *
+ * assert(!$builder->canBuild());   // each call returns a copy
+ * assert($complete->build()->name() === 'order-import');
+ * ```
  *
  * References: Fowler, "Introduce Parameter Object".
  *

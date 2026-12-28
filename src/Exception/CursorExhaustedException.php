@@ -27,8 +27,21 @@ use KaririCode\Exception\ConfigurationException;
  * ARFA 1.3 P4 (Protocol Agnosticism): the family, not the transport,
  * classifies the failure.
  *
- * Example: `$cursor->current()` after the last record throws
- * currentCalled().
+ * Example:
+ *
+ * ```php
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\Enum\ErrorKind;
+ * use KaririCode\DataFlow\Exception\CursorExhaustedException;
+ *
+ * $cursor = new ArraySource([])->cursor();
+ * try {
+ *     $cursor->current();
+ * } catch (CursorExhaustedException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused) && $refused->kind === ErrorKind::StateGuard);
+ * ```
  *
  * References: Spec V4.3.3 §8.4; KaririCode Specification 4.8.1 §8.4,
  * E-047, E-073, E-074; ADR-018, ADR-021, ADR-022.

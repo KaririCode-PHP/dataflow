@@ -51,7 +51,23 @@ use KaririCode\DataFlow\Exception\SinkException;
  *
  * Example:
  *
- *    new CsvSink('/out/users.csv', saveMode: SaveMode::Append)
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\CsvSink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $file = sys_get_temp_dir() . '/sink-customers.csv';
+ * $sink = new CsvSink($file, escapeFormulas: true);
+ *
+ * DataFlow::pipeline()
+ *     ->from(new ArraySource([['id' => 1, 'note' => '=1+1']]))
+ *     ->into($sink)
+ *     ->run();
+ * $csv = file_get_contents($file);
+ * unlink($file);
+ *
+ * assert($csv === "id,note\n1,'=1+1\n");
+ * ```
  *
  * References: RFC 4180, CSV format; OWASP, CSV Injection.
  *

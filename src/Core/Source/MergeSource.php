@@ -29,7 +29,24 @@ use KaririCode\DataFlow\Core\ImmutableRecord;
  *
  * Example:
  *
- *    MergeSource::of(new CsvSource('jan.csv'), new CsvSource('feb.csv'))
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\Core\Source\MergeSource;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $source = MergeSource::of(
+ *     new ArraySource([['id' => 1]], 'january'),
+ *     new ArraySource([['id' => 2]], 'february'),
+ * );
+ * $sink = new ArraySink();
+ * DataFlow::pipeline()->from($source)->into($sink)->run();
+ *
+ * assert($source->count() === 2);
+ * assert($sink->records()[1]->tags() === ['source:february']);
+ * ```
+ *
+ * References: SPEC-001 §11 (sources).
  *
  * @since 4.1.0
  *

@@ -25,7 +25,21 @@ use KaririCode\DataFlow\Core\ImmutableRecord;
  *
  * Example:
  *
- *    new ArraySource([['id' => 1], ['id' => 2]])
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $source = new ArraySource([['id' => 1], ['id' => 2]], 'seed-orders');
+ * $sink = new ArraySink();
+ *
+ * DataFlow::pipeline()->from($source)->into($sink)->run();
+ *
+ * assert($source->count() === 2 && $source->name() === 'seed-orders');
+ * assert($sink->payloads() === [['id' => 1], ['id' => 2]]);
+ * ```
+ *
+ * References: SPEC-001 §11 (sources).
  *
  * @since 4.0.0
  *

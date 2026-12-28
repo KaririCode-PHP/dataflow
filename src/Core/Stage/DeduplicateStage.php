@@ -44,8 +44,18 @@ use KaririCode\DataFlow\Exception\StageConfigurationException;
  *
  * Example:
  *
- *    DeduplicateStage::byField('email')
- *    new DeduplicateStage(fn(array $p): string => strtolower($p['email']))
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Stage\DeduplicateStage;
+ *
+ * $stage = DeduplicateStage::byField('email');
+ *
+ * $first = $stage->process(new ImmutableRecord(0, ['email' => 'ana@example.com']));
+ * $again = $stage->process(new ImmutableRecord(1, ['email' => 'ana@example.com']));
+ *
+ * assert($first->isContinue() && $again->isDropped());
+ * assert($stage->seenCount() === 1);
+ * ```
  *
  * References: Enterprise Integration Patterns, Idempotent Receiver.
  *

@@ -28,7 +28,20 @@ namespace KaririCode\DataFlow\Exception;
  *
  * Example:
  *
- *    throw InvalidRecordException::violations($this->name(), $record->index(), ['amount: must be positive']);
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Stage\MapStage;
+ * use KaririCode\DataFlow\Exception\StageException;
+ * use KaririCode\DataFlow\Exception\StageProcessingFailedException;
+ *
+ * $stage = new MapStage(static fn(string $at): DateTimeImmutable => new DateTimeImmutable($at));
+ * try {
+ *     $stage->process(new ImmutableRecord(3, 'soon'));
+ * } catch (StageException $e) {
+ *     $failure = $e;
+ * }
+ * assert(isset($failure) && $failure instanceof StageProcessingFailedException);
+ * ```
  *
  * References: Spec V4.3.3 §8.4; ADR-018, ADR-021.
  *

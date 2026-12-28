@@ -26,8 +26,24 @@ use KaririCode\Exception\RuntimeException;
  * ARFA 1.3 P4 (Protocol Agnosticism): the family, not the transport,
  * classifies the failure.
  *
- * Example: a sink whose write() throws is reported as forSink('warehouse',
- * $e).
+ * Example:
+ *
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Sink\BranchSink;
+ * use KaririCode\DataFlow\Exception\SinkWriteFailedException;
+ *
+ * $sink = BranchSink::pairs([
+ *     [static fn(): bool => throw new RuntimeException('rule service down'), new ArraySink()],
+ * ]);
+ * try {
+ *     $sink->write(new ImmutableRecord(0, ['id' => 1]));
+ * } catch (SinkWriteFailedException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused) && $refused->sinkName === 'branch');
+ * ```
  *
  * References: Spec V4.3.3 §8.4; KaririCode Specification 4.8.1 §8.4,
  * E-047, E-073, E-074; ADR-018, ADR-021, ADR-022.

@@ -17,7 +17,24 @@ namespace KaririCode\DataFlow\Enum;
  *
  * Example:
  *
- *    new CsvSink('/out.csv', saveMode: SaveMode::Overwrite)
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\JsonSink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\DataFlow;
+ * use KaririCode\DataFlow\Enum\SaveMode;
+ *
+ * $file = sys_get_temp_dir() . '/save-mode.jsonl';
+ * file_put_contents($file, "1\n");
+ *
+ * $orders = new ArraySource([2]);
+ * DataFlow::pipeline()->from($orders)->into(new JsonSink($file, saveMode: SaveMode::Append))->run();
+ * $lines = file_get_contents($file);
+ * unlink($file);
+ *
+ * assert($lines === "1\n2\n");
+ * ```
+ *
+ * References: SPEC-001 §12 (sinks).
  *
  * @since 4.1.0
  *

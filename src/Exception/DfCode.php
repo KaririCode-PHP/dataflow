@@ -33,7 +33,19 @@ use KaririCode\Exception\ErrorCode;
  *
  * Example:
  *
- *    catch (SourceException $e) { $missing = $e->errorCode === DfCode::SourceFileNotFound; }
+ * ```php
+ * use KaririCode\DataFlow\Core\Source\JsonSource;
+ * use KaririCode\DataFlow\Exception\DfCode;
+ * use KaririCode\DataFlow\Exception\SourceException;
+ *
+ * try {
+ *     new JsonSource('/no/such/orders.jsonl')->open();
+ * } catch (SourceException $e) {
+ *     $failure = $e;
+ * }
+ * assert(isset($failure) && $failure->errorCode === DfCode::SourceFileNotFound);
+ * assert(str_starts_with($failure->getMessage(), '[DF_5122]'));
+ * ```
  *
  * References: Spec V4.3.3 §8.4; kariricode/exception ErrorCode and
  * CODE-BLOCKS.md; ADR-021.

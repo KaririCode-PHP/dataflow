@@ -41,7 +41,30 @@ use KaririCode\DataFlow\Core\DataCursor;
  *
  * Example:
  *
- *   new CsvSource('/in.csv')
+ * ```php
+ * use KaririCode\DataFlow\Contract\Source;
+ * use KaririCode\DataFlow\Core\DataCursor;
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $source = new class implements Source {
+ *     public function open(): void {}
+ *     public function cursor(): DataCursor
+ *     {
+ *         return new DataCursor((static fn() => yield new ImmutableRecord(0, ['id' => 41]))());
+ *     }
+ *     public function count(): ?int { return 1; }
+ *     public function close(): void {}
+ *     public function name(): string { return 'pending-orders'; }
+ * };
+ * $sink = new ArraySink();
+ * DataFlow::pipeline()->from($source)->into($sink)->run();
+ *
+ * assert($sink->payloads() === [['id' => 41]]);
+ * ```
+ *
+ * References: SPEC-001 §11 (sources); ADR-002.
  *
  * @since 4.0.0
  *

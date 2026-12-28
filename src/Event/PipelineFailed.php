@@ -22,7 +22,30 @@ use KaririCode\DataFlow\Core\RunContext;
  *
  * Example:
  *
- *    $dispatcher->dispatch(new PipelineFailed($run, $error, $lastIndex));
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\NullSink;
+ * use KaririCode\DataFlow\Core\Source\JsonSource;
+ * use KaririCode\DataFlow\DataFlow;
+ * use KaririCode\DataFlow\Event\PipelineFailed;
+ * use KaririCode\DataFlow\Exception\SourceFileNotFoundException;
+ * use KaririCode\DataFlow\Integration\EventDispatcherObserver;
+ * use Psr\EventDispatcher\EventDispatcherInterface;
+ *
+ * $dispatcher = new class implements EventDispatcherInterface {
+ *     public array $events = [];
+ *     public function dispatch(object $event): object
+ *     {
+ *         return $this->events[] = $event;
+ *     }
+ * };
+ * try {
+ *     DataFlow::pipeline()->from(new JsonSource('/no/such/orders.jsonl'))->into(new NullSink())
+ *         ->observedBy(new EventDispatcherObserver($dispatcher))->run();
+ * } catch (SourceFileNotFoundException) {
+ * }
+ * $failed = $dispatcher->events[1];
+ * assert($failed instanceof PipelineFailed && $failed->lastProcessedIndex === -1);
+ * ```
  *
  * References: PSR-14 Event Dispatcher.
  *

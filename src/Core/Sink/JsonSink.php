@@ -38,7 +38,20 @@ use KaririCode\DataFlow\Exception\SinkException;
  *
  * Example:
  *
- *    new JsonSink('/out/events.jsonl', saveMode: SaveMode::Append)
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\JsonSink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $file = sys_get_temp_dir() . '/sink-events.jsonl';
+ * $events = new ArraySource([['id' => 1, 'at' => new DateTimeImmutable('2026-03-01 12:00 UTC')]]);
+ *
+ * DataFlow::pipeline()->from($events)->into(new JsonSink($file))->run();
+ * $line = file_get_contents($file);
+ * unlink($file);
+ *
+ * assert($line === '{"id":1,"at":"2026-03-01T12:00:00+00:00"}' . "\n");
+ * ```
  *
  * References: JSON Lines; RFC 8259, JSON.
  *

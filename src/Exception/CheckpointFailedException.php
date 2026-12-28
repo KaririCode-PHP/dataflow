@@ -27,8 +27,20 @@ use KaririCode\Exception\RuntimeException;
  * ARFA 1.3 P4 (Protocol Agnosticism): the family, not the transport,
  * classifies the failure.
  *
- * Example: a checkpoint in a read-only directory throws
- * notPersisted($path).
+ * Example:
+ *
+ * ```php
+ * use KaririCode\DataFlow\Core\Resilience\Checkpoint;
+ * use KaririCode\DataFlow\Exception\CheckpointFailedException;
+ *
+ * $checkpoint = new Checkpoint('daily-import', '/no/such/directory');
+ * try {
+ *     $checkpoint->save(499);
+ * } catch (CheckpointFailedException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused) && $refused->path === '/no/such/directory/daily-import.checkpoint.json');
+ * ```
  *
  * References: Spec V4.3.3 §8.4; KaririCode Specification 4.8.1 §8.4,
  * E-047, E-073, E-074; ADR-018, ADR-021, ADR-022.

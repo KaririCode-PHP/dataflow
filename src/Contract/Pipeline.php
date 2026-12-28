@@ -23,7 +23,22 @@ use KaririCode\DataFlow\Core\PipelineResult;
  *
  * Example:
  *
- *   (new BatchPipeline($def))->run();
+ * ```php
+ * use KaririCode\DataFlow\Core\Pipeline\BatchPipeline;
+ * use KaririCode\DataFlow\Core\PipelineDefinition;
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ *
+ * $sink = new ArraySink();
+ * $definition = new PipelineDefinition(new ArraySource([['id' => 1]]), [], $sink);
+ * $pipeline = new BatchPipeline($definition);   // a Pipeline
+ *
+ * $result = $pipeline->run();
+ *
+ * assert($result->writtenCount === 1 && !$pipeline->isRunning());
+ * ```
+ *
+ * References: SPEC-001 §5 (execution model).
  *
  * @since 4.0.0
  *

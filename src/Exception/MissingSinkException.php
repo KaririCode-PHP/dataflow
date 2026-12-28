@@ -28,6 +28,21 @@ use KaririCode\Exception\ConfigurationException;
  * classifies the failure.
  *
  * Example:
+ *
+ * ```php
+ * use KaririCode\DataFlow\Core\Pipeline\PipelineBuilder;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\Exception\MissingSinkException;
+ *
+ * $builder = PipelineBuilder::create()->named('export')->from(new ArraySource([]));
+ * try {
+ *     $builder->build();
+ * } catch (MissingSinkException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused) && $refused->pipeline === 'export');
+ * ```
+ *
  * `PipelineBuilder::create()->named('export')->from($source)->build()`
  * throws forPipeline('export').
  *

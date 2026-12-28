@@ -47,7 +47,20 @@ use KaririCode\DataFlow\Exception\SourceException;
  *
  * Example:
  *
- *    new XmlSource('/data/nfe.xml', recordElement: 'det')
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Source\XmlSource;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $file = sys_get_temp_dir() . '/source-invoice.xml';
+ * file_put_contents($file, '<invoice><det n="1"><sku>A-1</sku></det></invoice>');
+ * $sink = new ArraySink();
+ *
+ * DataFlow::pipeline()->from(new XmlSource($file, recordElement: 'det'))->into($sink)->run();
+ * unlink($file);
+ *
+ * assert($sink->payloads() === [['@n' => '1', 'sku' => 'A-1']]);
+ * ```
  *
  * References: PHP manual, XMLReader; OWASP, XXE Prevention Cheat Sheet.
  *

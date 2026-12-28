@@ -27,7 +27,19 @@ namespace KaririCode\DataFlow\Exception;
  *
  * Example:
  *
- *    throw PipelineConfigurationException::missingSource($name);
+ * ```php
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\DataFlow;
+ * use KaririCode\DataFlow\Exception\MissingSinkException;
+ * use KaririCode\DataFlow\Exception\PipelineException;
+ *
+ * try {
+ *     DataFlow::pipeline()->from(new ArraySource([]))->build();
+ * } catch (PipelineException $e) {
+ *     $failure = $e;
+ * }
+ * assert(isset($failure) && $failure instanceof MissingSinkException);
+ * ```
  *
  * References: Spec V4.3.3 §8.4; ADR-018, ADR-021.
  *

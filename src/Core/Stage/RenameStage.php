@@ -26,7 +26,17 @@ use KaririCode\DataFlow\Core\StageResult;
  *
  * Example:
  *
- *    RenameStage::map(['first_name' => 'name', 'email_address' => 'email'])
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Stage\RenameStage;
+ *
+ * $stage = RenameStage::map(['first_name' => 'name', 'email_address' => 'email']);
+ * $row = ['first_name' => 'Ana', 'email_address' => 'ana@example.com'];
+ *
+ * $result = $stage->process(new ImmutableRecord(0, $row));
+ *
+ * assert($result->record->payload() === ['name' => 'Ana', 'email' => 'ana@example.com']);
+ * ```
  *
  * References: Enterprise Integration Patterns, Message Translator.
  *

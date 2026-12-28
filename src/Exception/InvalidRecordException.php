@@ -30,8 +30,21 @@ use KaririCode\Exception\ValidationException;
  * ARFA 1.3 P4 (Protocol Agnosticism): the family, not the transport,
  * classifies the failure.
  *
- * Example: a ValidateStage whose validator returns ['email' => 'required']
- * refuses record 4 with violations('validate', 4, ['email: required']).
+ * Example:
+ *
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Stage\RenameStage;
+ * use KaririCode\DataFlow\Exception\InvalidRecordException;
+ *
+ * $stage = RenameStage::map(['mail' => 'email']);
+ * try {
+ *     $stage->process(new ImmutableRecord(4, ['mail' => 'a@example.com', 'email' => 'b@example.com']));
+ * } catch (InvalidRecordException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused) && $refused->recordIndex === 4 && $refused->field === 'email');
+ * ```
  *
  * References: Spec V4.3.3 §8.4; KaririCode Specification 4.8.1 §8.4,
  * E-047, E-073, E-074; ADR-018, ADR-021, ADR-022.

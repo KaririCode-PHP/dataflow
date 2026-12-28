@@ -24,7 +24,20 @@ use KaririCode\DataFlow\Contract\Sink;
  *
  * Example:
  *
- *    $sink = new ArraySink(); // for tests — $sink->records() after run()
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $sink = new ArraySink();
+ *
+ * DataFlow::pipeline()->from(new ArraySource([['id' => 1], ['id' => 2]]))->into($sink)->run();
+ *
+ * assert($sink->payloads() === [['id' => 1], ['id' => 2]]);
+ * assert($sink->writtenCount() === 2);
+ * ```
+ *
+ * References: SPEC-001 §12 (sinks).
  *
  * @since 4.0.0
  *

@@ -22,7 +22,42 @@ use KaririCode\DataFlow\Exception\SourceConfigurationException;
  *
  * Example:
  *
- *    new ThrottlePolicy(key: 'api:crm', cost: 1, maxWaitSeconds: 30)
+ * ```php
+ * use KaririCode\Contract\Resilience\RateLimitDecision;
+ * use KaririCode\Contract\Resilience\RateLimiter;
+ * use KaririCode\DataFlow\Configuration\ThrottlePolicy;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\Exception\SourceReadFailedException;
+ * use KaririCode\DataFlow\Integration\RateLimiterBridge;
+ *
+ * $policy = new ThrottlePolicy(key: 'api:crm', waitOnThrottle: false);
+ * $exhausted = new class implements RateLimiter {
+ *     public function attempt(string $key, int $cost = 1): RateLimitDecision
+ *     {
+ *         return $this->peek($key);
+ *     }
+ *     public function peek(string $key): RateLimitDecision
+ *     {
+ *         return new class implements RateLimitDecision {
+ *             public bool $allowed = false;
+ *             public int $limit = 10;
+ *             public int $remaining = 0;
+ *             public int $retryAfter = 30;
+ *             public int $resetAfter = 30;
+ *         };
+ *     }
+ *     public function reset(string $key): void {}
+ * };
+ * $source = new RateLimiterBridge(new ArraySource([['id' => 1]]), $exhausted, $policy);
+ * try {
+ *     $source->cursor();
+ * } catch (SourceReadFailedException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused));
+ * ```
+ *
+ * References: SPEC-001 §13 (resilience); ADR-014.
  *
  * @since 5.0.0
  *

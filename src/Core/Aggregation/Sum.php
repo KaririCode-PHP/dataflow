@@ -27,7 +27,16 @@ use KaririCode\DataFlow\Contract\Aggregation;
  *
  * Example:
  *
- *    Sum::ofAs('salary', 'total_payroll')
+ * ```php
+ * use KaririCode\DataFlow\Core\Aggregation\Sum;
+ *
+ * $total = Sum::ofAs('salary', 'total_payroll');
+ * foreach ([5000, '6500', 'n/a'] as $value) {
+ *     $total->accumulate($value);
+ * }
+ *
+ * assert($total->result() === 11500);   // non-numeric values are ignored
+ * ```
  *
  * References: Enterprise Integration Patterns, Aggregator.
  *

@@ -25,7 +25,18 @@ namespace KaririCode\DataFlow\Contract;
  *
  * Example:
  *
- *   new FlatMapStage(fn($p) => $p['items'])
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Stage\FlatMapStage;
+ *
+ * $lines = new FlatMapStage(static fn(array $order): array => $order['items']);
+ * $order = new ImmutableRecord(7, ['items' => [['sku' => 'A-1'], ['sku' => 'B-2']]]);
+ *
+ * $records = $lines->expand($order);
+ *
+ * assert(count($records) === 2 && $records[1]->payload() === ['sku' => 'B-2']);
+ * assert($records[1]->index() === 7);
+ * ```
  *
  * References: Enterprise Integration Patterns, Splitter.
  *

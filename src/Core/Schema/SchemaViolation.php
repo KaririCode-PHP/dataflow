@@ -18,8 +18,17 @@ namespace KaririCode\DataFlow\Core\Schema;
  *
  * Example:
  *
- *    SchemaViolation::missing('email')  // field absent
- *   SchemaViolation::typeMismatch('age', SchemaType::Integer, 'thirty')
+ * ```php
+ * use KaririCode\DataFlow\Core\Schema\SchemaType;
+ * use KaririCode\DataFlow\Core\Schema\SchemaViolation;
+ *
+ * $violation = SchemaViolation::typeMismatch('age', SchemaType::Integer, 'thirty');
+ *
+ * assert($violation->field === 'age' && $violation->actual === 'thirty');
+ * assert($violation->toString() === 'schema:age — expected integer, got string');
+ * ```
+ *
+ * References: SPEC-001 §8 (schema).
  *
  * @since 4.1.0
  *

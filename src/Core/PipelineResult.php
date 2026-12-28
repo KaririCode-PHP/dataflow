@@ -33,7 +33,22 @@ use KaririCode\DataFlow\ValueObject\TraceId;
  *
  * Example:
  *
- *    $result->summary(); // processed=1000 written=990 skipped=0 dead-letter=10 ...
+ * ```php
+ * use KaririCode\DataFlow\Core\PipelineResult;
+ * use KaririCode\DataFlow\ValueObject\RecordCounts;
+ * use KaririCode\DataFlow\ValueObject\TraceId;
+ *
+ * $result = new PipelineResult(
+ *     traceId: TraceId::generate(),
+ *     counts: new RecordCounts(processed: 1000, written: 990, deadLettered: 10),
+ *     elapsedSeconds: 2.0,
+ * );
+ *
+ * assert($result->successRate() === 0.99 && $result->throughput() === 500.0);
+ * assert(str_contains($result->summary(), 'processed=1000 written=990 skipped=0 dead-letter=10'));
+ * ```
+ *
+ * References: SPEC-001 §4 (value objects and settings).
  *
  * @since 4.0.0
  *

@@ -22,11 +22,7 @@ use KaririCode\DataFlow\Core\Schema\PipelineSchema;
  * Immutable fluent façade over PipelineBuilder with build() and run() terminals.
  *
  * Every method returns a new proxy wrapping a new builder, so a partially
- * configured pipeline can be branched without aliasing:
- *
- *    $base = DataFlow::pipeline()->from($source);
- *    $base->into($csv)->run();   // $base is unchanged
- *    $base->into($json)->run();
+ * configured pipeline can be branched without aliasing.
  *
  * Preconditions: run() requires a source and a sink (DF_5100, DF_5101).
  *
@@ -39,7 +35,21 @@ use KaririCode\DataFlow\Core\Schema\PipelineSchema;
  *
  * Example:
  *
- *    DataFlow::pipeline()->named('x')->from($src)->pipe($stage)->into($sink)->run();
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $base = DataFlow::pipeline()->named('order-export')->from(new ArraySource([['id' => 1]]));
+ * $sink = new ArraySink();
+ *
+ * $definition = $base->into($sink)->build();   // $base has no sink and can be reused
+ * $result = DataFlow::run($definition);
+ *
+ * assert($definition->name() === 'order-export' && $result->writtenCount === 1);
+ * ```
+ *
+ * References: SPEC-001 §2 (architecture).
  *
  * @since 4.0.0
  *

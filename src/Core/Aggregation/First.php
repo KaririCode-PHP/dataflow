@@ -25,7 +25,17 @@ use KaririCode\DataFlow\Contract\Aggregation;
  *
  * Example:
  *
- *    First::of('created_at')  // first date in the group
+ * ```php
+ * use KaririCode\DataFlow\Core\Aggregation\First;
+ *
+ * $total = First::of('ordered_at');
+ * foreach (['2026-03-01', '2026-03-09'] as $value) {
+ *     $total->accumulate($value);
+ * }
+ *
+ * assert($total->result() === '2026-03-01');
+ * assert($total->outputField() === 'first_ordered_at');
+ * ```
  *
  * References: Enterprise Integration Patterns, Aggregator.
  *

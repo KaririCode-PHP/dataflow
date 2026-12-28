@@ -37,7 +37,21 @@ use KaririCode\DataFlow\Exception\SourceException;
  *
  * Example:
  *
- *    new JsonSource('/data/events.jsonl')
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Source\JsonSource;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $file = sys_get_temp_dir() . '/source-events.jsonl';
+ * file_put_contents($file, '{"id":1}' . "\n" . 'not json' . "\n");
+ * $sink = new ArraySink();
+ *
+ * $result = DataFlow::pipeline()->from(new JsonSource($file))->into($sink)->run();
+ * unlink($file);
+ *
+ * assert($sink->payloads() === [['id' => 1]]);
+ * assert($result->deadLetterCount === 1);   // the broken line does not stop the run
+ * ```
  *
  * References: JSON Lines; RFC 8259, JSON.
  *

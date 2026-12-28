@@ -37,7 +37,27 @@ use KaririCode\DataFlow\Exception\StageConfigurationException;
  *
  * Example:
  *
- *    new ValidatorBridge($engine, ['email' => ['required', 'email']])
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Enum\StageOutcome;
+ * use KaririCode\DataFlow\Integration\ValidatorBridge;
+ *
+ * $validator = new class {
+ *     public function validate(array $data, array $rules): object
+ *     {
+ *         $errors = str_contains($data['email'], '@') ? [] : ['email' => ['is not an address']];
+ *         return (object) ['isValid' => $errors === [], 'errors' => $errors];
+ *     }
+ * };
+ * $stage = new ValidatorBridge($validator, ['email' => ['email']]);
+ *
+ * $result = $stage->process(new ImmutableRecord(0, ['email' => 'ana']));
+ *
+ * assert($result->outcome === StageOutcome::DeadLetter);
+ * assert(str_contains((string) $result->reason, 'email: is not an address'));
+ * ```
+ *
+ * References: SPEC-001 §15 (ecosystem bridges); ADR-008.
  *
  * @since 4.0.0
  *

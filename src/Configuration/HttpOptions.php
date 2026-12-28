@@ -25,7 +25,18 @@ use KaririCode\DataFlow\Exception\SourceConfigurationException;
  *
  * Example:
  *
- *    new HttpOptions(timeoutSeconds: 10, headers: ['Authorization' => "Bearer {$token}"], allowedHosts: ['api.example.com'])
+ * ```php
+ * use KaririCode\DataFlow\Configuration\HttpOptions;
+ *
+ * $options = new HttpOptions(
+ *     timeoutSeconds: 10,
+ *     headers: ['Authorization' => 'Bearer s3cr3t'],
+ *     allowedHosts: ['API.example.com'],
+ * );
+ *
+ * assert($options->allows('api.example.com'));
+ * assert(!$options->allows('169.254.169.254'));
+ * ```
  *
  * References: OWASP SSRF Prevention Cheat Sheet.
  *

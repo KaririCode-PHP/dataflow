@@ -27,7 +27,20 @@ namespace KaririCode\DataFlow\Core\Schema;
  *
  * Example:
  *
- *    PipelineSchema::define()->column('price', SchemaType::Float)
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Schema\PipelineSchema;
+ * use KaririCode\DataFlow\Core\Schema\SchemaType;
+ *
+ * $schema = PipelineSchema::define()->column('price', SchemaType::Float);
+ *
+ * $result = $schema->apply(new ImmutableRecord(0, ['price' => '9.90']));
+ *
+ * assert($result->record->payload() === ['price' => 9.9]);
+ * assert(SchemaType::Float->label() === 'float');
+ * ```
+ *
+ * References: SPEC-001 §8 (schema); ADR-006.
  *
  * @since 4.1.0
  *

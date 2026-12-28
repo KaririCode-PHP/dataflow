@@ -30,7 +30,20 @@ use KaririCode\Exception\ConfigurationException;
  * ARFA 1.3 P4 (Protocol Agnosticism): the family, not the transport,
  * classifies the failure.
  *
- * Example: `new HttpOptions(timeoutSeconds: 0)` throws timeoutBelowOne().
+ * Example:
+ *
+ * ```php
+ * use KaririCode\DataFlow\Configuration\HttpOptions;
+ * use KaririCode\DataFlow\Enum\ErrorKind;
+ * use KaririCode\DataFlow\Exception\SourceConfigurationException;
+ *
+ * try {
+ *     new HttpOptions(timeoutSeconds: 0);
+ * } catch (SourceConfigurationException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused) && $refused->kind === ErrorKind::Configuration);
+ * ```
  *
  * References: Spec V4.3.3 §8.4; KaririCode Specification 4.8.1 §8.4,
  * E-047, E-073, E-074; ADR-018, ADR-021, ADR-022.

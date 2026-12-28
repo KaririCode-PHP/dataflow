@@ -24,7 +24,16 @@ use KaririCode\DataFlow\Core\StageResult;
  *
  * Example:
  *
- *    SelectStage::fields('name', 'email') // retains only name and email
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Stage\SelectStage;
+ *
+ * $user = new ImmutableRecord(0, ['name' => 'Ana', 'email' => 'ana@example.com', 'token' => 'abc']);
+ *
+ * $result = SelectStage::fields('name', 'email')->process($user);
+ *
+ * assert($result->record->payload() === ['name' => 'Ana', 'email' => 'ana@example.com']);
+ * ```
  *
  * References: Enterprise Integration Patterns, Content Filter.
  *

@@ -32,7 +32,27 @@ namespace KaririCode\DataFlow\Contract;
  *
  * Example:
  *
- *   GroupByStage::byWith(['dept'], [Sum::of('salary'), new Count()]);
+ * ```php
+ * use KaririCode\DataFlow\Contract\Aggregation;
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Stage\GroupByStage;
+ *
+ * final class OrderValues implements Aggregation
+ * {
+ *     private int $cents = 0;
+ *     public function accumulate(mixed $value): void { $this->cents += (int) $value; }
+ *     public function result(): mixed { return $this->cents; }
+ *     public function reset(): void { $this->cents = 0; }
+ *     public function outputField(): string { return 'total_cents'; }
+ *     public function sourceField(): ?string { return 'cents'; }
+ * }
+ *
+ * $stage = GroupByStage::byWith(['customer'], [new OrderValues()]);
+ * $stage->process(new ImmutableRecord(0, ['customer' => 'Ana', 'cents' => 990]));
+ * $stage->process(new ImmutableRecord(1, ['customer' => 'Ana', 'cents' => 10]));
+ *
+ * assert($stage->finalize()[0]->payload() === ['customer' => 'Ana', 'total_cents' => 1000]);
+ * ```
  *
  * References: Enterprise Integration Patterns, Aggregator.
  *

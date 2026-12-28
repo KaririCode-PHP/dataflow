@@ -23,7 +23,28 @@ use KaririCode\DataFlow\Exception\PipelineConfigurationException;
  *
  * Example:
  *
- *    new ExecutionPolicy(PipelineMode::MicroBatch, batchSize: 1_000, flushIntervalMs: 500)
+ * ```php
+ * use KaririCode\DataFlow\Configuration\ExecutionPolicy;
+ * use KaririCode\DataFlow\Configuration\PipelineSettings;
+ * use KaririCode\DataFlow\Core\PipelineDefinition;
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\DataFlow;
+ * use KaririCode\DataFlow\Enum\ErrorPolicy;
+ * use KaririCode\DataFlow\Enum\PipelineMode;
+ *
+ * $policy = new ExecutionPolicy(batchSize: 1_000, errorPolicy: ErrorPolicy::Fail);
+ * $settings = new PipelineSettings(execution: $policy);
+ * $sink = new ArraySink();
+ *
+ * $orders = new ArraySource([['id' => 1], ['id' => 2]]);
+ * $result = DataFlow::run(new PipelineDefinition($orders, [], $sink, $settings));
+ *
+ * assert($result->writtenCount === 2);
+ * assert($policy->mode === PipelineMode::Batch);
+ * ```
+ *
+ * References: SPEC-001 §4 (settings) and §6 (execution modes).
  *
  * @since 5.0.0
  *

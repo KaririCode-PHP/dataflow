@@ -29,7 +29,30 @@ use KaririCode\DataFlow\Core\PipelineResult;
  *
  * Example:
  *
- *    ->observedBy(new EventDispatcherObserver($psr14Dispatcher))
+ * ```php
+ * use KaririCode\DataFlow\Contract\PipelineObserver;
+ * use KaririCode\DataFlow\Core\PipelineResult;
+ * use KaririCode\DataFlow\Core\RunContext;
+ * use KaririCode\DataFlow\Core\Sink\NullSink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $audit = new class implements PipelineObserver {
+ *     public array $events = [];
+ *     public function onStart(RunContext $run): void { $this->events[] = 'start'; }
+ *     public function onComplete(RunContext $run, PipelineResult $result): void
+ *     {
+ *         $this->events[] = "done:{$result->writtenCount}";
+ *     }
+ *     public function onFailure(RunContext $run, Throwable $error, int $lastProcessedIndex): void {}
+ * };
+ * DataFlow::pipeline()->from(new ArraySource([1, 2]))->into(new NullSink())
+ *     ->observedBy($audit)->run();
+ *
+ * assert($audit->events === ['start', 'done:2']);
+ * ```
+ *
+ * References: SPEC-001 §14 (observability); ADR-011.
  *
  * @since 4.2.0
  *

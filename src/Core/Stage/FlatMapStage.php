@@ -38,7 +38,22 @@ use KaririCode\DataFlow\Exception\StageException;
  *
  * Example:
  *
- *    new FlatMapStage(fn(array $order): array => $order['items'])
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\Core\Stage\FlatMapStage;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $sink = new ArraySink();
+ *
+ * DataFlow::pipeline()
+ *     ->from(new ArraySource([['items' => ['A-1', 'B-2']], ['items' => []]]))
+ *     ->pipe(new FlatMapStage(static fn(array $order): array => $order['items']))
+ *     ->into($sink)
+ *     ->run();
+ *
+ * assert($sink->payloads() === ['A-1', 'B-2']);
+ * ```
  *
  * References: Enterprise Integration Patterns, Splitter.
  *

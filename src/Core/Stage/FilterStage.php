@@ -14,13 +14,6 @@ use KaririCode\DataFlow\Core\StageResult;
  * Records for which the predicate returns false are dropped with
  * StageOutcome::Skip (not sent to sink, not dead-lettered).
  *
- * USAGE
- * -----
- *   $stage = new FilterStage(
- *       name: 'active-only',
- *       predicate: fn(mixed $payload): bool => ($payload['status'] ?? '') === 'active',
- *   );
- *
  * Preconditions: the predicate is pure; rejected records are skipped, not
  * dead-lettered.
  *
@@ -34,9 +27,22 @@ use KaririCode\DataFlow\Core\StageResult;
  *
  * Example:
  *
- *    DataFlow::pipeline()
- *    ->pipe(new FilterStage(fn($p) => !empty($p['email'])))
- *    ->run();
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\Core\Stage\FilterStage;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $sink = new ArraySink();
+ *
+ * DataFlow::pipeline()
+ *     ->from(new ArraySource([['email' => 'ana@example.com'], ['email' => '']]))
+ *     ->pipe(new FilterStage(static fn(array $user): bool => $user['email'] !== ''))
+ *     ->into($sink)
+ *     ->run();
+ *
+ * assert($sink->payloads() === [['email' => 'ana@example.com']]);
+ * ```
  *
  * References: Enterprise Integration Patterns, Message Filter.
  *

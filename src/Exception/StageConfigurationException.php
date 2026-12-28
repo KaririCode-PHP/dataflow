@@ -30,7 +30,19 @@ use KaririCode\Exception\ConfigurationException;
  * ARFA 1.3 P4 (Protocol Agnosticism): the family, not the transport,
  * classifies the failure.
  *
- * Example: `new LimitStage(0, 'first')` throws limitBelowOne('first').
+ * Example:
+ *
+ * ```php
+ * use KaririCode\DataFlow\Core\Stage\LimitStage;
+ * use KaririCode\DataFlow\Exception\StageConfigurationException;
+ *
+ * try {
+ *     new LimitStage(0, 'first');
+ * } catch (StageConfigurationException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused) && $refused->stageName === 'first');
+ * ```
  *
  * References: Spec V4.3.3 §8.4; KaririCode Specification 4.8.1 §8.4,
  * E-047, E-073, E-074; ADR-018, ADR-021, ADR-022.

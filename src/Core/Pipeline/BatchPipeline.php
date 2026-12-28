@@ -62,7 +62,25 @@ use KaririCode\DataFlow\ValueObject\RunOutcome;
  *
  * Example:
  *
- *    $result = (new BatchPipeline($definition))->run();
+ * ```php
+ * use KaririCode\DataFlow\Core\Pipeline\BatchPipeline;
+ * use KaririCode\DataFlow\Core\Pipeline\PipelineBuilder;
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\Core\Stage\FilterStage;
+ *
+ * $sink = new ArraySink();
+ * $definition = PipelineBuilder::create()
+ *     ->from(new ArraySource([['cents' => 990], ['cents' => 0]]))
+ *     ->pipe(new FilterStage(static fn(array $order): bool => $order['cents'] > 0))
+ *     ->into($sink)
+ *     ->build();
+ *
+ * $result = (new BatchPipeline($definition))->run();
+ *
+ * assert($result->processedCount === 2 && $result->writtenCount === 1);
+ * assert($result->skippedCount === 1);
+ * ```
  *
  * References: Apache Beam dead-letter pattern; Kafka Connect error handling.
  *

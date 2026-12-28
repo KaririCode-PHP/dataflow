@@ -30,8 +30,22 @@ use KaririCode\Exception\ValidationException;
  * ARFA 1.3 P4 (Protocol Agnosticism): the family, not the transport,
  * classifies the failure.
  *
- * Example: a BranchSink without a fallback refuses a record no predicate
- * matches with noRouteMatched('branch', 12).
+ * Example:
+ *
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Sink\BranchSink;
+ * use KaririCode\DataFlow\Exception\UnwritableRecordException;
+ *
+ * $sink = BranchSink::pairs([[static fn(): bool => false, new ArraySink()]]);
+ * try {
+ *     $sink->write(new ImmutableRecord(12, ['country' => 'BR']));
+ * } catch (UnwritableRecordException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused) && $refused->sinkName === 'branch' && $refused->recordIndex === 12);
+ * ```
  *
  * References: Spec V4.3.3 §8.4; KaririCode Specification 4.8.1 §8.4,
  * E-047, E-073, E-074; ADR-018, ADR-021, ADR-022.

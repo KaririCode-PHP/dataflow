@@ -16,24 +16,6 @@ use KaririCode\DataFlow\Core\Pipeline\PipelineBuilder;
  * running pipelines, hiding the wiring of BatchPipeline and PipelineBuilder
  * from application code.
  *
- * QUICK START
- * -----------
- *   use KaririCode\DataFlow\DataFlow;
- *   use KaririCode\DataFlow\Core\Source\CsvSource;
- *   use KaririCode\DataFlow\Core\Sink\JsonSink;
- *   use KaririCode\DataFlow\Core\Stage\FilterStage;
- *   use KaririCode\DataFlow\Core\Stage\MapStage;
- *
- *   $result = DataFlow::pipeline()
- *       ->named('csv-to-json')
- *       ->from(new CsvSource('/data/users.csv'))
- *       ->pipe(new FilterStage(fn($p) => !empty($p['email'])))
- *       ->pipe(new MapStage(fn($p) => [...$p, 'email' => strtolower($p['email'])]))
- *       ->into(new JsonSink('/data/users.jsonl'))
- *       ->run();
- *
- *   echo $result->summary();
- *
  * Preconditions: none.
  *
  * Thread-safety: stateless static entry points.
@@ -45,12 +27,25 @@ use KaririCode\DataFlow\Core\Pipeline\PipelineBuilder;
  *
  * Example:
  *
- *    DataFlow::pipeline()
- *    ->named('csv-to-json')
- *    ->from(new CsvSource('/data/in.csv'))
- *    ->pipe(new FilterStage(fn($p) => !empty($p['email'])))
- *    ->into(new JsonSink('/data/out.jsonl'))
- *    ->run();
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\Core\Stage\FilterStage;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $sink = new ArraySink();
+ *
+ * $result = DataFlow::pipeline()
+ *     ->named('lead-import')
+ *     ->from(new ArraySource([['email' => 'ana@example.com'], ['email' => '']]))
+ *     ->pipe(new FilterStage(static fn(array $lead): bool => $lead['email'] !== ''))
+ *     ->into($sink)
+ *     ->run();
+ *
+ * assert($result->writtenCount === 1 && $result->skippedCount === 1);
+ * ```
+ *
+ * References: SPEC-001 §2 (architecture).
  *
  * @since 4.0.0
  *

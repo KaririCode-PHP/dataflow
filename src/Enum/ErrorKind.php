@@ -27,7 +27,19 @@ namespace KaririCode\DataFlow\Enum;
  *
  * Example:
  *
- *    if ($e instanceof DataFlowException && $e->kind === ErrorKind::Runtime) { retry(); }
+ * ```php
+ * use KaririCode\DataFlow\DataFlow;
+ * use KaririCode\DataFlow\Enum\ErrorKind;
+ * use KaririCode\DataFlow\Exception\DataFlowException;
+ *
+ * try {
+ *     DataFlow::pipeline()->withBatchSize(0);
+ * } catch (DataFlowException $e) {
+ *     $kind = $e->kind;
+ * }
+ * // only a Runtime failure is worth trying again
+ * assert(isset($kind) && $kind === ErrorKind::Configuration);
+ * ```
  *
  * References: KaririCode Spec V4.3.3 §8.1 (failure taxonomy).
  *

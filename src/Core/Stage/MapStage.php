@@ -16,13 +16,6 @@ use KaririCode\DataFlow\Exception\StageException;
  * The mapper receives the current payload and returns a new one.
  * The original record is never mutated; a new ImmutableRecord is produced.
  *
- * USAGE
- * -----
- *   $stage = new MapStage(
- *       name: 'normalize-email',
- *       mapper: fn(array $p): array => [...$p, 'email' => strtolower($p['email'])],
- *   );
- *
  * Preconditions: the mapper returns the new payload; an exception it throws
  * becomes StageException (DF_5111) and follows the ErrorPolicy.
  *
@@ -36,9 +29,16 @@ use KaririCode\DataFlow\Exception\StageException;
  *
  * Example:
  *
- *    DataFlow::pipeline()
- *    ->pipe(new MapStage(fn($p) => [...$p, 'email' => strtolower($p['email'])]))
- *    ->run();
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Stage\MapStage;
+ *
+ * $stage = new MapStage(static fn(array $u): array => [...$u, 'email' => strtolower($u['email'])]);
+ *
+ * $result = $stage->process(new ImmutableRecord(0, ['email' => 'ANA@Example.com']));
+ *
+ * assert($result->record->payload() === ['email' => 'ana@example.com']);
+ * ```
  *
  * References: Enterprise Integration Patterns, Message Translator.
  *

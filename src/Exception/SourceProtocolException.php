@@ -29,8 +29,17 @@ use KaririCode\Exception\ProtocolException;
  * ARFA 1.3 P4 (Protocol Agnosticism): the family, not the transport,
  * classifies the failure.
  *
- * Example: an HTTP source that receives a 503 throws statusNotOk('orders',
- * 503).
+ * Example:
+ *
+ * ```php
+ * use KaririCode\DataFlow\Enum\ErrorKind;
+ * use KaririCode\DataFlow\Exception\SourceProtocolException;
+ *
+ * // HttpSource throws this when the server answers 503
+ * $failure = SourceProtocolException::statusNotOk('http:api.example.com', 503);
+ *
+ * assert($failure->status === 503 && $failure->kind === ErrorKind::Protocol);
+ * ```
  *
  * References: Spec V4.3.3 §8.4; KaririCode Specification 4.8.1 §8.4,
  * E-047, E-073, E-074; ADR-018, ADR-021, ADR-022.

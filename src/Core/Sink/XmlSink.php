@@ -55,7 +55,22 @@ use KaririCode\DataFlow\Exception\SinkException;
  *
  * Example:
  *
- *    new XmlSink('/out/items.xml', rootElement: 'items', recordElement: 'item')
+ * ```php
+ * use KaririCode\DataFlow\Configuration\XmlLayout;
+ * use KaririCode\DataFlow\Core\Sink\XmlSink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $file = sys_get_temp_dir() . '/sink-orders.xml';
+ * $sink = new XmlSink($file, new XmlLayout(rootElement: 'orders', recordElement: 'order'));
+ *
+ * $orders = new ArraySource([['@id' => '42', 'total' => '99.90']]);
+ * DataFlow::pipeline()->from($orders)->into($sink)->run();
+ * $xml = (string) file_get_contents($file);
+ * unlink($file);
+ *
+ * assert(str_contains($xml, '<order id="42"><total>99.90</total></order>'));
+ * ```
  *
  * References: PHP manual, XMLWriter; W3C XML 1.0.
  *

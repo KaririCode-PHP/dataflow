@@ -37,7 +37,24 @@ use KaririCode\DataFlow\Exception\StageException;
  *
  * Example:
  *
- *    new TransformerBridge($transformer, ['name' => ['snake_case']])
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Integration\TransformerBridge;
+ *
+ * $transformer = new class {
+ *     public function transform(array $data, array $rules): array
+ *     {
+ *         return [...$data, 'name' => ucwords($data['name'])];
+ *     }
+ * };
+ * $stage = new TransformerBridge($transformer, ['name' => ['title']]);
+ *
+ * $result = $stage->process(new ImmutableRecord(0, ['name' => 'ana lima']));
+ *
+ * assert($result->record->payload() === ['name' => 'Ana Lima']);
+ * ```
+ *
+ * References: SPEC-001 §15 (ecosystem bridges); ADR-008.
  *
  * @since 4.0.0
  *

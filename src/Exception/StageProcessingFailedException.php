@@ -28,8 +28,21 @@ use KaririCode\Exception\RuntimeException;
  * ARFA 1.3 P4 (Protocol Agnosticism): the family, not the transport,
  * classifies the failure.
  *
- * Example: a transform callable that throws on record 3 is reported as
- * onRecord('transform', 3, $e).
+ * Example:
+ *
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Stage\MapStage;
+ * use KaririCode\DataFlow\Exception\StageProcessingFailedException;
+ *
+ * $stage = new MapStage(static fn(string $at): DateTimeImmutable => new DateTimeImmutable($at), 'parse');
+ * try {
+ *     $stage->process(new ImmutableRecord(3, 'soon'));
+ * } catch (StageProcessingFailedException $e) {
+ *     $failure = $e;
+ * }
+ * assert(isset($failure) && $failure->stageName === 'parse' && $failure->recordIndex === 3);
+ * ```
  *
  * References: Spec V4.3.3 §8.4; KaririCode Specification 4.8.1 §8.4,
  * E-047, E-073, E-074; ADR-018, ADR-021, ADR-022.

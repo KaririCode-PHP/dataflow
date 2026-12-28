@@ -28,7 +28,24 @@ use KaririCode\DataFlow\Exception\StageConfigurationException;
  *
  * Example:
  *
- *    new LimitStage(1000) // stops pipeline after 1000 records
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\Core\Stage\LimitStage;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $sink = new ArraySink();
+ *
+ * $result = DataFlow::pipeline()
+ *     ->from(new ArraySource([1, 2, 3, 4]))
+ *     ->pipe(new LimitStage(2))
+ *     ->into($sink)
+ *     ->run();
+ *
+ * assert($sink->payloads() === [1, 2] && $result->wasStoppedEarly());
+ * ```
+ *
+ * References: SPEC-001 §9 (stages).
  *
  * @since 4.1.0
  *

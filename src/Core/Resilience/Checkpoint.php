@@ -38,7 +38,19 @@ use KaririCode\DataFlow\Exception\PipelineException;
  *
  * Example:
  *
- *    ->withCheckpoint(new Checkpoint('daily-import', '/var/lib/etl'))
+ * ```php
+ * use KaririCode\DataFlow\Core\Resilience\Checkpoint;
+ *
+ * $directory = sys_get_temp_dir();
+ * $checkpoint = new Checkpoint('daily import', $directory);
+ * $checkpoint->save(499);
+ *
+ * // the next process, after a crash, reads it back
+ * assert((new Checkpoint('daily import', $directory))->resumeFrom() === 499);
+ *
+ * $checkpoint->reset();
+ * assert(!is_file($checkpoint->path()));
+ * ```
  *
  * References: POSIX rename() (atomic replacement).
  *

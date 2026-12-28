@@ -22,7 +22,19 @@ use KaririCode\DataFlow\Exception\SourceConfigurationException;
  *
  * Example:
  *
- *    HttpPagination::byCursor(static fn(array $body): ?string => $body['next'] ?? null, maxPages: 100)
+ * ```php
+ * use KaririCode\DataFlow\Configuration\HttpPagination;
+ *
+ * $pagination = HttpPagination::byCursor(
+ *     static fn(array $body): ?string => $body['next'] ?? null,
+ *     maxPages: 100,
+ * );
+ *
+ * assert($pagination->cursorParam === 'cursor');
+ * assert($pagination->reachedLimit(100) && !$pagination->reachedLimit(99));
+ * ```
+ *
+ * References: SPEC-001 §11 (sources).
  *
  * @since 5.0.0
  *

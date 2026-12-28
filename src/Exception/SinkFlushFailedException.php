@@ -26,8 +26,17 @@ use KaririCode\Exception\RuntimeException;
  * ARFA 1.3 P4 (Protocol Agnosticism): the family, not the transport,
  * classifies the failure.
  *
- * Example: a sink whose flush() throws is reported as forSink('warehouse',
- * $e).
+ * Example:
+ *
+ * ```php
+ * use KaririCode\DataFlow\Exception\SinkFlushFailedException;
+ *
+ * // the named constructor, for a sink of yours whose flush fails
+ * $cause = new RuntimeException('connection reset');
+ * $failure = SinkFlushFailedException::forSink('warehouse', $cause);
+ *
+ * assert($failure->sinkName === 'warehouse' && $failure->getPrevious() === $cause);
+ * ```
  *
  * References: Spec V4.3.3 §8.4; KaririCode Specification 4.8.1 §8.4,
  * E-047, E-073, E-074; ADR-018, ADR-021, ADR-022.

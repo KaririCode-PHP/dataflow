@@ -41,7 +41,28 @@ use KaririCode\DataFlow\Exception\StageException;
  *
  * Example:
  *
- *    new CircuitBreakerBridge(new EnrichStage($callGeoApi), $breaker)
+ * ```php
+ * use KaririCode\Contract\Resilience\CircuitBreaker;
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Stage\EnrichStage;
+ * use KaririCode\DataFlow\Integration\CircuitBreakerBridge;
+ *
+ * $breaker = new class implements CircuitBreaker {
+ *     public int $calls = 0;
+ *     public function execute(callable $operation): mixed
+ *     {
+ *         ++$this->calls;
+ *         return $operation();
+ *     }
+ *     public function isOpen(): bool { return false; }
+ * };
+ * $geocode = new EnrichStage(static fn(array $a): array => ['state' => 'CE']);
+ * $stage = new CircuitBreakerBridge($geocode, $breaker);
+ *
+ * $result = $stage->process(new ImmutableRecord(0, ['city' => 'Crato']));
+ *
+ * assert($breaker->calls === 1 && $result->record->payload()['state'] === 'CE');
+ * ```
  *
  * References: Fowler, "CircuitBreaker".
  *

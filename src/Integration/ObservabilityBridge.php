@@ -36,7 +36,24 @@ use KaririCode\DataFlow\Exception\StageConfigurationException;
  *
  * Example:
  *
- *    new ObservabilityBridge(new MapStage($fn), $meter)
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Stage\LimitStage;
+ * use KaririCode\DataFlow\Integration\ObservabilityBridge;
+ *
+ * $meter = new class {
+ *     public array $counters = [];
+ *     public function increment(string $name): void
+ *     {
+ *         $this->counters[] = $name;
+ *     }
+ * };
+ * $stage = new ObservabilityBridge(new LimitStage(1), $meter);
+ * $stage->process(new ImmutableRecord(0, 'a'));
+ * $stage->process(new ImmutableRecord(1, 'b'));
+ *
+ * assert($meter->counters === ['dataflow.stage.limit.processed', 'dataflow.stage.limit.stopped']);
+ * ```
  *
  * References: OpenTelemetry Metrics.
  *

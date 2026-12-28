@@ -51,12 +51,26 @@ use KaririCode\DataFlow\Exception\SourceProtocolException;
  *
  * Example:
  *
- *    new HttpSource(
- *        urlTemplate: 'https://api.example.com/users?page={page}',
- *        recordExtractor: fn(array $body): array => $body['data'],
- *        nextPageExtractor: fn(array $body, int $page): ?int => $body['has_more'] ? $page + 1 : null,
- *        headers: ['Authorization' => 'Bearer ' . $token],
- *    )
+ * ```php
+ * // illustrative: calls an HTTP server that answers paginated JSON
+ * use KaririCode\DataFlow\Configuration\HttpOptions;
+ * use KaririCode\DataFlow\Configuration\HttpPagination;
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Source\HttpSource;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $source = new HttpSource(
+ *     urlTemplate: 'https://api.example.com/users?page={page}',
+ *     recordExtractor: static fn(array $body): array => $body['data'],
+ *     pagination: HttpPagination::byPage(
+ *         static fn(array $body, int $page): ?int => $body['has_more'] ? $page + 1 : null,
+ *         maxPages: 50,
+ *     ),
+ *     options: new HttpOptions(allowedHosts: ['api.example.com']),
+ * );
+ * $sink = new ArraySink();
+ * DataFlow::pipeline()->from($source)->into($sink)->run();
+ * ```
  *
  * References: RFC 9110, HTTP Semantics.
  *

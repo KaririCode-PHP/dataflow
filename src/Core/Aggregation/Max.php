@@ -27,7 +27,17 @@ use KaririCode\DataFlow\Contract\Aggregation;
  *
  * Example:
  *
- *    Max::of('price')  // output field: max_price
+ * ```php
+ * use KaririCode\DataFlow\Core\Aggregation\Max;
+ *
+ * $total = Max::of('price');
+ * foreach ([990, null, 1500] as $value) {
+ *     $total->accumulate($value);
+ * }
+ *
+ * assert($total->result() === 1500);
+ * assert($total->outputField() === 'max_price');
+ * ```
  *
  * References: Enterprise Integration Patterns, Aggregator.
  *

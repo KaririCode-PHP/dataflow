@@ -31,7 +31,24 @@ use KaririCode\DataFlow\Exception\StageConfigurationException;
  *
  * Example:
  *
- *    NormalizerBridge::normalize($normalizer, ['phone' => ['e164']])
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Integration\NormalizerBridge;
+ *
+ * $normalizer = new class {
+ *     public function normalize(array $data, array $rules): array
+ *     {
+ *         return [...$data, 'phone' => preg_replace('/\D/', '', $data['phone'])];
+ *     }
+ * };
+ * $stage = NormalizerBridge::normalize($normalizer, ['phone' => ['digits']]);
+ *
+ * $result = $stage->process(new ImmutableRecord(0, ['phone' => '(88) 99999-0000']));
+ *
+ * assert($result->record->payload() === ['phone' => '88999990000']);
+ * ```
+ *
+ * References: SPEC-001 §15 (ecosystem bridges); ADR-008.
  *
  * @since 4.0.0
  *

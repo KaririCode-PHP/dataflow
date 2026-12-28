@@ -38,7 +38,33 @@ namespace KaririCode\DataFlow\Contract;
  *
  * Example:
  *
- *   new CsvSink('/out.csv')
+ * ```php
+ * use KaririCode\DataFlow\Contract\DataRecord;
+ * use KaririCode\DataFlow\Contract\Sink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $sink = new class implements Sink {
+ *     public int $cents = 0;
+ *     private int $written = 0;
+ *     public function open(): void { $this->cents = $this->written = 0; }
+ *     public function write(DataRecord $record): void
+ *     {
+ *         $this->cents += $record->payload()['cents'];
+ *         ++$this->written;
+ *     }
+ *     public function flush(): void {}
+ *     public function writtenCount(): int { return $this->written; }
+ *     public function close(): void {}
+ *     public function name(): string { return 'revenue'; }
+ * };
+ * $orders = new ArraySource([['cents' => 990], ['cents' => 10]]);
+ * DataFlow::pipeline()->from($orders)->into($sink)->run();
+ *
+ * assert($sink->cents === 1000);
+ * ```
+ *
+ * References: SPEC-001 §12 (sinks).
  *
  * @since 4.0.0
  *

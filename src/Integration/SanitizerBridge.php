@@ -37,7 +37,24 @@ use KaririCode\DataFlow\Exception\StageException;
  *
  * Example:
  *
- *    new SanitizerBridge($sanitizer, ['email' => ['trim', 'lowercase']])
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Integration\SanitizerBridge;
+ *
+ * $sanitizer = new class {
+ *     public function sanitize(array $data, array $rules): array
+ *     {
+ *         return array_map(trim(...), $data);
+ *     }
+ * };
+ * $stage = new SanitizerBridge($sanitizer, ['email' => ['trim']]);
+ *
+ * $result = $stage->process(new ImmutableRecord(0, ['email' => ' ana@example.com ']));
+ *
+ * assert($result->record->payload() === ['email' => 'ana@example.com']);
+ * ```
+ *
+ * References: SPEC-001 §15 (ecosystem bridges); ADR-008.
  *
  * @since 4.0.0
  *

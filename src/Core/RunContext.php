@@ -24,7 +24,24 @@ use KaririCode\DataFlow\ValueObject\TraceId;
  *
  * Example:
  *
- *    $logger->info('run.start', ['trace_id' => $run->traceId->value, 'pipeline' => $run->pipelineName()]);
+ * ```php
+ * use KaririCode\DataFlow\Core\Pipeline\PipelineBuilder;
+ * use KaririCode\DataFlow\Core\RunContext;
+ * use KaririCode\DataFlow\Core\Sink\NullSink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ *
+ * $definition = PipelineBuilder::create()
+ *     ->named('order-import')
+ *     ->withTraceId('4bf92f3577b34da6a3ce929d0e0e4736')
+ *     ->from(new ArraySource([]))
+ *     ->into(new NullSink())
+ *     ->build();
+ *
+ * $run = RunContext::begin($definition);
+ *
+ * assert($run->pipelineName() === 'order-import');
+ * assert($run->traceId->value === '4bf92f3577b34da6a3ce929d0e0e4736');
+ * ```
  *
  * References: W3C Trace Context.
  *

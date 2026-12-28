@@ -14,6 +14,7 @@ use KaririCode\DataFlow\Enum\ErrorPolicy;
 use KaririCode\DataFlow\Enum\StageOutcome;
 use KaririCode\DataFlow\Exception\InvalidRecordException;
 use KaririCode\DataFlow\Exception\StageFailedException;
+use KaririCode\DataFlow\Exception\StageConfigurationException;
 use KaririCode\DataFlow\Exception\StageProcessingFailedException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -61,6 +62,15 @@ final class StageContractTest extends TestCase
         $fail = new ValidateStage(static fn(mixed $payload): bool => false, ErrorPolicy::Fail);
         $this->expectException(StageFailedException::class);
         $fail->process($record);
+    }
+
+    #[Test]
+    public function invalidValidatorResultIsAConfigurationFailure(): void
+    {
+        $validator = static fn(mixed $payload): mixed => 37;
+        $stage = new ValidateStage($validator);
+        $this->expectException(StageConfigurationException::class);
+        $stage->process(new ImmutableRecord(0, []));
     }
 
     #[Test]

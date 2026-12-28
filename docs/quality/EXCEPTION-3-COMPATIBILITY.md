@@ -38,3 +38,32 @@ into unit, conformance and five disjoint integration groups. Merging their
 native PHPUnit code-coverage objects reports 2,072/2,505 branches (82.71%)
 overall and 1,486/1,734 Core branches (85.70%). No tests are excluded.
 Core branch coverage remains below the normative floor: G1 is not closed.
+
+## Runtime correctness and coverage follow-up
+
+The subsequent candidate corrects strict-schema incompatible default
+handling, ignored file-sink lifecycle closure and the distinction between
+JSON array roots and objects with sequential numeric keys. Recovery,
+checkpoint corruption, schema coercion, source and validation boundaries
+are exercised without excluding tests or changing the benchmark reference.
+
+The local PHP 8.4.29 suite passes 612 tests and 14,496 assertions.
+PHPStan maximum, Psalm level 1, complexity (726 methods, zero accepted
+breaches), coding style, performance audit, documentation examples and
+secret scan pass. The PHP 8.4.28 / Valgrind 3.24.0 benchmark remains
+42,686,190 instructions with OPcache (-2.08%) and 32,923,451 with JIT
+(-2.29%); both are within the original 1% tolerance.
+
+Xdebug 3.4.5 branch coverage is measured in separate unit-class,
+integration-group and conformance runs, plus individual source tests
+where combined instrumentation terminates abnormally. The native
+PHPUnit coverage objects merged in both forward and reverse order report
+2,118/2,278 lines (92.98%) and 2,134/2,490 branches (85.70%) overall;
+Core reports 1,411/1,492 lines (94.57%) and 1,549/1,721 branches (90.01%).
+All tests participate; no source or test exclusions were added. The
+branch totals are those reported by this exact instrumentation run,
+not the previous source revision's totals.
+
+Local coverage meets the Specification 4.10.3 section 19.5 floors.
+The full remote quality campaign and independent security admission
+remain required before release.

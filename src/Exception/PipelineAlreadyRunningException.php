@@ -27,8 +27,29 @@ use KaririCode\Exception\ConfigurationException;
  * ARFA 1.3 P4 (Protocol Agnosticism): the family, not the transport,
  * classifies the failure.
  *
- * Example: a stage that calls run() of its own pipeline throws
- * named($name).
+ * Example:
+ *
+ * ```php
+ * use KaririCode\DataFlow\Core\Pipeline\BatchPipeline;
+ * use KaririCode\DataFlow\Core\PipelineDefinition;
+ * use KaririCode\DataFlow\Core\Sink\NullSink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\Core\Stage\TapStage;
+ * use KaririCode\DataFlow\Exception\PipelineAlreadyRunningException;
+ *
+ * $pipeline = null;
+ * $reenter = new TapStage(static function () use (&$pipeline): void {
+ *     $pipeline->run();
+ * });
+ * $definition = new PipelineDefinition(new ArraySource([1]), [$reenter], new NullSink());
+ * $pipeline = new BatchPipeline($definition);
+ * try {
+ *     $pipeline->run();
+ * } catch (PipelineAlreadyRunningException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused) && $refused->pipeline === 'unnamed');
+ * ```
  *
  * References: Spec V4.3.3 §8.4; KaririCode Specification 4.8.1 §8.4,
  * E-047, E-073, E-074; ADR-018, ADR-021, ADR-022.

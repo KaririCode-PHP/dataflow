@@ -24,7 +24,17 @@ use KaririCode\DataFlow\Exception\PipelineConfigurationException;
  *
  * Example:
  *
- *    $trace = TraceId::from($incomingTraceparentTraceId);
+ * ```php
+ * use KaririCode\DataFlow\ValueObject\TraceId;
+ *
+ * // the trace-id of an incoming W3C traceparent header
+ * $header = '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01';
+ *
+ * $trace = TraceId::from(explode('-', $header)[1]);
+ *
+ * assert($trace->value === '4bf92f3577b34da6a3ce929d0e0e4736');
+ * assert(!$trace->equals(TraceId::generate()));
+ * ```
  *
  * References: W3C Trace Context, trace-id field.
  *

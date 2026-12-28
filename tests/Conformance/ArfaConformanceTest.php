@@ -274,7 +274,7 @@ final class ArfaConformanceTest extends TestCase
         // Spec V4.3 §4 / gate G4: arfa.level and asvs.level are required; spec is recommended (E-044).
         self::assertSame(['version' => '1.3', 'level' => 1], $declared['arfa'] ?? null, 'synchronous component: ARFA L1 (Structural)');
         self::assertSame(['version' => '5.0', 'level' => 2], $declared['asvs'] ?? null);
-        self::assertSame('4.8.1', $declared['spec'] ?? null);
+        self::assertSame('4.11.0', $declared['spec'] ?? null);
         self::assertArrayNotHasKey('arfa', $composer['extra'], 'the V4.0 top-level extra.arfa block is superseded');
 
         // Runtime dependencies: kariricode/contract and the PSR interfaces (ADR-019), all
@@ -305,11 +305,19 @@ final class ArfaConformanceTest extends TestCase
 
         $tools = $devkit['tools'] ?? null;
         self::assertIsArray($tools);
-        foreach (['phpunit', 'phpstan', 'psalm', 'php-cs-fixer', 'infection/infection', 'tomasvotruba/cognitive-complexity'] as $tool) {
+        foreach (['phpunit', 'phpstan', 'psalm', 'php-cs-fixer', 'infection/infection'] as $tool) {
             self::assertArrayHasKey($tool, $tools);
             self::assertIsString($tools[$tool]);
             self::assertMatchesRegularExpression('/\A\d+\.\d+\.\d+\z/', $tools[$tool], "§32: {$tool} is pinned to one version");
         }
+
+        // E-099 is provided by the admitted DevKit, not by an abandoned Composer package.
+        self::assertArrayNotHasKey('tomasvotruba/cognitive-complexity', $tools);
+        $lock = self::json(__DIR__ . '/../../devkit.lock');
+        self::assertNotContains('tomasvotruba/cognitive-complexity', array_column($lock['packages'], 'name'));
+        $phpstan = (string) file_get_contents(__DIR__ . '/../../phpstan.neon');
+        self::assertStringContainsString('.kcode/cognitive/extension.neon', $phpstan);
+        self::assertMatchesRegularExpression('/^\s+function: 15$/m', $phpstan);
 
         $composer = self::json(__DIR__ . '/../../composer.json');
         self::assertSame(

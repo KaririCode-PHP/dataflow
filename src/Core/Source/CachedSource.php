@@ -42,7 +42,40 @@ use Psr\SimpleCache\CacheInterface;
  *
  * Example:
  *
- *    new CachedSource(new CsvSource('/ref/countries.csv'), $cache, ttl: 3600)
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\Core\Source\CachedSource;
+ * use KaririCode\DataFlow\DataFlow;
+ * use Psr\SimpleCache\CacheInterface;
+ *
+ * $cache = new class implements CacheInterface {
+ *     private array $items = [];
+ *     public function get(string $key, mixed $default = null): mixed
+ *     {
+ *         return $this->items[$key] ?? $default;
+ *     }
+ *     public function set(string $key, mixed $value, null|int|DateInterval $ttl = null): bool
+ *     {
+ *         $this->items[$key] = $value;
+ *         return true;
+ *     }
+ *     public function has(string $key): bool { return isset($this->items[$key]); }
+ *     public function delete(string $key): bool { unset($this->items[$key]); return true; }
+ *     public function clear(): bool { return false; }
+ *     public function getMultiple(iterable $keys, mixed $default = null): iterable { return []; }
+ *     public function setMultiple(iterable $values, null|int|DateInterval $ttl = null): bool
+ *     {
+ *         return false;
+ *     }
+ *     public function deleteMultiple(iterable $keys): bool { return false; }
+ * };
+ * $source = new CachedSource(new ArraySource([['code' => 'BR']]), $cache, ttl: 3600);
+ * $sink = new ArraySink();
+ * DataFlow::pipeline()->from($source)->into($sink)->run();
+ *
+ * assert($cache->has($source->cacheKey()) && $sink->payloads() === [['code' => 'BR']]);
+ * ```
  *
  * References: PSR-16 Simple Cache.
  *

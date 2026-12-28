@@ -27,8 +27,17 @@ use KaririCode\Exception\RuntimeException;
  * ARFA 1.3 P4 (Protocol Agnosticism): the family, not the transport,
  * classifies the failure.
  *
- * Example: a source whose open() throws is reported as forSource('orders',
- * $e).
+ * Example:
+ *
+ * ```php
+ * use KaririCode\DataFlow\Exception\SourceOpenFailedException;
+ *
+ * // the named constructor, for a source of yours that cannot connect
+ * $cause = new RuntimeException('connection refused');
+ * $failure = SourceOpenFailedException::forSource('orders', $cause);
+ *
+ * assert($failure->sourceName === 'orders' && $failure->getPrevious() === $cause);
+ * ```
  *
  * References: Spec V4.3.3 §8.4; KaririCode Specification 4.8.1 §8.4,
  * E-047, E-073, E-074; ADR-018, ADR-021, ADR-022.

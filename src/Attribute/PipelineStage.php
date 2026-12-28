@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace KaririCode\DataFlow\Attribute;
 
 /**
- * Mark a class as a named pipeline stage for auto-registration.
+ * Names a stage class and gives it a priority, for the application's own
+ * registry or container.
  *
  * Preconditions: none; declarative metadata read through reflection.
  *
@@ -17,11 +18,22 @@ namespace KaririCode\DataFlow\Attribute;
  *
  * Example:
  *
- *   #[PipelineStage(order: 1, enabled: true)]
+ * ```php
+ * use KaririCode\DataFlow\Attribute\PipelineStage;
  *
- * Metadata only: DataFlow never reads this attribute at runtime. It is
- * consumed by ecosystem tooling (kariricode/class-discovery, DI
- * registration) to locate and describe pipeline classes.
+ * #[PipelineStage(name: 'normalize-email', priority: 10)]
+ * final class NormalizeEmail {}
+ *
+ * $attribute = new ReflectionClass(NormalizeEmail::class)->getAttributes(PipelineStage::class)[0];
+ *
+ * // DataFlow never reads it: your registry or container does, as here
+ * assert($attribute->newInstance()->priority === 10);
+ * ```
+ *
+ * Metadata only: DataFlow never reads this attribute, so the attribute
+ * alone registers nothing.
+ *
+ * References: SPEC-001 §3 (contracts and attributes).
  *
  * @since 4.0.0
  *

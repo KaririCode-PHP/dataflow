@@ -34,8 +34,26 @@ use KaririCode\DataFlow\Exception\StageConfigurationException;
  *
  * Example:
  *
- *    ->pipe(ObjectNormalizerBridge::hydrate($attributeNormalizer, CustomerRow::class))
- *    ->pipe(new MapperBridge($attributeMapper, CustomerEntity::class))
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Integration\ObjectNormalizerBridge;
+ *
+ * final class CustomerRow
+ * {
+ *     public function __construct(public string $name = '') {}
+ * }
+ * $normalizer = new class {
+ *     public function denormalize(array $data, string $class): object
+ *     {
+ *         return new $class(...$data);
+ *     }
+ * };
+ * $stage = ObjectNormalizerBridge::hydrate($normalizer, CustomerRow::class);
+ *
+ * $result = $stage->process(new ImmutableRecord(0, ['name' => 'Ana']));
+ *
+ * assert($result->record->payload()->name === 'Ana');
+ * ```
  *
  * References: kariricode/normalizer README (object ↔ array bridge); Spring
  * Batch FieldSetMapper.

@@ -6,7 +6,10 @@ namespace KaririCode\DataFlow\Tests\Unit\Core\Resilience;
 
 use KaririCode\DataFlow\Core\Resilience\Checkpoint;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\DataProvider;
+use KaririCode\DataFlow\Exception\CheckpointFailedException;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(\KaririCode\DataFlow\Core\Resilience\Checkpoint::class)]
@@ -84,6 +87,71 @@ final class CheckpointTest extends TestCase
 
         self::assertSame(100, $cp1->resumeFrom());
         self::assertSame(200, $cp2->resumeFrom());
+    }
+
+    public static function corruptCheckpoints(): iterable
+    {
+        yield 'malformed JSON' => ['{'];
+        yield 'scalar JSON' => ['42'];
+        yield 'missing index' => ['{"pipeline":"job"}'];
+        yield 'other pipeline' => ['{"index":3,"pipeline":"another job"}'];
+        yield 'string index' => ['{"index":"42"}'];
+    }
+
+    #[DataProvider('corruptCheckpoints')]
+    #[Test]
+    public function corruptCheckpointRestartsFromBeginning(string $content): void
+    {
+        $checkpoint = new Checkpoint('job', $this->storageDir);
+        file_put_contents($checkpoint->path(), $content);
+        $reloaded = new Checkpoint('job', $this->storageDir);
+        self::assertFalse($reloaded->hasCheckpoint());
+        self::assertSame(-1, $reloaded->resumeFrom());
+    }
+
+    #[Test]
+    public function aNameThatSharesTheFileOfAnotherPipelineDoesNotTakeItsPosition(): void
+    {
+        $first = new Checkpoint('orders/eu', $this->storageDir);
+        $first->save(3);
+
+        $second = new Checkpoint('orders_eu', $this->storageDir);
+        self::assertSame($first->path(), $second->path());
+        self::assertSame(-1, $second->resumeFrom());
+        self::assertSame(3, (new Checkpoint('orders/eu', $this->storageDir))->resumeFrom());
+    }
+
+    #[Test]
+    public function thePositionOfTheSinkIsKeptWithTheIndexAndClearedWithIt(): void
+    {
+        $checkpoint = new Checkpoint('job', $this->storageDir);
+        self::assertSame([], $checkpoint->position());
+
+        $checkpoint->saveWithPosition(4, ['length' => 12]);
+        self::assertSame(['length' => 12], $checkpoint->position());
+        $reloaded = new Checkpoint('job', $this->storageDir);
+        self::assertSame(4, $reloaded->resumeFrom());
+        self::assertSame(['length' => 12], $reloaded->position());
+
+        $checkpoint->save(5);
+        self::assertSame([], (new Checkpoint('job', $this->storageDir))->position());
+
+        $reloaded->reset();
+        self::assertSame([], $reloaded->position());
+    }
+
+    #[Group('fail-closed')]
+    #[Test]
+    public function failedPersistenceDoesNotAdvanceInMemoryState(): void
+    {
+        $checkpoint = new Checkpoint('job', $this->storageDir . '/missing');
+        try {
+            $checkpoint->save(42);
+            self::fail('Persistence in a missing directory must fail.');
+        } catch (CheckpointFailedException) {
+            self::assertFalse($checkpoint->hasCheckpoint());
+            self::assertSame(-1, $checkpoint->resumeFrom());
+        }
     }
 
     #[Test]

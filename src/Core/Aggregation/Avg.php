@@ -26,7 +26,17 @@ use KaririCode\DataFlow\Contract\Aggregation;
  *
  * Example:
  *
- *    Avg::ofAs('score', 'avg_score')
+ * ```php
+ * use KaririCode\DataFlow\Core\Aggregation\Avg;
+ *
+ * $total = Avg::ofAs('score', 'avg_score');
+ * foreach ([8, 10, null] as $value) {
+ *     $total->accumulate($value);
+ * }
+ *
+ * assert($total->result() === 9.0);   // non-numeric values are not counted
+ * assert($total->outputField() === 'avg_score');
+ * ```
  *
  * References: Enterprise Integration Patterns, Aggregator.
  *

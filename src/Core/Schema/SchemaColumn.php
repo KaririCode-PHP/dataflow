@@ -18,9 +18,22 @@ namespace KaririCode\DataFlow\Core\Schema;
  *
  * Example:
  *
- *    SchemaColumn::integer('age')
- *   SchemaColumn::nullable('bio')
- *   SchemaColumn::optional('locale', SchemaType::String, default: 'pt-BR')
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Schema\PipelineSchema;
+ * use KaririCode\DataFlow\Core\Schema\SchemaColumn;
+ * use KaririCode\DataFlow\Core\Schema\SchemaType;
+ *
+ * $schema = PipelineSchema::define()
+ *     ->add(SchemaColumn::integer('age'))
+ *     ->add(SchemaColumn::nullable('bio', SchemaType::String));
+ *
+ * $result = $schema->apply(new ImmutableRecord(0, ['age' => '31', 'bio' => null]));
+ *
+ * assert($result->record->payload() === ['age' => 31, 'bio' => null]);
+ * ```
+ *
+ * References: SPEC-001 §8 (schema).
  *
  * @since 4.1.0
  *

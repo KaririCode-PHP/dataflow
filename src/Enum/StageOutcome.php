@@ -17,7 +17,19 @@ namespace KaririCode\DataFlow\Enum;
  *
  * Example:
  *
- *    return StageResult::continue($record); // Continue
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Stage\LimitStage;
+ * use KaririCode\DataFlow\Enum\StageOutcome;
+ *
+ * $stage = new LimitStage(1);
+ * $record = new ImmutableRecord(0, ['id' => 1]);
+ *
+ * assert($stage->process($record)->outcome === StageOutcome::Continue);
+ * assert($stage->process($record)->outcome === StageOutcome::Stop);
+ * ```
+ *
+ * References: SPEC-001 §9 (stages); ADR-003.
  *
  * @since 4.0.0
  *

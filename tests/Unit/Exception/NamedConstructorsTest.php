@@ -658,6 +658,12 @@ final class NamedConstructorsTest extends TestCase
                 ['type' => 'array'],
                 true,
             ],
+            'UnsupportedValueException::notXmlCharacters' => [
+                static fn(): DataFlowException => UnsupportedValueException::notXmlCharacters(),
+                '[DF_5133] A text with a character that XML 1.0 excludes, or one that is not UTF-8, cannot be written as XML.',
+                ['type' => 'string'],
+                false,
+            ],
             'UnsupportedValueException::arrayInAttribute' => [
                 static fn(): DataFlowException => UnsupportedValueException::arrayInAttribute(attribute: 'attribute-arrayInAttribute'),
                 '[DF_5133] An array cannot be written as the XML attribute "attribute-arrayInAttribute".',

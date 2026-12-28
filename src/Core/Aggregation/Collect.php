@@ -28,7 +28,17 @@ use KaririCode\DataFlow\Contract\Aggregation;
  *
  * Example:
  *
- *    Collect::uniqueOf('tag')  // all unique tag values per group
+ * ```php
+ * use KaririCode\DataFlow\Core\Aggregation\Collect;
+ *
+ * $total = Collect::uniqueOf('tag');
+ * foreach (['vip', 'new', 'vip', null] as $value) {
+ *     $total->accumulate($value);
+ * }
+ *
+ * assert($total->result() === ['vip', 'new']);
+ * assert($total->outputField() === 'unique_tag');
+ * ```
  *
  * References: Enterprise Integration Patterns, Aggregator.
  *

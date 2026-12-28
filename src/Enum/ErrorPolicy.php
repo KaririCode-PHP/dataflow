@@ -17,7 +17,24 @@ namespace KaririCode\DataFlow\Enum;
  *
  * Example:
  *
- *    ->onError(ErrorPolicy::DeadLetter) // route bad records to DLQ
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\NullSink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\Core\Stage\MapStage;
+ * use KaririCode\DataFlow\DataFlow;
+ * use KaririCode\DataFlow\Enum\ErrorPolicy;
+ *
+ * $parse = new MapStage(static fn(string $at): DateTimeImmutable => new DateTimeImmutable($at));
+ *
+ * $result = DataFlow::pipeline()
+ *     ->from(new ArraySource(['2026-03-01', 'soon']))
+ *     ->pipe($parse)
+ *     ->into(new NullSink())
+ *     ->onError(ErrorPolicy::Skip)
+ *     ->run();
+ *
+ * assert($result->writtenCount === 1 && $result->skippedCount === 1);
+ * ```
  *
  * References: Enterprise Integration Patterns, Dead Letter Channel.
  *

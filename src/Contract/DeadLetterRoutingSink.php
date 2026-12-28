@@ -28,7 +28,26 @@ namespace KaririCode\DataFlow\Contract;
  *
  * Example:
  *
- *    ->into(BranchSink::validInvalid(new CsvSink('ok.csv'), new JsonSink('dlq.jsonl')))
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Sink\BranchSink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\Core\Stage\ValidateStage;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $valid = new ArraySink();
+ * $invalid = new ArraySink();
+ * $sink = BranchSink::validInvalid($valid, $invalid);   // a DeadLetterRoutingSink
+ *
+ * DataFlow::pipeline()
+ *     ->from(new ArraySource([['id' => 1], ['id' => null]]))
+ *     ->pipe(new ValidateStage(static fn(array $order): bool => isset($order['id'])))
+ *     ->into($sink)
+ *     ->run();
+ *
+ * assert($sink->routesDeadLetters());
+ * assert(count($valid->records()) === 1 && count($invalid->records()) === 1);
+ * ```
  *
  * References: Enterprise Integration Patterns, Dead Letter Channel.
  *

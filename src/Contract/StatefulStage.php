@@ -25,7 +25,20 @@ namespace KaririCode\DataFlow\Contract;
  *
  * Example:
  *
- *    $limit = new LimitStage(100);   // reset() by the executor per run
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Stage\LimitStage;
+ *
+ * $stage = new LimitStage(1);   // a StatefulStage
+ * $stage->process(new ImmutableRecord(0, 'first'));
+ * assert($stage->process(new ImmutableRecord(1, 'second'))->isTerminal());
+ *
+ * $stage->reset();   // the executor calls it when a run begins
+ *
+ * assert($stage->process(new ImmutableRecord(0, 'first'))->isContinue());
+ * ```
+ *
+ * References: SPEC-001 §9 (stages); ADR-011.
  *
  * @since 4.2.0
  *

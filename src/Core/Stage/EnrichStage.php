@@ -15,13 +15,6 @@ use KaririCode\DataFlow\Core\StageResult;
  * The enricher callable receives the current payload and returns
  * additional data to be merged. The merge strategy is configurable.
  *
- * USAGE
- * -----
- *   $stage = new EnrichStage(
- *       enricher: fn(array $p) => ['country_name' => $countryRepo->find($p['country_code'])],
- *       stageName: 'add-country-name',
- *   );
- *
  * Preconditions: the enricher returns the extra data; with mergeArrays and
  * two arrays it is merged into the payload, otherwise it replaces the
  * payload.
@@ -36,7 +29,17 @@ use KaririCode\DataFlow\Core\StageResult;
  *
  * Example:
  *
- *    new EnrichStage(fn($p) => [...$p, 'label' => $cache->get($p['id'])])
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Stage\EnrichStage;
+ *
+ * $cities = ['88' => 'Juazeiro do Norte'];
+ * $stage = new EnrichStage(static fn(array $c): array => ['city' => $cities[$c['area']]]);
+ *
+ * $result = $stage->process(new ImmutableRecord(0, ['area' => '88']));
+ *
+ * assert($result->record->payload() === ['area' => '88', 'city' => 'Juazeiro do Norte']);
+ * ```
  *
  * References: Enterprise Integration Patterns, Content Enricher.
  *

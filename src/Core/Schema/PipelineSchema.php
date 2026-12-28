@@ -30,10 +30,23 @@ use KaririCode\DataFlow\Exception\PipelineException;
  *
  * Example:
  *
- *    PipelineSchema::define()
- *        ->column('id', SchemaType::Integer)
- *        ->column('email', SchemaType::String)
- *        ->optional('born', SchemaType::DateTime, nullable: true)
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Schema\PipelineSchema;
+ * use KaririCode\DataFlow\Core\Schema\SchemaType;
+ *
+ * $schema = PipelineSchema::define()
+ *     ->column('id', SchemaType::Integer)
+ *     ->optional('locale', SchemaType::String, default: 'pt-BR')
+ *     ->stripUnknownFields();
+ *
+ * $result = $schema->apply(new ImmutableRecord(0, ['id' => '42', 'debug' => true]));
+ *
+ * assert($result->isValid());
+ * assert($result->record->payload() === ['id' => 42, 'locale' => 'pt-BR']);
+ * ```
+ *
+ * References: SPEC-001 §8 (schema); ADR-006.
  *
  * @since 4.1.0
  *
@@ -175,7 +188,13 @@ final readonly class PipelineSchema
         }
 
         if ($column->default !== null) {
-            $coerced[$column->name] = $this->convert(field: $column->name, type: $column->type, value: $column->default);
+            $typed = $this->convert(field: $column->name, type: $column->type, value: $column->default);
+
+            if ($typed instanceof SchemaViolation) {
+                return $typed;
+            }
+
+            $coerced[$column->name] = $typed;
         }
 
         return null;

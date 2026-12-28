@@ -6,16 +6,17 @@
 composer install     # the runtime, from composer.lock (Packagist only)
 kcode init           # the toolchain pinned in devkit.php, into .kcode/
 composer check       # cs-check, phpstan, psalm, complexity, the four suites, mutation
-composer security    # validate, audit of both locks, secret scan, group security
+composer security    # validate, audit of both locks, secret scan, groups security and fail-closed
 ```
 
 [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`)
-installs the tools and runs this repository's configs (ADR-020). Install
-1.9.0 and check it against its published SHA-256. Mutation testing needs
+installs the tools and runs this repository's configs (ADR-020). Install once
+the release that [ci.yml](.github/workflows/ci.yml) pins by version and
+SHA-256. Mutation testing needs
 pcov or Xdebug. `php bench/run.php [records]` reproduces the performance
 table of SPEC-001 §18; run it on an otherwise idle machine.
 
-## Quality gates (KaririCode Specification V4.3.3 §29.1)
+## Quality gates (KaririCode Specification V4.11.0 §29.1)
 
 | Script | Tool | Passes when |
 |--------|------|-------------|
@@ -25,17 +26,18 @@ table of SPEC-001 §18; run it on an otherwise idle machine.
 | `composer test` | PHPUnit: unit, integration (with the regressions in `tests/Integration/Regression`), conformance | green |
 | `composer test-conformance` | PHPUnit: conformance | green (includes nesting ≤ 3) |
 | `composer psalm` | Psalm, errorLevel 1 | 0 errors |
-| `composer security` | `composer validate --strict`, `composer audit` of both locks, secret scan, PHPUnit group `security` | green |
+| `composer security` | `composer validate --strict`, `composer audit` of both locks, secret scan, PHPUnit groups `security` and `fail-closed` (hostile input that must end in a refusal; alone: `kcode test --group=fail-closed`) | green, at least one test per group |
 | `composer mutation` | Infection | MSI ≥ 80 % and covered MSI ≥ 80 % |
 | `composer perf-cachegrind` | `kcode perf:cachegrind`, Valgrind | each lane of `devkit.php` within 1 % of `tools/quality/devkit-instructions.json` (§13.4); CI has no Valgrind, so run it where it is installed |
 | `composer sbom` | `kcode sbom` | CycloneDX 1.5 SBOM of `composer.lock` in `sbom.cdx.json` |
 
 Supply chain (§32): `composer.lock` is committed, CI pins every action by
 commit SHA (`.github/workflows/ci.yml`), releases ship an SBOM and are
-signed tags (`git tag -s`). Measured results and every judgment call live in
-`docs/quality/QD-V433-COMPLIANCE.md`; update it when a gate result changes.
+signed tags (`git tag -s`). The measured results of a release are in its
+quality record, `docs/quality/QD-V4110-COMPLIANCE.md` for 8.2.0. The judgment calls
+of 6.0.0 are in `docs/quality/QD-V433-COMPLIANCE.md`.
 
-## Rules (ARFA 1.3 L1 Structural · KaririCode Specification V4.3.3)
+## Rules (ARFA 1.3 L1 Structural · KaririCode Specification V4.11.0)
 
 - `declare(strict_types=1)`, one symbol per file, PSR-4, PER Coding Style 3.1.
 - Concrete classes are `final`; value objects, events and attributes are
@@ -47,7 +49,7 @@ signed tags (`git tag -s`). Measured results and every judgment call live in
 - Budgets: cyclomatic ≤ 10, cognitive ≤ 15, nesting ≤ 3, parameters ≤ 4
   (introduce a Parameter Object), public methods ≤ 10 (soft; the builder
   and the proxy are documented exceptions in ADR-013).
-- Every type's docblock meets Spec V4.3.3 §17: role (C1), `Preconditions:`
+- Every type's docblock meets Spec V4.11.0 §17: role (C1), `Preconditions:`
   and `Thread-safety:` (C2), `Side effects:` (C3), an `Example:` (C4) and
   references with `@see` where they exist (C5), plus the ARFA principle or
   Spec section and `@since`; the conformance suite checks C1 to C4.
@@ -64,7 +66,8 @@ signed tags (`git tag -s`). Measured results and every judgment call live in
   PSR-16 (ADR-019); otherwise duck typing checked in the constructor
   (ADR-005). DataFlow ships no `RetryPolicy` of its own.
 - Every bug fix ships with a regression test in `tests/Integration/Regression`;
-  security-relevant tests carry `#[Group('security')]`.
+  security-relevant tests carry `#[Group('security')]`, and those that inject
+  hostile input and expect a refusal also `#[Group('fail-closed')]`.
 - Architectural decisions go in `docs/adr/` (Context → Decision →
   Alternatives Considered → Consequences → References).
 

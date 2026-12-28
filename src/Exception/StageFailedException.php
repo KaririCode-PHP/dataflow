@@ -27,8 +27,27 @@ use KaririCode\Exception\RuntimeException;
  * ARFA 1.3 P4 (Protocol Agnosticism): the family, not the transport,
  * classifies the failure.
  *
- * Example: a stage that throws under ErrorPolicy::Fail stops the run with
- * halted('transform', $e).
+ * Example:
+ *
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\NullSink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\Core\Stage\ValidateStage;
+ * use KaririCode\DataFlow\DataFlow;
+ * use KaririCode\DataFlow\Enum\ErrorPolicy;
+ * use KaririCode\DataFlow\Exception\StageFailedException;
+ *
+ * $pipeline = DataFlow::pipeline()
+ *     ->from(new ArraySource([['id' => null]]))
+ *     ->pipe(new ValidateStage(static fn(array $o): bool => isset($o['id']), ErrorPolicy::Fail))
+ *     ->into(new NullSink());
+ * try {
+ *     $pipeline->run();
+ * } catch (StageFailedException $e) {
+ *     $halted = $e;
+ * }
+ * assert(isset($halted) && $halted->stageName === 'validate');
+ * ```
  *
  * References: Spec V4.3.3 §8.4; KaririCode Specification 4.8.1 §8.4,
  * E-047, E-073, E-074; ADR-018, ADR-021, ADR-022.

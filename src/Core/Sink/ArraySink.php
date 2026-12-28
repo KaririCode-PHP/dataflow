@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Core\Sink;
 
+use KaririCode\DataFlow\Contract\CheckpointAwareSink;
 use KaririCode\DataFlow\Contract\DataRecord;
-use KaririCode\DataFlow\Contract\Sink;
 
 /**
  * In-memory sink that collects records into an array.
@@ -15,8 +15,8 @@ use KaririCode\DataFlow\Contract\Sink;
  * Preconditions: none; records are held in memory, so the run must fit in
  * it.
  *
- * Thread-safety: accumulates records in memory and clears them in open(); one
- * run at a time per instance.
+ * Thread-safety: accumulates records in memory and clears them in open(), but
+ * not when a run resumes from a checkpoint; one run at a time per instance.
  *
  * Side effects: keeps the written records in memory.
  *
@@ -24,13 +24,26 @@ use KaririCode\DataFlow\Contract\Sink;
  *
  * Example:
  *
- *    $sink = new ArraySink(); // for tests — $sink->records() after run()
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $sink = new ArraySink();
+ *
+ * DataFlow::pipeline()->from(new ArraySource([['id' => 1], ['id' => 2]]))->into($sink)->run();
+ *
+ * assert($sink->payloads() === [['id' => 1], ['id' => 2]]);
+ * assert($sink->writtenCount() === 2);
+ * ```
+ *
+ * References: SPEC-001 §12 (sinks).
  *
  * @since 4.0.0
  *
  * @api
  */
-final class ArraySink implements Sink
+final class ArraySink implements CheckpointAwareSink
 {
     /** @var list<DataRecord> */
     private array $records = [];
@@ -41,6 +54,29 @@ final class ArraySink implements Sink
     {
         $this->records = [];
         $this->written = 0;
+    }
+
+    #[\Override]
+    public function position(): array
+    {
+        return [];
+    }
+
+    /** Always: a new process has no records of the earlier run, and never had them. */
+    #[\Override]
+    public function canResume(array $position): bool
+    {
+        return true;
+    }
+
+    /** Keeps the records that this instance took in the interrupted run. */
+    #[\Override]
+    public function resume(array $position): void {}
+
+    #[\Override]
+    public function restart(array $position): void
+    {
+        $this->open();
     }
 
     #[\Override]

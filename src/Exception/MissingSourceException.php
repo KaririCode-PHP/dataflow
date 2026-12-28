@@ -28,6 +28,21 @@ use KaririCode\Exception\ConfigurationException;
  * classifies the failure.
  *
  * Example:
+ *
+ * ```php
+ * use KaririCode\DataFlow\Core\Pipeline\PipelineBuilder;
+ * use KaririCode\DataFlow\Core\Sink\NullSink;
+ * use KaririCode\DataFlow\Exception\MissingSourceException;
+ *
+ * $builder = PipelineBuilder::create()->named('import')->into(new NullSink());
+ * try {
+ *     $builder->build();
+ * } catch (MissingSourceException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused) && $refused->pipeline === 'import');
+ * ```
+ *
  * `PipelineBuilder::create()->named('import')->into($sink)->build()` throws
  * forPipeline('import').
  *

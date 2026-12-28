@@ -19,7 +19,27 @@ use KaririCode\DataFlow\Core\Schema\PipelineSchema;
  *
  * Example:
  *
- *    new PipelineSettings(new ExecutionPolicy(batchSize: 1_000), schema: $schema)
+ * ```php
+ * use KaririCode\DataFlow\Configuration\ExecutionPolicy;
+ * use KaririCode\DataFlow\Configuration\PipelineSettings;
+ * use KaririCode\DataFlow\Core\PipelineDefinition;
+ * use KaririCode\DataFlow\Core\Schema\PipelineSchema;
+ * use KaririCode\DataFlow\Core\Schema\SchemaType;
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $settings = new PipelineSettings(
+ *     execution: new ExecutionPolicy(batchSize: 100),
+ *     schema: PipelineSchema::define()->column('cents', SchemaType::Integer),
+ * );
+ * $sink = new ArraySink();
+ * $orders = new ArraySource([['cents' => '990']]);
+ *
+ * DataFlow::run(new PipelineDefinition($orders, [], $sink, $settings));
+ *
+ * assert($sink->payloads() === [['cents' => 990]]);
+ * ```
  *
  * References: Fowler, "Introduce Parameter Object" (Refactoring, 2018).
  *

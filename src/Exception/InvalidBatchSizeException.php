@@ -28,7 +28,19 @@ use KaririCode\Exception\ConfigurationException;
  * ARFA 1.3 P4 (Protocol Agnosticism): the family, not the transport,
  * classifies the failure.
  *
- * Example: `$builder->withBatchSize(0)` throws belowOne(0).
+ * Example:
+ *
+ * ```php
+ * use KaririCode\DataFlow\DataFlow;
+ * use KaririCode\DataFlow\Exception\InvalidBatchSizeException;
+ *
+ * try {
+ *     DataFlow::pipeline()->withBatchSize(0);
+ * } catch (InvalidBatchSizeException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused) && $refused->size === 0);
+ * ```
  *
  * References: Spec V4.3.3 §8.4; KaririCode Specification 4.8.1 §8.4,
  * E-047, E-073, E-074; ADR-018, ADR-021, ADR-022.

@@ -109,4 +109,52 @@ final class SinkTest extends TestCase
             }
         }
     }
+
+    #[Test]
+    public function jsonSinkLifecyclePreservesAppendAndIgnoreSemantics(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'json_sink_');
+        try {
+            file_put_contents($path, "{\"id\":1}\n");
+            $append = new JsonSink($path, saveMode: \KaririCode\DataFlow\Enum\SaveMode::Append);
+            self::assertFalse($append->isOpen());
+            self::assertSame('json:' . basename($path), $append->name());
+            $append->open();
+            self::assertTrue($append->isOpen());
+            $append->flush();
+            $append->write(new ImmutableRecord(1, ['id' => 2]));
+            $append->flush();
+            self::assertSame(1, $append->writtenCount());
+            $append->close();
+            $append->close();
+            self::assertFalse($append->isOpen());
+
+            $ignore = new JsonSink($path, saveMode: \KaririCode\DataFlow\Enum\SaveMode::IgnoreIfExists);
+            $ignore->open();
+            self::assertTrue($ignore->isOpen());
+            $ignore->write(new ImmutableRecord(2, ['id' => 3]));
+            $ignore->close();
+            self::assertSame(0, $ignore->writtenCount());
+            self::assertSame("{\"id\":1}\n{\"id\":2}\n", file_get_contents($path));
+        } finally {
+            unlink($path);
+        }
+    }
+
+    #[Test]
+    public function memoryAndNullSinkExposeTheLifecycleContract(): void
+    {
+        $array = new ArraySink();
+        $null = new NullSink();
+        self::assertSame('array', $array->name());
+        self::assertSame('null', $null->name());
+        $array->open();
+        $null->open();
+        $array->write(new ImmutableRecord(0, 'record'));
+        $null->write(new ImmutableRecord(0, 'record'));
+        $array->close();
+        $null->close();
+        self::assertSame(['record'], $array->payloads());
+        self::assertSame(1, $null->writtenCount());
+    }
 }

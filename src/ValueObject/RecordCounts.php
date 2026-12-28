@@ -19,7 +19,19 @@ use KaririCode\DataFlow\Exception\PipelineConfigurationException;
  *
  * Example:
  *
- *    new RecordCounts(processed: 100, written: 97, skipped: 1, deadLettered: 2)
+ * ```php
+ * use KaririCode\DataFlow\Core\PipelineResult;
+ * use KaririCode\DataFlow\ValueObject\RecordCounts;
+ * use KaririCode\DataFlow\ValueObject\TraceId;
+ *
+ * $counts = new RecordCounts(processed: 100, written: 97, skipped: 1, deadLettered: 2);
+ *
+ * $result = new PipelineResult(TraceId::generate(), $counts, elapsedSeconds: 1.0);
+ *
+ * assert($result->writtenCount === 97 && $result->successRate() === 0.98);
+ * ```
+ *
+ * References: SPEC-001 §4 (value objects and settings).
  *
  * @since 5.0.0
  *

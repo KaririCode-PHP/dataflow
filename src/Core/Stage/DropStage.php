@@ -24,7 +24,16 @@ use KaririCode\DataFlow\Core\StageResult;
  *
  * Example:
  *
- *    DropStage::fields('password', 'token') // removes sensitive fields
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Stage\DropStage;
+ *
+ * $user = new ImmutableRecord(0, ['name' => 'Ana', 'password' => 's3cr3t', 'token' => 'abc']);
+ *
+ * $result = DropStage::fields('password', 'token')->process($user);
+ *
+ * assert($result->record->payload() === ['name' => 'Ana']);
+ * ```
  *
  * References: Enterprise Integration Patterns, Content Filter.
  *

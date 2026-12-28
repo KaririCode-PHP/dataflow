@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace KaririCode\DataFlow\Attribute;
 
 /**
- * Mark a class as a data pipeline definition.
+ * Names and describes a class that defines a data pipeline, for the
+ * application's own registry or container.
  *
- * Used by the DataFlowServiceProvider and ClassDiscovery integration
- * to auto-register pipeline definitions.
+ * Metadata only: DataFlow and DataFlowServiceProvider never read it, so
+ * the attribute alone registers nothing.
  *
  * Preconditions: none; declarative metadata read through reflection.
  *
@@ -20,7 +21,18 @@ namespace KaririCode\DataFlow\Attribute;
  *
  * Example:
  *
- *   #[DataPipeline(name: 'user-import', mode: PipelineMode::Batch)]
+ * ```php
+ * use KaririCode\DataFlow\Attribute\DataPipeline;
+ *
+ * #[DataPipeline(name: 'order-import', description: 'Loads the daily orders')]
+ * final class OrderImport {}
+ *
+ * $attribute = new ReflectionClass(OrderImport::class)->getAttributes(DataPipeline::class)[0];
+ *
+ * assert($attribute->newInstance()->name === 'order-import');
+ * ```
+ *
+ * References: SPEC-001 §3 (contracts and attributes).
  *
  * @since 4.0.0
  *

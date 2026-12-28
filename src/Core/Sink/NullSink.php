@@ -23,7 +23,20 @@ use KaririCode\DataFlow\Contract\Sink;
  *
  * Example:
  *
- *    new NullSink() // discard all records (dry-run mode)
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\NullSink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $orders = new ArraySource([['id' => 1], ['id' => 2]]);
+ *
+ * // a dry run: every stage executes and nothing is kept
+ * $result = DataFlow::pipeline()->from($orders)->into(new NullSink())->run();
+ *
+ * assert($result->writtenCount === 2);
+ * ```
+ *
+ * References: SPEC-001 §12 (sinks).
  *
  * @since 4.0.0
  *

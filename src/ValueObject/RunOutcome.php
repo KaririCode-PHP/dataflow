@@ -19,7 +19,20 @@ use KaririCode\DataFlow\Contract\DataRecord;
  *
  * Example:
  *
- *    new RunOutcome($queue->all(), stoppedReason: 'limit reached')
+ * ```php
+ * use KaririCode\DataFlow\Core\PipelineResult;
+ * use KaririCode\DataFlow\ValueObject\RecordCounts;
+ * use KaririCode\DataFlow\ValueObject\RunOutcome;
+ * use KaririCode\DataFlow\ValueObject\TraceId;
+ *
+ * $outcome = new RunOutcome(stoppedReason: 'limit of 2 records reached', resumedFromIndex: 499);
+ *
+ * $result = new PipelineResult(TraceId::generate(), new RecordCounts(), 0.5, $outcome);
+ *
+ * assert($result->wasStoppedEarly() && $result->wasResumed());
+ * ```
+ *
+ * References: SPEC-001 §4 (value objects and settings).
  *
  * @since 5.0.0
  *

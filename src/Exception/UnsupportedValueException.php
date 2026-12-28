@@ -27,8 +27,19 @@ use KaririCode\Exception\ValidationException;
  * ARFA 1.3 P4 (Protocol Agnosticism): the family, not the transport,
  * classifies the failure.
  *
- * Example: a CsvSink field that holds an object without __toString() throws
- * ofType('App\\Money').
+ * Example:
+ *
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\ValueFormatter;
+ * use KaririCode\DataFlow\Exception\UnsupportedValueException;
+ *
+ * try {
+ *     ValueFormatter::toText(new stdClass());
+ * } catch (UnsupportedValueException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused) && $refused->type === 'stdClass');
+ * ```
  *
  * References: Spec V4.3.3 §8.4; KaririCode Specification 4.8.1 §8.4,
  * E-047, E-073, E-074; ADR-018, ADR-021, ADR-022.
@@ -65,6 +76,14 @@ final class UnsupportedValueException extends ValidationException implements Sin
     {
         $failure = new self('An array that is not JSON-encodable cannot be represented as text.', $previous);
         $failure->type = 'array';
+
+        return $failure;
+    }
+
+    public static function notXmlCharacters(): self
+    {
+        $failure = new self('A text with a character that XML 1.0 excludes, or one that is not UTF-8, cannot be written as XML.');
+        $failure->type = 'string';
 
         return $failure;
     }

@@ -32,7 +32,38 @@ use KaririCode\DataFlow\Core\DataCursor;
  *
  * Example:
  *
- *    new RateLimiterBridge(new HttpSource($url, $extract), $limiter, new ThrottlePolicy('api:crm'))
+ * ```php
+ * use KaririCode\Contract\Resilience\RateLimitDecision;
+ * use KaririCode\Contract\Resilience\RateLimiter;
+ * use KaririCode\DataFlow\Core\Sink\NullSink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\DataFlow;
+ * use KaririCode\DataFlow\Integration\RateLimiterBridge;
+ *
+ * $limiter = new class implements RateLimiter {
+ *     public int $spent = 0;
+ *     public function attempt(string $key, int $cost = 1): RateLimitDecision
+ *     {
+ *         $this->spent += $cost;
+ *         return $this->peek($key);
+ *     }
+ *     public function peek(string $key): RateLimitDecision
+ *     {
+ *         return new class implements RateLimitDecision {
+ *             public bool $allowed = true;
+ *             public int $limit = 10;
+ *             public int $remaining = 9;
+ *             public int $retryAfter = 0;
+ *             public int $resetAfter = 60;
+ *         };
+ *     }
+ *     public function reset(string $key): void {}
+ * };
+ * $source = new RateLimiterBridge(new ArraySource([['id' => 1], ['id' => 2]]), $limiter);
+ * DataFlow::pipeline()->from($source)->into(new NullSink())->run();
+ *
+ * assert($limiter->spent === 2);
+ * ```
  *
  * References: kariricode/contract 2.10.0 Resilience\RateLimiter.
  *

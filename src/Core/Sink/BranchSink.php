@@ -6,6 +6,7 @@ namespace KaririCode\DataFlow\Core\Sink;
 
 use KaririCode\DataFlow\Exception\UnwritableRecordException;
 use KaririCode\DataFlow\Exception\SinkWriteFailedException;
+use KaririCode\DataFlow\Contract\CheckpointAwareSink;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\DeadLetterRoutingSink;
 use KaririCode\DataFlow\Contract\Sink;
@@ -46,11 +47,26 @@ use KaririCode\DataFlow\Exception\SinkException;
  *
  * Example:
  *
- *    BranchSink::validInvalid(new CsvSink('ok.csv'), new JsonSink('dead-letters.jsonl'))
- *    BranchSink::pairs([
- *        [fn(DataRecord $r): bool => $r->payload()['country'] === 'BR', $brSink],
- *        [fn(DataRecord $r): bool => true, $otherSink],
- *    ])
+ * ```php
+ * use KaririCode\DataFlow\Contract\DataRecord;
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Sink\BranchSink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $domestic = new ArraySink();
+ * $abroad = new ArraySink();
+ * $sink = BranchSink::pairs([
+ *     [static fn(DataRecord $r): bool => $r->payload()['country'] === 'BR', $domestic],
+ *     [static fn(DataRecord $r): bool => true, $abroad],
+ * ]);
+ *
+ * $orders = new ArraySource([['country' => 'PT'], ['country' => 'BR']]);
+ * DataFlow::pipeline()->from($orders)->into($sink)->run();
+ *
+ * assert($domestic->payloads() === [['country' => 'BR']]);
+ * assert($abroad->payloads() === [['country' => 'PT']]);
+ * ```
  *
  * References: Enterprise Integration Patterns, Content-Based Router.
  *
@@ -59,7 +75,7 @@ use KaririCode\DataFlow\Exception\SinkException;
  *
  * @api
  */
-final class BranchSink implements DeadLetterRoutingSink
+final class BranchSink implements CheckpointAwareSink, DeadLetterRoutingSink
 {
     /**
      * @param list<array{predicate: \Closure(DataRecord): mixed, sink: Sink}> $routes
@@ -128,6 +144,51 @@ final class BranchSink implements DeadLetterRoutingSink
         }
     }
 
+    /** One position per sink; null as soon as one sink ignores its records. */
+    #[\Override]
+    public function position(): ?array
+    {
+        $positions = [];
+
+        foreach ($this->uniqueSinks() as $sink) {
+            $position = $sink instanceof CheckpointAwareSink ? $sink->position() : [];
+
+            if ($position === null) {
+                return null;
+            }
+
+            $positions[] = $position;
+        }
+
+        return ['sinks' => $positions];
+    }
+
+    /** The records to skip are the same for every sink, so one that cannot continue decides for all. */
+    #[\Override]
+    public function canResume(array $position): bool
+    {
+        $sinks = $this->uniqueSinks();
+
+        return ($position === [] || count(self::positionsOf($position)) === count($sinks))
+            && array_all($sinks, static fn(Sink $s, int $i): bool => !$s instanceof CheckpointAwareSink || $s->canResume(self::positionsOf($position)[$i] ?? []));
+    }
+
+    #[\Override]
+    public function resume(array $position): void
+    {
+        foreach ($this->uniqueSinks() as $i => $sink) {
+            $sink instanceof CheckpointAwareSink ? $sink->resume(self::positionsOf($position)[$i] ?? []) : $sink->open();
+        }
+    }
+
+    #[\Override]
+    public function restart(array $position): void
+    {
+        foreach ($this->uniqueSinks() as $i => $sink) {
+            $sink instanceof CheckpointAwareSink ? $sink->restart(self::positionsOf($position)[$i] ?? []) : $sink->open();
+        }
+    }
+
     #[\Override]
     public function write(DataRecord $record): void
     {
@@ -186,6 +247,18 @@ final class BranchSink implements DeadLetterRoutingSink
     }
 
     // ── Internal ─────────────────────────────────────────────────────────
+
+    /**
+     * @param array<array-key, mixed> $position
+     *
+     * @return list<array<array-key, mixed>>
+     */
+    private static function positionsOf(array $position): array
+    {
+        $sinks = $position['sinks'] ?? null;
+
+        return is_array($sinks) ? array_map(static fn(mixed $p): array => is_array($p) ? $p : [], array_values($sinks)) : [];
+    }
 
     /** @return list<Sink> */
     private function uniqueSinks(): array

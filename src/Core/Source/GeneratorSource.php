@@ -16,19 +16,35 @@ use KaririCode\DataFlow\Exception\SourceConfigurationException;
  * ImmutableRecord with sequential indices by DataCursor.
  *
  * Preconditions: the factory returns an iterable on every call (DF_5123); it
- * is called on each open(), so every run gets a fresh generator.
+ * is called for each cursor, so every run gets a fresh generator.
  *
  * Thread-safety: calls its factory for every cursor; the factory decides its
  * own thread-safety.
  *
- * Side effects: open() calls the factory, so whatever the factory does
+ * Side effects: cursor() calls the factory, so whatever the factory does
  * happens then.
  *
  * ARFA 1.3 P2 (Reactive Flow Composition), P4 (Protocol Agnosticism).
  *
  * Example:
  *
- *    new GeneratorSource(function (): \Generator { foreach ($pdo->query($sql) as $row) yield $row; })
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Source\GeneratorSource;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $source = new GeneratorSource(static function (): Generator {
+ *     foreach (range(1, 3) as $id) {
+ *         yield ['id' => $id];   // one row in memory at a time
+ *     }
+ * });
+ * $sink = new ArraySink();
+ * DataFlow::pipeline()->from($source)->into($sink)->run();
+ *
+ * assert(count($sink->records()) === 3 && $source->count() === null);
+ * ```
+ *
+ * References: SPEC-001 §11 (sources); ADR-002.
  *
  * @since 4.0.0
  *

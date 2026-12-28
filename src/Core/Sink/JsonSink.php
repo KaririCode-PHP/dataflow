@@ -7,8 +7,8 @@ namespace KaririCode\DataFlow\Core\Sink;
 use KaririCode\DataFlow\Exception\UnwritableRecordException;
 use KaririCode\DataFlow\Exception\SinkNotOpenException;
 use KaririCode\DataFlow\Exception\SinkIoFailedException;
+use KaririCode\DataFlow\Contract\CheckpointAwareSink;
 use KaririCode\DataFlow\Contract\DataRecord;
-use KaririCode\DataFlow\Contract\Sink;
 use KaririCode\DataFlow\Enum\SaveMode;
 use KaririCode\DataFlow\Exception\SinkConfigurationException;
 use KaririCode\DataFlow\Exception\SinkException;
@@ -19,9 +19,12 @@ use KaririCode\DataFlow\Exception\SinkException;
  * Payloads are normalized by ValueFormatter (DateTime → ISO-8601, pure
  * enums → name) and encoded when write() is called, so an unencodable
  * record fails with its own index. flush() appends the buffered lines and
- * fflush()es the stream; short writes raise SinkException (DF_5131).
+ * fflush()es the stream; short writes raise SinkException (DF_5136), and a
+ * record that does not fit on the disk is not left cut in the file.
  *
- * SaveMode: Overwrite (default), Append, IgnoreIfExists, ErrorIfExists.
+ * SaveMode: Overwrite (default), Append, IgnoreIfExists, ErrorIfExists. A
+ * run that resumes from a checkpoint appends to the file of the earlier run
+ * in every mode.
  *
  * Preconditions: write() only between open() and close() (DF_5134; see
  * isOpen()); the target directory exists.
@@ -38,7 +41,20 @@ use KaririCode\DataFlow\Exception\SinkException;
  *
  * Example:
  *
- *    new JsonSink('/out/events.jsonl', saveMode: SaveMode::Append)
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\JsonSink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $file = sys_get_temp_dir() . '/sink-events.jsonl';
+ * $events = new ArraySource([['id' => 1, 'at' => new DateTimeImmutable('2026-03-01 12:00 UTC')]]);
+ *
+ * DataFlow::pipeline()->from($events)->into(new JsonSink($file))->run();
+ * $line = file_get_contents($file);
+ * unlink($file);
+ *
+ * assert($line === '{"id":1,"at":"2026-03-01T12:00:00+00:00"}' . "\n");
+ * ```
  *
  * References: JSON Lines; RFC 8259, JSON.
  *
@@ -48,10 +64,9 @@ use KaririCode\DataFlow\Exception\SinkException;
  *
  * @api
  */
-final class JsonSink implements Sink
+final class JsonSink implements CheckpointAwareSink
 {
-    /** @var resource|null */
-    private mixed $handle = null;
+    private readonly OutputFile $file;
 
     /** @var list<string> */
     private array $buffer = [];
@@ -63,33 +78,71 @@ final class JsonSink implements Sink
         private readonly string   $path,
         private readonly int      $jsonFlags = \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES,
         private readonly SaveMode $saveMode  = SaveMode::Overwrite,
-    ) {}
+    ) {
+        $this->file = new OutputFile($path, $this->name());
+    }
 
     #[\Override]
     public function open(): void
+    {
+        $this->openAs($this->saveMode);
+    }
+
+    #[\Override]
+    public function position(): ?array
+    {
+        return $this->ignored ? null : $this->file->position();
+    }
+
+    /**
+     * An empty position is that of an earlier release, which did not name the file. That release saved one
+     * also while it left an existing file alone, so such a file is not taken for the output of the run.
+     */
+    #[\Override]
+    public function canResume(array $position): bool
+    {
+        return $position === [] ? $this->saveMode !== SaveMode::IgnoreIfExists : $this->file->holds($position);
+    }
+
+    /** The checkpoint exists because an earlier run wrote this file: every SaveMode appends to it. */
+    #[\Override]
+    public function resume(array $position): void
+    {
+        $this->file->removeCutLine($position);
+        $this->openAs(SaveMode::Append);
+    }
+
+    /** A file that is shorter than the checkpoint says is not what the run left: the SaveMode decides. */
+    #[\Override]
+    public function restart(array $position): void
+    {
+        if ($this->saveMode === SaveMode::Append) {
+            $this->canResume($position) ? $this->resume($position) : $this->open();
+
+            return;
+        }
+
+        $this->openAs($this->file->holds($position) ? SaveMode::Overwrite : $this->saveMode);
+    }
+
+    private function openAs(SaveMode $mode): void
     {
         $this->buffer  = [];
         $this->written = 0;
         $this->ignored = false;
 
-        $exists = is_file($this->path) && filesize($this->path) > 0;
+        $exists = $this->file->hasContent();
 
-        if ($exists && $this->saveMode === SaveMode::ErrorIfExists) {
+        if ($exists && $mode === SaveMode::ErrorIfExists) {
             throw SinkIoFailedException::fileExists($this->name());
         }
 
-        if ($exists && $this->saveMode === SaveMode::IgnoreIfExists) {
+        if ($exists && $mode === SaveMode::IgnoreIfExists) {
             $this->ignored = true;
             return;
         }
 
-        $handle = @fopen($this->path, $exists && $this->saveMode === SaveMode::Append ? 'a' : 'w');
-
-        if ($handle === false) {
-            throw SinkIoFailedException::fileNotOpened($this->name());
-        }
-
-        $this->handle = $handle;
+        $this->file->open(append: $exists && $mode === SaveMode::Append);
     }
 
     #[\Override]
@@ -99,7 +152,7 @@ final class JsonSink implements Sink
             return;
         }
 
-        if ($this->handle === null) {
+        if (!$this->file->isOpen()) {
             throw SinkNotOpenException::named($this->name());
         }
 
@@ -123,21 +176,16 @@ final class JsonSink implements Sink
     #[\Override]
     public function flush(): void
     {
-        $handle = $this->handle;
-
-        if ($handle === null || $this->buffer === []) {
+        if (!$this->file->isOpen() || $this->buffer === []) {
             return;
         }
 
-        $chunk = implode("\n", $this->buffer) . "\n";
-        $bytes = fwrite($handle, $chunk);
-
-        if ($bytes !== strlen($chunk) || !fflush($handle)) {
-            throw SinkIoFailedException::shortWrite($this->name());
-        }
+        $this->file->write(implode("\n", $this->buffer) . "\n");
 
         $this->written += count($this->buffer);
         $this->buffer   = [];
+
+        $this->file->flush();
     }
 
     #[\Override]
@@ -149,17 +197,12 @@ final class JsonSink implements Sink
     #[\Override]
     public function close(): void
     {
-        $handle = $this->handle;
-
-        if ($handle === null) {
-            return;
-        }
+        $this->ignored = false;
 
         try {
             $this->flush();
         } finally {
-            fclose($handle);
-            $this->handle = null;
+            $this->file->close();
         }
     }
 
@@ -172,6 +215,6 @@ final class JsonSink implements Sink
     /** canX companion of the write() state guard (DF_5134). */
     public function isOpen(): bool
     {
-        return $this->handle !== null || $this->ignored;
+        return $this->file->isOpen() || $this->ignored;
     }
 }

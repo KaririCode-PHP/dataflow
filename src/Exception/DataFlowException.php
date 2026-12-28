@@ -33,7 +33,19 @@ use KaririCode\DataFlow\Enum\ErrorKind;
  *
  * Example:
  *
- *    try { $pipeline->run(); } catch (DataFlowException $e) { $transient = $e->kind === ErrorKind::Runtime; }
+ * ```php
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\DataFlow;
+ * use KaririCode\DataFlow\Enum\ErrorKind;
+ * use KaririCode\DataFlow\Exception\DataFlowException;
+ *
+ * try {
+ *     DataFlow::pipeline()->from(new ArraySource([]))->run();
+ * } catch (DataFlowException $e) {
+ *     $failure = $e;
+ * }
+ * assert(isset($failure) && $failure->kind === ErrorKind::Configuration);
+ * ```
  *
  * References: Spec V4.3.3 §8.1, §8.4; ADR-018, ADR-021.
  *

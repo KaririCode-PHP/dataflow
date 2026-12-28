@@ -171,6 +171,24 @@ final class SettingsContractTest extends TestCase
     // ── ValueFormatter: one assertion per supported shape ────────────────
 
     #[Test]
+    public function nestedValuesNormalizeWithoutLeakingNativeObjectRepresentation(): void
+    {
+        $input = ['timestamp' => new \DateTimeImmutable('2024-01-15T10:00:00+00:00'), 'nested' => [PureFixture::Pure, BackedFixture::B]];
+        self::assertSame('{"timestamp":"2024-01-15T10:00:00+00:00","nested":["Pure","b"]}', ValueFormatter::toText($input));
+    }
+
+    #[Test]
+    public function nonFiniteValueInsideArrayIsRejectedWithCause(): void
+    {
+        try {
+            ValueFormatter::toText(['amount' => INF]);
+            self::fail('Non-finite JSON values must be rejected.');
+        } catch (SinkException $error) {
+            self::assertInstanceOf(\JsonException::class, $error->getPrevious());
+        }
+    }
+
+    #[Test]
     public function valueFormatterRendersEverySupportedShape(): void
     {
         $stringable = new class implements \Stringable {

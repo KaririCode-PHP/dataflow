@@ -23,7 +23,30 @@ use KaririCode\DataFlow\Core\StageResult;
  *
  * Example:
  *
- *    $dispatcher->dispatch(new StageExecuted($run, $stage, $result, $elapsedUs));
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\NullSink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\Core\Stage\SelectStage;
+ * use KaririCode\DataFlow\DataFlow;
+ * use KaririCode\DataFlow\Event\StageExecuted;
+ * use KaririCode\DataFlow\Integration\EventDispatcherBridge;
+ * use Psr\EventDispatcher\EventDispatcherInterface;
+ *
+ * $dispatcher = new class implements EventDispatcherInterface {
+ *     public array $events = [];
+ *     public function dispatch(object $event): object
+ *     {
+ *         return $this->events[] = $event;
+ *     }
+ * };
+ * $stage = new EventDispatcherBridge($dispatcher, SelectStage::fields('id'));
+ * DataFlow::pipeline()->from(new ArraySource([['id' => 1]]))->pipe($stage)->into(new NullSink())
+ *     ->run();
+ *
+ * $event = $dispatcher->events[0];
+ * assert($event instanceof StageExecuted && $event->stageName === 'select');
+ * assert($event->result->isContinue() && $event->elapsedMicroseconds >= 0);
+ * ```
  *
  * References: PSR-14 Event Dispatcher.
  *

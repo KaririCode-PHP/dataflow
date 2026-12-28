@@ -44,7 +44,25 @@ use KaririCode\DataFlow\Exception\StageException;
  *
  * Example:
  *
- *    GroupByStage::byWith(['dept'], [Sum::ofAs('salary', 'total'), new Count()])
+ * ```php
+ * use KaririCode\DataFlow\Core\Aggregation\Count;
+ * use KaririCode\DataFlow\Core\Aggregation\Sum;
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\Core\Stage\GroupByStage;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $sink = new ArraySink();
+ * $salaries = [['dept' => 'it', 'salary' => 100], ['dept' => 'it', 'salary' => 50]];
+ *
+ * DataFlow::pipeline()
+ *     ->from(new ArraySource($salaries))
+ *     ->pipe(GroupByStage::byWith(['dept'], [Sum::ofAs('salary', 'total'), new Count()]))
+ *     ->into($sink)
+ *     ->run();
+ *
+ * assert($sink->payloads() === [['dept' => 'it', 'total' => 150, 'count' => 2]]);
+ * ```
  *
  * References: Enterprise Integration Patterns, Aggregator.
  *

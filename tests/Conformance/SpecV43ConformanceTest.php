@@ -163,7 +163,7 @@ final class SpecV43ConformanceTest extends TestCase
             }
         }
 
-        self::assertSame(106, $checked, 'every named constructor is checked');
+        self::assertSame(107, $checked, 'every named constructor is checked');
     }
 
     private static function sample(\ReflectionParameter $parameter): mixed

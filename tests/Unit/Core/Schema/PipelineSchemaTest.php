@@ -10,6 +10,7 @@ use KaririCode\DataFlow\Core\Schema\SchemaColumn;
 use KaririCode\DataFlow\Core\Schema\SchemaType;
 use KaririCode\DataFlow\Core\Schema\SchemaViolation;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class PipelineSchemaTest extends TestCase
@@ -168,6 +169,32 @@ final class PipelineSchemaTest extends TestCase
         $this->assertCount(1, $v);
     }
 
+    public static function conversionBoundaries(): iterable
+    {
+        yield 'float native integer' => [SchemaType::Float, 42, 42.0];
+        yield 'boolean native false' => [SchemaType::Boolean, false, false];
+        yield 'boolean integer zero' => [SchemaType::Boolean, 0, false];
+        yield 'date native immutable' => [SchemaType::DateTime, new \DateTimeImmutable('@0'), new \DateTimeImmutable('@0')];
+        yield 'date mutable' => [SchemaType::DateTime, new \DateTime('@0'), new \DateTimeImmutable('@0')];
+        yield 'date integer timestamp' => [SchemaType::DateTime, 0, new \DateTimeImmutable('@0')];
+        yield 'string date' => [SchemaType::String, new \DateTimeImmutable('@0'), '1970-01-01T00:00:00+00:00'];
+        yield 'string false' => [SchemaType::String, false, 'false'];
+    }
+
+    #[DataProvider('conversionBoundaries')]
+    #[Test]
+    public function conversionPreservesDocumentedValueTypes(SchemaType $type, mixed $input, mixed $expected): void
+    {
+        $result = PipelineSchema::define()->column('value', $type)->apply($this->record(['value' => $input]));
+        self::assertTrue($result->isValid());
+        if ($expected instanceof \DateTimeImmutable) {
+            self::assertInstanceOf(\DateTimeImmutable::class, $result->record->payload()['value']);
+            self::assertEquals($expected, $result->record->payload()['value']);
+        } else {
+            self::assertSame($expected, $result->record->payload()['value']);
+        }
+    }
+
     // ── Default and optional ─────────────────────────────────────────────
 
     #[Test]
@@ -181,6 +208,32 @@ final class PipelineSchemaTest extends TestCase
         $v      = $result->violations;
         $this->assertSame([], $v);
         $this->assertSame('pt-BR', $out->payload()['locale']);
+    }
+
+    #[Test]
+    public function incompatibleDefaultAfterEnablingStrictModeRejectsMissingField(): void
+    {
+        $coercing = PipelineSchema::define()->optional('quantity', SchemaType::Integer, default: '42');
+        $input = $this->record(['name' => 'Alice']);
+        $strict = $coercing->strict();
+        $result = $strict->apply($input);
+
+        self::assertFalse($result->isValid());
+        self::assertSame($input, $result->record);
+        self::assertCount(1, $result->violations);
+        self::assertSame('quantity', $result->violations[0]->field);
+        self::assertSame(42, $coercing->apply($input)->record->payload()['quantity']);
+        self::assertTrue($strict->apply($this->record(['quantity' => 7]))->isValid());
+    }
+
+    #[Test]
+    public function compatibleDefaultAfterEnablingStrictModeRemainsValid(): void
+    {
+        $result = PipelineSchema::define()->optional('quantity', SchemaType::Integer, default: 42)
+            ->strict()->apply($this->record([]));
+
+        self::assertTrue($result->isValid());
+        self::assertSame(['quantity' => 42], $result->record->payload());
     }
 
     // ── stripUnknownFields ───────────────────────────────────────────────

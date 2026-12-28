@@ -27,7 +27,19 @@ namespace KaririCode\DataFlow\Exception;
  *
  * Example:
  *
- *    throw SinkConfigurationException::notOpen($this->name());
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Sink\JsonSink;
+ * use KaririCode\DataFlow\Exception\SinkException;
+ * use KaririCode\DataFlow\Exception\SinkNotOpenException;
+ *
+ * try {
+ *     new JsonSink('events.jsonl')->write(new ImmutableRecord(0, ['id' => 1]));
+ * } catch (SinkException $e) {
+ *     $failure = $e;
+ * }
+ * assert(isset($failure) && $failure instanceof SinkNotOpenException);
+ * ```
  *
  * References: Spec V4.3.3 §8.4; ADR-018, ADR-021.
  *

@@ -27,8 +27,19 @@ use KaririCode\Exception\NotFoundException;
  * ARFA 1.3 P4 (Protocol Agnosticism): the family, not the transport,
  * classifies the failure.
  *
- * Example: `(new JsonSource('missing.json'))->open()` throws
- * atPath('missing.json').
+ * Example:
+ *
+ * ```php
+ * use KaririCode\DataFlow\Core\Source\JsonSource;
+ * use KaririCode\DataFlow\Exception\SourceFileNotFoundException;
+ *
+ * try {
+ *     new JsonSource('/no/such/events.jsonl')->open();
+ * } catch (SourceFileNotFoundException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused) && $refused->path === '/no/such/events.jsonl');
+ * ```
  *
  * References: Spec V4.3.3 §8.4; KaririCode Specification 4.8.1 §8.4,
  * E-047, E-073, E-074; ADR-018, ADR-021, ADR-022.

@@ -27,7 +27,17 @@ use KaririCode\DataFlow\Contract\Aggregation;
  *
  * Example:
  *
- *    Min::of('price')  // output field: min_price
+ * ```php
+ * use KaririCode\DataFlow\Core\Aggregation\Min;
+ *
+ * $total = Min::of('price');
+ * foreach ([990, null, 1500] as $value) {
+ *     $total->accumulate($value);
+ * }
+ *
+ * assert($total->result() === 990);
+ * assert($total->outputField() === 'min_price');
+ * ```
  *
  * References: Enterprise Integration Patterns, Aggregator.
  *

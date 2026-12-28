@@ -25,7 +25,17 @@ use KaririCode\DataFlow\Contract\Aggregation;
  *
  * Example:
  *
- *    Last::of('updated_at')   // last date in the group
+ * ```php
+ * use KaririCode\DataFlow\Core\Aggregation\Last;
+ *
+ * $total = Last::of('status');
+ * foreach (['placed', 'paid', 'shipped'] as $value) {
+ *     $total->accumulate($value);
+ * }
+ *
+ * assert($total->result() === 'shipped');
+ * assert($total->outputField() === 'last_status');
+ * ```
  *
  * References: Enterprise Integration Patterns, Aggregator.
  *

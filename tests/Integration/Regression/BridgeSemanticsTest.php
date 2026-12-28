@@ -36,6 +36,7 @@ use KaririCode\DataFlow\Core\Stage\MapStage;
 use KaririCode\DataFlow\Tests\Fixture\RecordingDispatcher;
 use KaririCode\DataFlow\Tests\Fixture\RecordingLogger;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -88,6 +89,7 @@ final class BridgeSemanticsTest extends TestCase
         self::assertStringContainsString('email: must be a valid e-mail', (string) $result->reason);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function validatorBridgeNeverBypassesNonArrayPayloads(): void
     {
@@ -132,6 +134,7 @@ final class BridgeSemanticsTest extends TestCase
         self::assertSame(['a' => 'x'], (new SanitizerBridge($engine))->process($this->record(['a' => ' x ']))->record->payload());
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function unrecognisedEngineResultIsAnErrorNotASilentNoOp(): void
     {
@@ -222,6 +225,7 @@ final class BridgeSemanticsTest extends TestCase
         self::assertCount(2, $sink->records(), 'second run must not start with an exhausted limit');
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function rateLimiterWithoutWaitAbortsWithSourceException(): void
     {

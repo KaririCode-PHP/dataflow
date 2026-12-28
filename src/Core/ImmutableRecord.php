@@ -30,8 +30,18 @@ use KaririCode\DataFlow\Contract\DataRecord;
  *
  * Example:
  *
- *    $r2 = $record->withPayload(['email' => strtolower($p['email'])]);
- *   $r3 = $record->withTag('processed');
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ *
+ * $record = new ImmutableRecord(0, ['email' => 'ANA@example.com']);
+ *
+ * $normalized = $record->withPayload(['email' => 'ana@example.com'])->withTag('normalized');
+ *
+ * assert($record->payload()['email'] === 'ANA@example.com');
+ * assert($normalized->hasTag('normalized') && !$record->hasTag('normalized'));
+ * ```
+ *
+ * References: ADR-001.
  *
  * @since 4.0.0
  *

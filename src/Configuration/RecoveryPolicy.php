@@ -25,7 +25,27 @@ use KaririCode\DataFlow\Core\Resilience\Checkpoint;
  *
  * Example:
  *
- *    new RecoveryPolicy(BackoffRetryPolicy::default(), deadLetterCapacity: 50_000) // kariricode/async-primitives
+ * ```php
+ * use KaririCode\DataFlow\Configuration\PipelineSettings;
+ * use KaririCode\DataFlow\Configuration\RecoveryPolicy;
+ * use KaririCode\DataFlow\Core\PipelineDefinition;
+ * use KaririCode\DataFlow\Core\Sink\NullSink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\Core\Stage\ValidateStage;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $recovery = new RecoveryPolicy(deadLetterCapacity: 1);
+ * $requireId = new ValidateStage(static fn(array $order): bool => isset($order['id']));
+ * $orders = new ArraySource([['id' => null], ['id' => null]]);
+ * $settings = new PipelineSettings(recovery: $recovery);
+ *
+ * $result = DataFlow::run(new PipelineDefinition($orders, [$requireId], new NullSink(), $settings));
+ *
+ * assert($result->deadLetterCount === 2);
+ * assert($result->deadLetterOverflow() === 1);
+ * ```
+ *
+ * References: SPEC-001 §13 (resilience); ADR-014.
  *
  * @since 5.0.0
  *

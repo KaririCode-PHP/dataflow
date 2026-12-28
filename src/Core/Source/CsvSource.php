@@ -37,14 +37,27 @@ use KaririCode\DataFlow\Exception\SourceException;
  * Thread-safety: opens its file when the cursor is consumed and closes it when
  * the cursor ends; one run at a time per instance.
  *
- * Side effects: open() opens the file; iterating the cursor reads it;
- * close() releases the handle.
+ * Side effects: open() checks that the file exists; iterating the cursor
+ * opens it, reads it and closes it.
  *
  * ARFA 1.3 P4 (Protocol Agnosticism).
  *
  * Example:
  *
- *    new CsvSource('/data/users.csv', separator: ';')
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Source\CsvSource;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $file = sys_get_temp_dir() . '/source-users.csv';
+ * file_put_contents($file, "id,name\n1,Ana\n2,Bia\n");
+ * $sink = new ArraySink();
+ *
+ * DataFlow::pipeline()->from(new CsvSource($file))->into($sink)->run();
+ * unlink($file);
+ *
+ * assert($sink->payloads()[1] === ['id' => '2', 'name' => 'Bia']);
+ * ```
  *
  * References: RFC 4180, CSV format.
  *

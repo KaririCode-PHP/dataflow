@@ -27,8 +27,21 @@ use KaririCode\Exception\ConfigurationException;
  * ARFA 1.3 P4 (Protocol Agnosticism): the family, not the transport,
  * classifies the failure.
  *
- * Example: `$sink->write($record)` before open() throws
- * named('csv:out.csv').
+ * Example:
+ *
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Sink\CsvSink;
+ * use KaririCode\DataFlow\Exception\SinkNotOpenException;
+ *
+ * $sink = new CsvSink('orders.csv');
+ * try {
+ *     $sink->write(new ImmutableRecord(0, ['id' => 1]));
+ * } catch (SinkNotOpenException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused) && $refused->sinkName === 'csv:orders.csv');
+ * ```
  *
  * References: Spec V4.3.3 §8.4; KaririCode Specification 4.8.1 §8.4,
  * E-047, E-073, E-074; ADR-018, ADR-021, ADR-022.

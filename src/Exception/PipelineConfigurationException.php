@@ -30,8 +30,19 @@ use KaririCode\Exception\ConfigurationException;
  * ARFA 1.3 P4 (Protocol Agnosticism): the family, not the transport,
  * classifies the failure.
  *
- * Example: `new ExecutionPolicy(flushIntervalMs: 0)` throws
- * flushIntervalBelowOne('execution').
+ * Example:
+ *
+ * ```php
+ * use KaririCode\DataFlow\Configuration\ExecutionPolicy;
+ * use KaririCode\DataFlow\Exception\PipelineConfigurationException;
+ *
+ * try {
+ *     new ExecutionPolicy(flushIntervalMs: 0);
+ * } catch (PipelineConfigurationException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused) && $refused->subject === 'execution');
+ * ```
  *
  * References: Spec V4.3.3 §8.4; KaririCode Specification 4.8.1 §8.4,
  * E-047, E-073, E-074; ADR-018, ADR-021, ADR-022.

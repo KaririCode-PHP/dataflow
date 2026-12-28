@@ -7,7 +7,9 @@ namespace KaririCode\DataFlow\Tests\Unit\Core\Source;
 use KaririCode\DataFlow\Exception\SourceException;
 use KaririCode\DataFlow\Core\Source\JsonSource;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(\KaririCode\DataFlow\Core\Source\JsonSource::class)]
@@ -91,6 +93,94 @@ final class JsonSourceTest extends TestCase
         $source = new JsonSource($path);
 
         self::assertStringStartsWith('json:', $source->name());
+    }
+
+    #[Test]
+    public function leadingBomAndBlankLinesDoNotChangeRecordOrder(): void
+    {
+        $path = $this->writeTempFile("\xEF\xBB\xBF{\"id\":1}\n\n{\"id\":2}\n");
+        $source = new JsonSource($path);
+        $source->open();
+        $records = iterator_to_array($source->cursor(), false);
+        self::assertCount(2, $records);
+        self::assertSame(['id' => 1], $records[0]->payload());
+        self::assertSame(1, $records[1]->index());
+        $source->close();
+    }
+
+    #[Test]
+    public function arrayModeIgnoresLeadingBom(): void
+    {
+        $source = new JsonSource($this->writeTempFile("\xEF\xBB\xBF[1,2]"), arrayMode: true);
+        $source->open();
+        $records = iterator_to_array($source->cursor(), false);
+        self::assertSame(1, $records[0]->payload());
+        self::assertSame(2, $records[1]->payload());
+        $source->close();
+    }
+
+    #[Test]
+    public function arrayModeRejectsAnObjectRoot(): void
+    {
+        $source = new JsonSource($this->writeTempFile('{"id":1}'), arrayMode: true);
+        $source->open();
+        $this->expectException(SourceException::class);
+        iterator_to_array($source->cursor(), false);
+    }
+
+    #[Group('fail-closed')]
+    #[Test]
+    public function arrayModeRejectsMalformedDocument(): void
+    {
+        $source = new JsonSource($this->writeTempFile('[1,'), arrayMode: true);
+        $source->open();
+        $this->expectException(SourceException::class);
+        iterator_to_array($source->cursor(), false);
+    }
+
+    public static function nonArrayRoots(): iterable
+    {
+        yield 'empty object' => ['{}'];
+        yield 'sequential numeric keys' => ['{"0":"first","1":"second"}'];
+        yield 'scalar' => ['42'];
+    }
+
+    #[DataProvider('nonArrayRoots')]
+    #[Group('fail-closed')]
+    #[Test]
+    public function arrayModeRejectsRootsThatAreNotJsonArrays(string $content): void
+    {
+        $source = new JsonSource($this->writeTempFile($content), arrayMode: true);
+        $source->open();
+        $this->expectException(SourceException::class);
+        iterator_to_array($source->cursor());
+    }
+
+    #[Test]
+    public function arrayModeAcceptsEmptyArrayAndWhitespace(): void
+    {
+        $source = new JsonSource($this->writeTempFile(" \n [ ] \n"), arrayMode: true);
+        $source->open();
+        self::assertSame([], iterator_to_array($source->cursor(), false));
+        $source->close();
+    }
+
+    public static function sourceModes(): iterable
+    {
+        yield 'lines' => [false];
+        yield 'array' => [true];
+    }
+
+    #[DataProvider('sourceModes')]
+    #[Test]
+    public function sourceFailsWhenFileDisappearsAfterOpen(bool $arrayMode): void
+    {
+        $path = $this->writeTempFile('[]');
+        $source = new JsonSource($path, arrayMode: $arrayMode);
+        $source->open();
+        unlink($path);
+        $this->expectException(SourceException::class);
+        iterator_to_array($source->cursor());
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────

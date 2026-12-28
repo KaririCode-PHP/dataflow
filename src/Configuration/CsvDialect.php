@@ -22,7 +22,20 @@ use KaririCode\DataFlow\Exception\SourceConfigurationException;
  *
  * Example:
  *
- *    new CsvDialect(separator: ';')
+ * ```php
+ * use KaririCode\DataFlow\Configuration\CsvDialect;
+ * use KaririCode\DataFlow\Core\Source\CsvSource;
+ *
+ * $file = sys_get_temp_dir() . '/dialect-orders.csv';
+ * file_put_contents($file, "id;total\n1;99,90\n");
+ *
+ * $source = new CsvSource($file, new CsvDialect(separator: ';'));
+ * $source->open();
+ * $first = $source->cursor()->current();
+ * unlink($file);
+ *
+ * assert($first->payload() === ['id' => '1', 'total' => '99,90']);
+ * ```
  *
  * References: RFC 4180, Common Format for CSV Files.
  *

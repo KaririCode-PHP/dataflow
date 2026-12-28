@@ -35,7 +35,22 @@ use KaririCode\DataFlow\Exception\StageException;
  *
  * Example:
  *
- *    new ProcessorPipelineBridge($builder->buildPipeline('sanitizer', ['trim', 'lowercase']))
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Integration\ProcessorPipelineBridge;
+ *
+ * $processor = new class {
+ *     public function process(mixed $input): mixed
+ *     {
+ *         return strtolower(trim($input));
+ *     }
+ * };
+ * $stage = new ProcessorPipelineBridge($processor);
+ *
+ * $result = $stage->process(new ImmutableRecord(0, '  ANA@Example.com '));
+ *
+ * assert($result->record->payload() === 'ana@example.com');
+ * ```
  *
  * References: processor-pipeline V4 SPEC (Pipeline::process); kariricode/contract
  * Processor\Processor and Processor\ProcessingResult.

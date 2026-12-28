@@ -33,7 +33,24 @@ use KaririCode\DataFlow\Exception\StageException;
  *
  * Example:
  *
- *    return PolicyRouter::invalid(policy: $this->onFailure, record: $record, error: $failure);
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Enum\ErrorPolicy;
+ * use KaririCode\DataFlow\Enum\StageOutcome;
+ * use KaririCode\DataFlow\Integration\PolicyRouter;
+ *
+ * $record = new ImmutableRecord(0, ['total' => 'abc']);
+ * $cause = new RuntimeException('not a number');
+ *
+ * // what a bridge of yours calls when its engine throws
+ * $result = PolicyRouter::failure(ErrorPolicy::DeadLetter, 'parse-total', $record, $cause);
+ *
+ * assert($result->outcome === StageOutcome::DeadLetter);
+ * assert(str_starts_with((string) $result->reason, '[DF_5111]'));
+ * assert(PolicyRouter::payloadOf((object) ['data' => [1]], 'x', 'run') === [1]);
+ * ```
+ *
+ * References: SPEC-001 §15 (ecosystem bridges); ADR-010.
  *
  * @since 4.2.0
  *

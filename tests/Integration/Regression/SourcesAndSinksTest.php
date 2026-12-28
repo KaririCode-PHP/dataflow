@@ -29,6 +29,7 @@ use KaririCode\DataFlow\Core\Source\JsonSource;
 use KaririCode\DataFlow\Core\Source\MergeSource;
 use KaririCode\DataFlow\Core\Source\XmlSource;
 use KaririCode\DataFlow\Tests\Fixture\ArrayCache;
+use KaririCode\DataFlow\Tests\Fixture\HttpServer;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -101,6 +102,7 @@ final class SourcesAndSinksTest extends TestCase
         self::assertSame([['id' => '1', 'name' => 'a'], ['id' => '2', 'name' => 'b']], array_map(static fn($r) => $r->payload(), $records));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function csvSourceRejectsDuplicateHeaders(): void
     {
@@ -131,6 +133,7 @@ final class SourcesAndSinksTest extends TestCase
         self::assertStringContainsString('line 2', $records[1]->deadLetterReason() ?? '');
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function jsonArrayModeRequiresListRoot(): void
     {
@@ -146,6 +149,7 @@ final class SourcesAndSinksTest extends TestCase
         self::assertSame(['@id' => '7', 'd' => 'a <b>', 't' => ['i' => '', '#text' => 'xy']], $records[0]->payload());
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function xmlSourceFailsLoudlyOnMalformedDocument(): void
     {
@@ -205,6 +209,7 @@ final class SourcesAndSinksTest extends TestCase
         new CachedSource(new GeneratorSource(static fn(): array => []), $cache);
     }
 
+    #[Group('fail-closed')]
     #[Group('security')]
     #[Test]
     public function httpSourceRejectsNonHttpSchemes(): void
@@ -217,19 +222,10 @@ final class SourcesAndSinksTest extends TestCase
     #[Test]
     public function httpSourceOverRealCurlPaginatesGuardsAndRedacts(): void
     {
-        $port   = random_int(20_000, 40_000);
-        $server = proc_open(
-            [PHP_BINARY, '-S', "127.0.0.1:{$port}", __DIR__ . '/http_fixture_router.php'],
-            [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']],
-            $pipes,
-        );
-        self::assertIsResource($server);
+        $server = HttpServer::start(__DIR__ . '/http_fixture_router.php');
+        $port   = $server->port;
 
         try {
-            for ($i = 0; $i < 50 && @fsockopen('127.0.0.1', $port) === false; ++$i) {
-                usleep(50_000);
-            }
-
             $pages = $this->drain(new HttpSource(
                 "http://127.0.0.1:{$port}/pages?page={page}",
                 static fn(array $b): array => $b['data'],
@@ -273,8 +269,7 @@ final class SourcesAndSinksTest extends TestCase
                 self::assertStringContainsString('HTTP 302', $e->getMessage());
             }
         } finally {
-            proc_terminate($server);
-            proc_close($server);
+            $server->stop();
         }
     }
 

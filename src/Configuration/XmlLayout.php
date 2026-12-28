@@ -20,7 +20,21 @@ use KaririCode\DataFlow\Exception\SinkConfigurationException;
  *
  * Example:
  *
- *    new XmlLayout(rootElement: 'items', recordElement: 'item')
+ * ```php
+ * use KaririCode\DataFlow\Configuration\XmlLayout;
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Sink\XmlSink;
+ *
+ * $file = sys_get_temp_dir() . '/layout-items.xml';
+ * $sink = new XmlSink($file, new XmlLayout(rootElement: 'items', recordElement: 'item'));
+ * $sink->open();
+ * $sink->write(new ImmutableRecord(0, ['sku' => 'A-1']));
+ * $sink->close();
+ * $xml = (string) file_get_contents($file);
+ * unlink($file);
+ *
+ * assert(str_contains($xml, '<items><item><sku>A-1</sku></item></items>'));
+ * ```
  *
  * References: W3C XML 1.0, Names.
  *

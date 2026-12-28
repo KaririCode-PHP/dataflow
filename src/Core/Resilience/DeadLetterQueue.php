@@ -28,7 +28,18 @@ use KaririCode\DataFlow\Contract\DataRecord;
  *
  * Example:
  *
- *    $dlq->groupByReason(); // array<string, list<DataRecord>>
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Resilience\DeadLetterQueue;
+ *
+ * $queue = new DeadLetterQueue(capacity: 1);
+ * $record = new ImmutableRecord(0, ['id' => null]);
+ * $queue->push($record->withDeadLetter('id is required'));
+ * $queue->push($record->withDeadLetter('id is required'));
+ *
+ * assert($queue->count() === 2 && $queue->droppedCount() === 1);
+ * assert(array_keys($queue->groupByReason()) === ['id is required']);
+ * ```
  *
  * References: Enterprise Integration Patterns, Dead Letter Channel.
  *

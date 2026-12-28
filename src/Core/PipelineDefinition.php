@@ -32,7 +32,22 @@ use KaririCode\DataFlow\Exception\PipelineConfigurationException;
  *
  * Example:
  *
- *    new PipelineDefinition(source: $src, stages: [$filter], sink: $sink)
+ * ```php
+ * use KaririCode\DataFlow\Core\PipelineDefinition;
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\Core\Stage\SelectStage;
+ *
+ * $definition = new PipelineDefinition(
+ *     source: new ArraySource([['id' => 1]]),
+ *     stages: [SelectStage::fields('id')],
+ *     sink: new ArraySink(),
+ * );
+ *
+ * assert($definition->stageCount() === 1 && $definition->name() === 'unnamed');
+ * ```
+ *
+ * References: SPEC-001 §4 (value objects and settings).
  *
  * @since 4.0.0
  *

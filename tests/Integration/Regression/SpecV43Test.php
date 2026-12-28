@@ -255,6 +255,7 @@ final class SpecV43Test extends TestCase
         $this->addToAssertionCount(1); // host comparison is case-insensitive
     }
 
+    #[Group('fail-closed')]
     #[Group('security')]
     #[Test]
     public function httpHeadersWithLineBreaksAreRefused(): void
@@ -263,6 +264,7 @@ final class SpecV43Test extends TestCase
         new HttpOptions(headers: ['X-Tenant' => "acme\r\nX-Injected: 1"]);
     }
 
+    #[Group('fail-closed')]
     #[Group('security')]
     #[Test]
     public function xmlSourceNeverExpandsExternalEntities(): void

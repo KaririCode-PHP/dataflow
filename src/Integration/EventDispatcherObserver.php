@@ -29,7 +29,26 @@ use KaririCode\DataFlow\Event\PipelineStarted;
  *
  * Example:
  *
- *    DataFlow::pipeline()->observedBy(new EventDispatcherObserver($dispatcher))
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\NullSink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\DataFlow;
+ * use KaririCode\DataFlow\Integration\EventDispatcherObserver;
+ * use Psr\EventDispatcher\EventDispatcherInterface;
+ *
+ * $dispatcher = new class implements EventDispatcherInterface {
+ *     public array $names = [];
+ *     public function dispatch(object $event): object
+ *     {
+ *         $this->names[] = new ReflectionClass($event)->getShortName();
+ *         return $event;
+ *     }
+ * };
+ * DataFlow::pipeline()->from(new ArraySource([1]))->into(new NullSink())
+ *     ->observedBy(new EventDispatcherObserver($dispatcher))->run();
+ *
+ * assert($dispatcher->names === ['PipelineStarted', 'PipelineCompleted']);
+ * ```
  *
  * References: PSR-14 Event Dispatcher.
  *

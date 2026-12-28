@@ -11,7 +11,12 @@ use KaririCode\DataFlow\Exception\SourceConfigurationException;
  *
  * With allowedHosts set, requests go only to those hosts and redirects are
  * not followed (fail closed): a 3xx surfaces as a protocol error instead of
- * reaching an unlisted host.
+ * reaching an unlisted host. Without it, a redirect to another host drops the
+ * Authorization and Cookie headers and keeps the others, such as X-Api-Key.
+ *
+ * With ext-curl, timeoutSeconds limits the whole request, redirects included.
+ * Without it, the limit is for each read, so a server that sends slowly can
+ * take longer. The size of a response has no limit.
  *
  * Preconditions: timeoutSeconds >= 1; header names and values contain no
  * CR or LF (header injection); hosts are compared case-insensitively
@@ -25,7 +30,18 @@ use KaririCode\DataFlow\Exception\SourceConfigurationException;
  *
  * Example:
  *
- *    new HttpOptions(timeoutSeconds: 10, headers: ['Authorization' => "Bearer {$token}"], allowedHosts: ['api.example.com'])
+ * ```php
+ * use KaririCode\DataFlow\Configuration\HttpOptions;
+ *
+ * $options = new HttpOptions(
+ *     timeoutSeconds: 10,
+ *     headers: ['Authorization' => 'Bearer s3cr3t'],
+ *     allowedHosts: ['API.example.com'],
+ * );
+ *
+ * assert($options->allows('api.example.com'));
+ * assert(!$options->allows('169.254.169.254'));
+ * ```
  *
  * References: OWASP SSRF Prevention Cheat Sheet.
  *

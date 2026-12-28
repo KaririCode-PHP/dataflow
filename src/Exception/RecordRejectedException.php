@@ -31,8 +31,29 @@ use KaririCode\Exception\ValidationException;
  * ARFA 1.3 P4 (Protocol Agnosticism): the family, not the transport,
  * classifies the failure.
  *
- * Example: a schema that requires `email` stops a run under
- * ErrorPolicy::Fail with bySchema(7, ['email']).
+ * Example:
+ *
+ * ```php
+ * use KaririCode\DataFlow\Core\Schema\PipelineSchema;
+ * use KaririCode\DataFlow\Core\Schema\SchemaType;
+ * use KaririCode\DataFlow\Core\Sink\NullSink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\DataFlow;
+ * use KaririCode\DataFlow\Enum\ErrorPolicy;
+ * use KaririCode\DataFlow\Exception\RecordRejectedException;
+ *
+ * $pipeline = DataFlow::pipeline()
+ *     ->from(new ArraySource([['name' => 'Ana']]))
+ *     ->withSchema(PipelineSchema::define()->column('email', SchemaType::String))
+ *     ->into(new NullSink())
+ *     ->onError(ErrorPolicy::Fail);
+ * try {
+ *     $pipeline->run();
+ * } catch (RecordRejectedException $e) {
+ *     $refused = $e;
+ * }
+ * assert(isset($refused) && $refused->recordIndex === 0 && $refused->fields === ['email']);
+ * ```
  *
  * References: Spec V4.3.3 §8.4; KaririCode Specification 4.8.1 §8.4,
  * E-047, E-073, E-074; ADR-018, ADR-021, ADR-022.

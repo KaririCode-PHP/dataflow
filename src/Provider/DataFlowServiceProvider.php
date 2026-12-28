@@ -9,7 +9,7 @@ use KaririCode\Contract\DI\ServiceProvider;
 use KaririCode\DataFlow\Core\Pipeline\PipelineBuilder;
 
 /**
- * Service provider for dependency injection container registration.
+ * Makes a new PipelineBuilder available from the application's container.
  *
  * Compatible with any PSR-11 container that accepts closure-based
  * definitions (Laravel, Symfony, KaririCode\DependencyInjection).
@@ -19,13 +19,24 @@ use KaririCode\DataFlow\Core\Pipeline\PipelineBuilder;
  *
  * Thread-safety: stateless; bindings() returns fresh factories.
  *
- * Side effects: none; bindings() returns factories without calling them.
+ * Side effects: register() adds the bindings to the container; bindings()
+ * returns factories without calling them.
  *
  * ARFA 1.3 P4 (Protocol Agnosticism).
  *
  * Example:
  *
- *    foreach ((new DataFlowServiceProvider())->bindings() as $id => $factory) { $container->set($id, $factory); }
+ * ```php
+ * use KaririCode\DataFlow\Core\Pipeline\PipelineBuilder;
+ * use KaririCode\DataFlow\Provider\DataFlowServiceProvider;
+ *
+ * $provider = new DataFlowServiceProvider();
+ *
+ * // register($container) binds these on a BindableContainer
+ * $factory = $provider->bindings()[PipelineBuilder::class];
+ *
+ * assert($factory() instanceof PipelineBuilder && !$factory()->canBuild());
+ * ```
  *
  * References: PSR-11 Container Interface.
  *

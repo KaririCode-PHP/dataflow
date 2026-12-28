@@ -34,7 +34,26 @@ use KaririCode\DataFlow\Exception\StageConfigurationException;
  *
  * Example:
  *
- *    new MapperBridge($attributeMapper, CustomerEntity::class)
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Integration\MapperBridge;
+ *
+ * final class Customer
+ * {
+ *     public function __construct(public string $name = '') {}
+ * }
+ * $mapper = new class {
+ *     public function map(object $source, string $target): object
+ *     {
+ *         return new $target($source->full_name);
+ *     }
+ * };
+ * $stage = new MapperBridge($mapper, Customer::class);
+ *
+ * $result = $stage->process(new ImmutableRecord(0, (object) ['full_name' => 'Ana Lima']));
+ *
+ * assert($result->record->payload()->name === 'Ana Lima');
+ * ```
  *
  * References: kariricode/mapper README (object ↔ object bridge); Symfony
  * ObjectMapper; Spring Batch ItemProcessor.

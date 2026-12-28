@@ -30,7 +30,22 @@ namespace KaririCode\DataFlow\Contract;
  *
  * Example:
  *
- *    SortStage::byDesc('created_at')
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Stage\SortStage;
+ *
+ * $stage = SortStage::byDesc('cents');   // a BufferingStage
+ * foreach ([100, 900, 500] as $index => $cents) {
+ *     $stage->process(new ImmutableRecord($index, ['cents' => $cents]));
+ * }
+ * assert($stage->bufferSize() === 3);
+ *
+ * $sorted = $stage->finalize();   // the executor calls it after the last source record
+ *
+ * assert($sorted[0]->payload() === ['cents' => 900] && $stage->bufferSize() === 0);
+ * ```
+ *
+ * References: SPEC-001 §9 (stages); ADR-009.
  *
  * @since 4.1.1
  *

@@ -46,10 +46,22 @@ use KaririCode\DataFlow\Exception\InvalidRecordException;
  *
  * Example:
  *
- *    new ValidateStage(
- *        validator: fn(array $p): bool|string => isset($p['email']) ?: 'email is required',
- *        policy: ErrorPolicy::DeadLetter,
- *    )
+ * ```php
+ * use KaririCode\DataFlow\Core\ImmutableRecord;
+ * use KaririCode\DataFlow\Core\Stage\ValidateStage;
+ * use KaririCode\DataFlow\Enum\StageOutcome;
+ *
+ * $stage = new ValidateStage(
+ *     static fn(array $user): bool|string => isset($user['email']) ?: 'email is required',
+ * );
+ *
+ * $result = $stage->process(new ImmutableRecord(0, ['name' => 'Ana']));
+ *
+ * assert($result->outcome === StageOutcome::DeadLetter);
+ * assert($result->record->deadLetterReason() === 'email is required');
+ * ```
+ *
+ * References: SPEC-001 §9 (stages).
  *
  * @since 4.0.0
  *

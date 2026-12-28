@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\DataFlow\Tests\Unit\Core\Sink;
 
 use KaririCode\DataFlow\Core\ImmutableRecord;
+use KaririCode\DataFlow\Contract\Sink;
 use KaririCode\DataFlow\Exception\SinkException;
 use KaririCode\DataFlow\Core\Sink\ArraySink;
 use KaririCode\DataFlow\Core\Sink\BranchSink;
@@ -84,6 +85,44 @@ final class BranchSinkTest extends TestCase
 
         $this->assertCount(1, $a->records());
         $this->assertCount(1, $b->records());
+    }
+
+    #[Test]
+    public function closeAttemptsAllRoutesAndReportsTheFirstFailure(): void
+    {
+        $first = $this->createMock(Sink::class);
+        $second = $this->createMock(Sink::class);
+        $third = $this->createMock(Sink::class);
+        $failure = new \RuntimeException('first close failed');
+        $first->expects(self::once())->method('close')->willThrowException($failure);
+        $second->expects(self::once())->method('close')->willThrowException(new \RuntimeException('second close failed'));
+        $third->expects(self::once())->method('close');
+        $branch = BranchSink::pairs([[static fn(): bool => true, $first], [static fn(): bool => false, $second], [static fn(): bool => false, $third]]);
+        $branch->open();
+        try {
+            $branch->close();
+            self::fail('A failed close must be reported.');
+        } catch (\RuntimeException $error) {
+            self::assertSame($failure, $error);
+        }
+    }
+
+    #[Test]
+    public function predicateFailureIsReportedWithOriginalCause(): void
+    {
+        $failure = new \RuntimeException('predicate failed');
+        $target = new ArraySink();
+        $branch = BranchSink::pairs([[static fn(): bool => throw $failure, $target]]);
+        $branch->open();
+        try {
+            $branch->write($this->record(['id' => 1]));
+            self::fail('A failed predicate must be reported.');
+        } catch (SinkException $error) {
+            self::assertSame($failure, $error->getPrevious());
+            self::assertSame([], $target->records());
+        } finally {
+            $branch->close();
+        }
     }
 
     #[Test]

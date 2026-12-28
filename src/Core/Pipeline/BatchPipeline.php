@@ -13,6 +13,7 @@ use KaririCode\DataFlow\Configuration\ExecutionPolicy;
 use KaririCode\DataFlow\Configuration\Instrumentation;
 use KaririCode\DataFlow\Configuration\RecoveryPolicy;
 use KaririCode\DataFlow\Contract\BufferingStage;
+use KaririCode\DataFlow\Contract\CheckpointAwareSink;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\DeadLetterRoutingSink;
 use KaririCode\DataFlow\Contract\ExpandingStage;
@@ -47,7 +48,9 @@ use KaririCode\DataFlow\ValueObject\RunOutcome;
  * the executor waits. PipelineException halts. Observers are fail-open.
  *
  * Preconditions: run() is not re-entrant (DF_5103); isRunning() is its
- * canX companion. Sources must yield stable indices for checkpoints.
+ * canX companion. Sources must yield stable indices for checkpoints. A
+ * resumed run opens a sink of your own with open(), which must then keep
+ * what the earlier run wrote.
  *
  * Thread-safety: holds per-run state; one run at a time per instance.
  * Share the PipelineDefinition, not a running pipeline.
@@ -62,7 +65,25 @@ use KaririCode\DataFlow\ValueObject\RunOutcome;
  *
  * Example:
  *
- *    $result = (new BatchPipeline($definition))->run();
+ * ```php
+ * use KaririCode\DataFlow\Core\Pipeline\BatchPipeline;
+ * use KaririCode\DataFlow\Core\Pipeline\PipelineBuilder;
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\Core\Stage\FilterStage;
+ *
+ * $sink = new ArraySink();
+ * $definition = PipelineBuilder::create()
+ *     ->from(new ArraySource([['cents' => 990], ['cents' => 0]]))
+ *     ->pipe(new FilterStage(static fn(array $order): bool => $order['cents'] > 0))
+ *     ->into($sink)
+ *     ->build();
+ *
+ * $result = (new BatchPipeline($definition))->run();
+ *
+ * assert($result->processedCount === 2 && $result->writtenCount === 1);
+ * assert($result->skippedCount === 1);
+ * ```
  *
  * References: Apache Beam dead-letter pattern; Kafka Connect error handling.
  *
@@ -89,6 +110,7 @@ final class BatchPipeline implements Pipeline
     private bool $stopRequested = false;
     private ?string $stoppedReason = null;
     private int $lastSourceIndex = -1;
+    private int $resumedFrom = -1;
     private int $lastFlushAt = 0;
     private int $lastReported = 0;
     private ?int $total = null;
@@ -137,15 +159,14 @@ final class BatchPipeline implements Pipeline
 
     private function execute(): PipelineResult
     {
-        $start      = hrtime(true);
-        $resumeFrom = $this->recovery->checkpoint?->resumeFrom() ?? -1;
+        $start = hrtime(true);
 
         $this->beginRun();
         $run = $this->run;
         $this->notify(static fn(PipelineObserver $o) => $o->onStart($run));
 
         try {
-            $this->consume($resumeFrom);
+            $this->consume();
             $this->finalizeBufferingStages();
             $this->reportProgress(final: true);
             $this->closeResources();
@@ -162,23 +183,24 @@ final class BatchPipeline implements Pipeline
             traceId: $run->traceId,
             counts: new RecordCounts(processed: $this->processed, written: $this->written, skipped: $this->skipped, deadLettered: $this->deadLetters->count()),
             elapsedSeconds: (float) (hrtime(true) - $start) / 1_000_000_000.0,
-            outcome: new RunOutcome(deadLetterRecords: $this->deadLetters->all(), stoppedReason: $this->stoppedReason, resumedFromIndex: $resumeFrom),
+            outcome: new RunOutcome(deadLetterRecords: $this->deadLetters->all(), stoppedReason: $this->stoppedReason, resumedFromIndex: $this->resumedFrom),
         );
         $this->notify(static fn(PipelineObserver $o) => $o->onComplete($run, $result));
 
         return $result;
     }
 
-    private function consume(int $resumeFrom): void
+    private function consume(): void
     {
         $this->def->source->open();
         $this->sourceOpen = true;
-        $this->def->sink->open();
+        $this->resumedFrom = $this->openSink();
         $this->sinkOpen    = true;
+        $this->markStart();
         $this->lastFlushAt = hrtime(true);
 
         foreach ($this->def->source->cursor() as $record) {
-            if ($record->index() <= $resumeFrom) {
+            if ($record->index() <= $this->resumedFrom) {
                 continue;
             }
 
@@ -194,6 +216,53 @@ final class BatchPipeline implements Pipeline
         }
     }
 
+    /**
+     * A resumed run skips records whose output exists already, so the sink must still have it:
+     * one that cannot continue it starts again, and so does the reading of the source.
+     *
+     * @return int the index of the last record to skip, or -1
+     */
+    private function openSink(): int
+    {
+        $sink     = $this->def->sink;
+        $index    = $this->recovery->checkpoint?->resumeFrom() ?? -1;
+        $position = $this->recovery->checkpoint?->position() ?? [];
+
+        if (!$sink instanceof CheckpointAwareSink) {
+            $sink->open();
+
+            return $index;
+        }
+
+        if ($index >= 0 && $sink->canResume($position)) {
+            $sink->resume($position);
+
+            return $index;
+        }
+
+        $sink->restart($position);
+
+        return -1;
+    }
+
+    /**
+     * Records that this run opened its output, so that the next one knows a file it finds
+     * there after a crash. A run shorter than one batch never needed a checkpoint, so a
+     * directory that cannot be written stays the failure of the first real one.
+     */
+    private function markStart(): void
+    {
+        if ($this->resumedFrom >= 0 || !$this->def->sink instanceof CheckpointAwareSink) {
+            return;
+        }
+
+        try {
+            $this->saveCheckpoint();
+        } catch (PipelineException|\JsonException) {
+            // Reported by the first checkpoint of a whole batch.
+        }
+    }
+
     private function beginRun(): void
     {
         $this->run             = RunContext::begin($this->def);
@@ -204,6 +273,7 @@ final class BatchPipeline implements Pipeline
         $this->stopRequested   = false;
         $this->stoppedReason   = null;
         $this->lastSourceIndex = -1;
+        $this->resumedFrom     = -1;
         $this->lastReported    = 0;
         $this->total           = null;
         $this->sourceOpen      = false;
@@ -530,8 +600,25 @@ final class BatchPipeline implements Pipeline
         if ($boundary) {
             // Every mode has flushed at a boundary, so the checkpoint only
             // ever covers durably written output (at-least-once).
-            $this->recovery->checkpoint?->save($this->lastSourceIndex);
+            $this->saveCheckpoint();
             $this->reportProgress(final: false);
+        }
+    }
+
+    /** Nothing is saved while a sink ignores its records: there is no output to resume. */
+    private function saveCheckpoint(): void
+    {
+        $checkpoint = $this->recovery->checkpoint;
+
+        if ($checkpoint === null) {
+            return;
+        }
+
+        $sink     = $this->def->sink;
+        $position = $sink instanceof CheckpointAwareSink ? $sink->position() : [];
+
+        if ($position !== null) {
+            $checkpoint->saveWithPosition($this->lastSourceIndex, $position);
         }
     }
 

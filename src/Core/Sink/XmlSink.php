@@ -10,8 +10,8 @@ use KaririCode\DataFlow\Exception\UnsupportedValueException;
 use KaririCode\DataFlow\Exception\SinkIoFailedException;
 use KaririCode\DataFlow\Exception\SinkWriteFailedException;
 use KaririCode\DataFlow\Configuration\XmlLayout;
+use KaririCode\DataFlow\Contract\CheckpointAwareSink;
 use KaririCode\DataFlow\Contract\DataRecord;
-use KaririCode\DataFlow\Contract\Sink;
 use KaririCode\DataFlow\Enum\SaveMode;
 use KaririCode\DataFlow\Exception\SinkConfigurationException;
 use KaririCode\DataFlow\Exception\SinkException;
@@ -34,10 +34,13 @@ use KaririCode\DataFlow\Exception\SinkException;
  * Each record is serialized into an in-memory XMLWriter first and only
  * then appended to the document, so a record that fails (for example an
  * invalid attribute name) raises SinkException without leaving an open
- * element in the output.
+ * element in the output. A character that XML 1.0 excludes, such as a null
+ * byte, or a text that is not UTF-8 fails its record in the same way.
  *
  * SaveMode::Append is rejected (DF_5132): a well-formed document cannot be
- * extended by streaming without re-parsing it.
+ * extended by streaming without re-parsing it. For the same reason a run with
+ * a checkpoint starts this sink, and the whole pipeline, from the beginning
+ * after a crash (ADR-023).
  *
  * Preconditions: write() only between open() and close() (DF_5134; see
  * isOpen()); the target directory exists. SaveMode::Append is not supported
@@ -55,7 +58,22 @@ use KaririCode\DataFlow\Exception\SinkException;
  *
  * Example:
  *
- *    new XmlSink('/out/items.xml', rootElement: 'items', recordElement: 'item')
+ * ```php
+ * use KaririCode\DataFlow\Configuration\XmlLayout;
+ * use KaririCode\DataFlow\Core\Sink\XmlSink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $file = sys_get_temp_dir() . '/sink-orders.xml';
+ * $sink = new XmlSink($file, new XmlLayout(rootElement: 'orders', recordElement: 'order'));
+ *
+ * $orders = new ArraySource([['@id' => '42', 'total' => '99.90']]);
+ * DataFlow::pipeline()->from($orders)->into($sink)->run();
+ * $xml = (string) file_get_contents($file);
+ * unlink($file);
+ *
+ * assert(str_contains($xml, '<order id="42"><total>99.90</total></order>'));
+ * ```
  *
  * References: PHP manual, XMLWriter; W3C XML 1.0.
  *
@@ -65,8 +83,9 @@ use KaririCode\DataFlow\Exception\SinkException;
  *
  * @api
  */
-final class XmlSink implements Sink
+final class XmlSink implements CheckpointAwareSink
 {
+    private readonly OutputFile $file;
     private ?\XMLWriter $writer  = null;
     private bool        $ignored = false;
     private int         $written = 0;
@@ -75,16 +94,23 @@ final class XmlSink implements Sink
         private readonly string $filePath,
         private readonly XmlLayout $layout = new XmlLayout(),
         private readonly SaveMode $saveMode = SaveMode::Overwrite,
-    ) {}
+    ) {
+        $this->file = new OutputFile($filePath, $this->name());
+    }
 
     #[\Override]
     public function open(): void
+    {
+        $this->openAs($this->saveMode);
+    }
+
+    private function openAs(SaveMode $mode): void
     {
         if (!extension_loaded('xmlwriter')) {
             throw SinkConfigurationException::xmlWriterMissing($this->name());
         }
 
-        if ($this->saveMode === SaveMode::Append) {
+        if ($mode === SaveMode::Append) {
             throw SinkConfigurationException::appendUnsupported($this->name());
         }
 
@@ -92,11 +118,11 @@ final class XmlSink implements Sink
         $this->ignored = false;
         $exists        = is_file($this->filePath);
 
-        if ($exists && $this->saveMode === SaveMode::ErrorIfExists) {
+        if ($exists && $mode === SaveMode::ErrorIfExists) {
             throw SinkIoFailedException::fileExists($this->name());
         }
 
-        if ($exists && $this->saveMode === SaveMode::IgnoreIfExists) {
+        if ($exists && $mode === SaveMode::IgnoreIfExists) {
             $this->ignored = true;
             return;
         }
@@ -115,6 +141,35 @@ final class XmlSink implements Sink
         }
 
         $this->writer = $writer;
+    }
+
+    #[\Override]
+    public function position(): ?array
+    {
+        return $this->ignored ? null : $this->file->position();
+    }
+
+    /** A document cannot be continued, so a run after an interrupted one starts from the beginning. */
+    #[\Override]
+    public function canResume(array $position): bool
+    {
+        return false;
+    }
+
+    #[\Override]
+    public function resume(array $position): void
+    {
+        throw SinkConfigurationException::appendUnsupported($this->name());
+    }
+
+    /**
+     * The document that the interrupted run left cut is no document to keep. A file that is shorter than the
+     * checkpoint says is not that document: the SaveMode decides.
+     */
+    #[\Override]
+    public function restart(array $position): void
+    {
+        $this->openAs($this->file->holds($position) && $this->saveMode !== SaveMode::Append ? SaveMode::Overwrite : $this->saveMode);
     }
 
     #[\Override]
@@ -161,6 +216,8 @@ final class XmlSink implements Sink
     #[\Override]
     public function close(): void
     {
+        $this->ignored = false;
+
         if ($this->writer === null) {
             return;
         }
@@ -194,7 +251,7 @@ final class XmlSink implements Sink
             self::writeAttributes($out, $value);
             $this->writeChildren($out, $value);
         } else {
-            $out->text(ValueFormatter::toText($value));
+            $out->text(self::characters($value));
         }
 
         $out->endElement();
@@ -203,6 +260,8 @@ final class XmlSink implements Sink
     /** Keys that are not valid XML names are written as <item key="...">. */
     private static function startElement(\XMLWriter $out, string $name): void
     {
+        $name = self::characters($name); // XMLWriter would cut a name at a null byte
+
         try {
             $out->startElement($name);
         } catch (\ValueError) {
@@ -223,7 +282,7 @@ final class XmlSink implements Sink
                 throw UnsupportedValueException::arrayInAttribute($key);
             }
 
-            $out->writeAttribute(substr($key, 1), ValueFormatter::toText($child));
+            $out->writeAttribute(self::characters(substr($key, 1)), self::characters($child));
         }
     }
 
@@ -236,7 +295,7 @@ final class XmlSink implements Sink
             }
 
             if ($key === '#text') {
-                $out->text(ValueFormatter::toText($child));
+                $out->text(self::characters($child));
             } elseif (is_string($key) && is_array($child) && $child !== [] && array_is_list($child)) {
                 $this->writeRepeated(out: $out, name: $key, items: $child);
             } else {
@@ -251,6 +310,19 @@ final class XmlSink implements Sink
         foreach ($items as $item) {
             $this->writeNode(out: $out, name: $name, value: $item);
         }
+    }
+
+    /** Text of $value, refused when XML 1.0 (§2.2) has no way to write one of its characters. */
+    private static function characters(mixed $value): string
+    {
+        $text = ValueFormatter::toText($value);
+
+        // false, for a text that is not UTF-8, is refused too
+        if (preg_match('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u', $text) !== 0) {
+            throw UnsupportedValueException::notXmlCharacters();
+        }
+
+        return $text;
     }
 
     /**

@@ -29,8 +29,22 @@ use KaririCode\Exception\RuntimeException;
  * ARFA 1.3 P4 (Protocol Agnosticism): the family, not the transport,
  * classifies the failure.
  *
- * Example: `(new CsvSource('/data/in.csv'))->open()` on a file it cannot
- * read throws fileNotReadable('csv:in.csv').
+ * Example:
+ *
+ * ```php
+ * use KaririCode\DataFlow\Core\Source\JsonSource;
+ * use KaririCode\DataFlow\Exception\SourceReadFailedException;
+ *
+ * $file = sys_get_temp_dir() . '/read-object.json';
+ * file_put_contents($file, '{"id":1}');
+ * try {
+ *     new JsonSource($file, arrayMode: true)->cursor();
+ * } catch (SourceReadFailedException $e) {
+ *     $refused = $e;
+ * }
+ * unlink($file);
+ * assert(isset($refused) && $refused->documentType === 'array');
+ * ```
  *
  * References: Spec V4.3.3 §8.4; KaririCode Specification 4.8.1 §8.4,
  * E-047, E-073, E-074; ADR-018, ADR-021, ADR-022.

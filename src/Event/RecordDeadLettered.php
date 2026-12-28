@@ -23,7 +23,29 @@ use KaririCode\DataFlow\Core\RunContext;
  *
  * Example:
  *
- *    $dispatcher->dispatch(new RecordDeadLettered($run, $record, $stage));
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\NullSink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\Core\Stage\ValidateStage;
+ * use KaririCode\DataFlow\DataFlow;
+ * use KaririCode\DataFlow\Event\RecordDeadLettered;
+ * use KaririCode\DataFlow\Integration\EventDispatcherBridge;
+ * use Psr\EventDispatcher\EventDispatcherInterface;
+ *
+ * $dispatcher = new class implements EventDispatcherInterface {
+ *     public array $events = [];
+ *     public function dispatch(object $event): object
+ *     {
+ *         return $this->events[] = $event;
+ *     }
+ * };
+ * $validate = new ValidateStage(static fn(array $order): bool|string => 'total is missing');
+ * DataFlow::pipeline()->from(new ArraySource([['id' => 1]]))
+ *     ->pipe(new EventDispatcherBridge($dispatcher, $validate))->into(new NullSink())->run();
+ *
+ * $event = $dispatcher->events[1];   // after StageExecuted
+ * assert($event instanceof RecordDeadLettered && $event->reason() === 'total is missing');
+ * ```
  *
  * References: PSR-14 Event Dispatcher.
  *

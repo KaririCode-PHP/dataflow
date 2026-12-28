@@ -39,7 +39,28 @@ use Psr\EventDispatcher\EventDispatcherInterface;
  *
  * Example:
  *
- *    new EventDispatcherBridge($psr14Dispatcher, new MapStage($fn))
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\NullSink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\Core\Stage\SelectStage;
+ * use KaririCode\DataFlow\DataFlow;
+ * use KaririCode\DataFlow\Event\StageExecuted;
+ * use KaririCode\DataFlow\Integration\EventDispatcherBridge;
+ * use Psr\EventDispatcher\EventDispatcherInterface;
+ *
+ * $dispatcher = new class implements EventDispatcherInterface {
+ *     public array $events = [];
+ *     public function dispatch(object $event): object
+ *     {
+ *         return $this->events[] = $event;
+ *     }
+ * };
+ * $stage = new EventDispatcherBridge($dispatcher, SelectStage::fields('id'));
+ * DataFlow::pipeline()->from(new ArraySource([['id' => 1], ['id' => 2]]))->pipe($stage)
+ *     ->into(new NullSink())->run();
+ *
+ * assert(count($dispatcher->events) === 2 && $dispatcher->events[0] instanceof StageExecuted);
+ * ```
  *
  * References: PSR-14 Event Dispatcher.
  *

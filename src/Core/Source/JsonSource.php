@@ -30,14 +30,28 @@ use KaririCode\DataFlow\Exception\SourceException;
  * Thread-safety: opens its file when the cursor is consumed and closes it when
  * the cursor ends; one run at a time per instance.
  *
- * Side effects: open() opens the file; iterating the cursor reads it;
- * close() releases the handle.
+ * Side effects: open() checks that the file exists; iterating the cursor
+ * opens it, reads it and closes it.
  *
  * ARFA 1.3 P4 (Protocol Agnosticism).
  *
  * Example:
  *
- *    new JsonSource('/data/events.jsonl')
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Source\JsonSource;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $file = sys_get_temp_dir() . '/source-events.jsonl';
+ * file_put_contents($file, '{"id":1}' . "\n" . 'not json' . "\n");
+ * $sink = new ArraySink();
+ *
+ * $result = DataFlow::pipeline()->from(new JsonSource($file))->into($sink)->run();
+ * unlink($file);
+ *
+ * assert($sink->payloads() === [['id' => 1]]);
+ * assert($result->deadLetterCount === 1);   // the broken line does not stop the run
+ * ```
  *
  * References: JSON Lines; RFC 8259, JSON.
  *
@@ -149,7 +163,7 @@ final class JsonSource implements Source
             throw SourceReadFailedException::fromCause($this->name(), $e);
         }
 
-        if (!is_array($document) || !array_is_list($document)) {
+        if (!is_array($document) || !array_is_list($document) || !str_starts_with(ltrim($raw), '[')) {
             throw SourceReadFailedException::notAnArray($this->name(), $document);
         }
 

@@ -39,7 +39,23 @@ use KaririCode\DataFlow\Core\StageResult;
  *
  * Example:
  *
- *    SortStage::byDesc('created_at')
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\Core\Stage\SortStage;
+ * use KaririCode\DataFlow\DataFlow;
+ *
+ * $sink = new ArraySink();
+ *
+ * DataFlow::pipeline()
+ *     ->from(new ArraySource([['total' => '100'], ['total' => '9'], ['total' => null]]))
+ *     ->pipe(SortStage::by('total'))
+ *     ->into($sink)
+ *     ->run();
+ *
+ * // numeric strings sort as numbers and null goes last
+ * assert(array_column($sink->payloads(), 'total') === ['9', '100', null]);
+ * ```
  *
  * References: PHP RFC, Make sorting stable.
  *

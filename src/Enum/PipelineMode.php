@@ -17,7 +17,29 @@ namespace KaririCode\DataFlow\Enum;
  *
  * Example:
  *
- *    ->inMode(PipelineMode::Stream) // flush after every record
+ * ```php
+ * use KaririCode\DataFlow\Core\Sink\ArraySink;
+ * use KaririCode\DataFlow\Core\Source\ArraySource;
+ * use KaririCode\DataFlow\Core\Stage\TapStage;
+ * use KaririCode\DataFlow\DataFlow;
+ * use KaririCode\DataFlow\Enum\PipelineMode;
+ *
+ * $sink = new ArraySink();
+ * $written = [];
+ *
+ * DataFlow::pipeline()
+ *     ->from(new ArraySource([1, 2]))
+ *     ->pipe(new TapStage(static function () use ($sink, &$written): void {
+ *         $written[] = $sink->writtenCount();
+ *     }))
+ *     ->into($sink)
+ *     ->inMode(PipelineMode::Stream)   // flushes after every record
+ *     ->run();
+ *
+ * assert($written === [0, 1]);
+ * ```
+ *
+ * References: SPEC-001 §6 (execution modes).
  *
  * @since 4.0.0
  *

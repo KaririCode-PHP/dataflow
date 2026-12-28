@@ -76,3 +76,21 @@ ASVS 5.0 level 2 is declared in `composer.json`; the requirements above map
 to V1 (encoding and injection), V5 (file handling) and V12/V13 (outbound
 requests). Quality status: the CI gates of each release. The tests that attack
 these controls and expect a refusal run with `kcode test --group=fail-closed`.
+
+## Risk-based remediation targets
+
+For supported releases, a confirmed vulnerability in this package, in a runtime
+dependency or in the tools that build a release is corrected within these
+calendar days, counted from the day its severity is confirmed (ASVS 5.0 V15.1.1):
+
+| Priority | Remediation target |
+|---|---|
+| Critical or actively exploited | Immediate triage; within 7 days |
+| High | Within 30 days |
+| Medium | Within 90 days |
+| Low | Within 180 days |
+
+They are targets, not guarantees. Specification §24.6 applies as well: a report is
+acknowledged within 7 days and triaged within 14, in private, and disclosure is
+coordinated. A stricter deadline of another policy comes first. An exception
+records its reason, the mitigation, an owner and an expiry date.

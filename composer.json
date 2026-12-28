@@ -28,7 +28,7 @@
         "php": ">=8.4",
         "ext-json": "*",
         "kariricode/contract": "^2.13",
-        "kariricode/exception": "^2.0.2 || ^3.0",
+        "kariricode/exception": "^3.0",
         "psr/event-dispatcher": "^1.0",
         "psr/log": "^3.0",
         "psr/simple-cache": "^3.0"
@@ -116,7 +116,7 @@
                 "version": "5.0",
                 "level": 2
             },
-            "spec": "4.8.1",
+            "spec": "4.11.0",
             "error-code-range": "DF 5100–5199",
             "providers": [
                 "KaririCode\\DataFlow\\Provider\\DataFlowServiceProvider"

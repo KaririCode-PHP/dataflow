@@ -16,7 +16,7 @@ SHA-256. Mutation testing needs
 pcov or Xdebug. `php bench/run.php [records]` reproduces the performance
 table of SPEC-001 §18; run it on an otherwise idle machine.
 
-## Quality gates (KaririCode Specification V4.3.3 §29.1)
+## Quality gates (KaririCode Specification V4.11.0 §29.1)
 
 | Script | Tool | Passes when |
 |--------|------|-------------|
@@ -36,7 +36,7 @@ commit SHA (`.github/workflows/ci.yml`), releases ship an SBOM and are
 signed tags (`git tag -s`). Measured results and every judgment call live in
 `docs/quality/QD-V433-COMPLIANCE.md`; update it when a gate result changes.
 
-## Rules (ARFA 1.3 L1 Structural · KaririCode Specification V4.3.3)
+## Rules (ARFA 1.3 L1 Structural · KaririCode Specification V4.11.0)
 
 - `declare(strict_types=1)`, one symbol per file, PSR-4, PER Coding Style 3.1.
 - Concrete classes are `final`; value objects, events and attributes are
@@ -48,7 +48,7 @@ signed tags (`git tag -s`). Measured results and every judgment call live in
 - Budgets: cyclomatic ≤ 10, cognitive ≤ 15, nesting ≤ 3, parameters ≤ 4
   (introduce a Parameter Object), public methods ≤ 10 (soft; the builder
   and the proxy are documented exceptions in ADR-013).
-- Every type's docblock meets Spec V4.3.3 §17: role (C1), `Preconditions:`
+- Every type's docblock meets Spec V4.11.0 §17: role (C1), `Preconditions:`
   and `Thread-safety:` (C2), `Side effects:` (C3), an `Example:` (C4) and
   references with `@see` where they exist (C5), plus the ARFA principle or
   Spec section and `@since`; the conformance suite checks C1 to C4.

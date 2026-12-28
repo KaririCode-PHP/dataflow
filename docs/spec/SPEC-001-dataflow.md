@@ -2,9 +2,9 @@
 
 **Status:** Accepted
 **Version:** the 8.x releases (revised 2026-12-28; first written for 6.0.0)
-**Conformance:** ARFA 1.3 **L1 Structural** · KaririCode Spec V4.3.3 · OWASP ASVS 5.0 L2
+**Conformance:** ARFA 1.3 **L1 Structural** · KaririCode Specification 4.11.0 · OWASP ASVS 5.0 L2
 **Error codes:** 5100-5199, prefix DF (`DfCode`)
-**Runtime dependencies:** `kariricode/contract ^2.13`, `psr/log ^3.0`, `psr/event-dispatcher ^1.0`, `psr/simple-cache ^3.0` (interfaces only) and `kariricode/exception ^2.0.2 || ^3.0` (the family bases; it builds on the contract alone, ADR-021)
+**Runtime dependencies:** `kariricode/contract ^2.13`, `psr/log ^3.0`, `psr/event-dispatcher ^1.0`, `psr/simple-cache ^3.0` (interfaces only) and `kariricode/exception ^3.0` (the family bases; it builds on the contract alone, ADR-021)
 
 ---
 

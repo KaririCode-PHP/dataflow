@@ -9,6 +9,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [8.2.0] - 2026-12-28
+
 ### Security
 
 - Without ext-curl, `HttpSource` sent the `Authorization` and `Cookie` headers to the
@@ -33,7 +35,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
   every `SaveMode` of `CsvSink` and `JsonSink`. Before, `Overwrite` (the default)
   emptied the file and lost the rows before the checkpoint, `IgnoreIfExists` dropped
   the rows after it, and `ErrorIfExists` stopped every resumed run. A CSV file without
-  a header row keeps the columns of the earlier run.
+  a header row keeps the columns of the earlier run. A checkpoint that 8.1.1 left with
+  `IgnoreIfExists` does not say whether the file is the output of that run, so the file
+  stays as it is: to write it whole, delete the file and the checkpoint.
 - A run with a checkpoint and an `XmlSink`, also inside a `BranchSink`, starts from the
   beginning after a crash. Before, it replaced the document and wrote only the
   remaining records.
@@ -71,19 +75,22 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 - Extend aggregation, stage, JSON input, sink lifecycle, recovery and cache contract coverage.
 
-### Dependencies
-
-- Accept published Exception 3.x alongside the existing 2.x range.
-
 ### Changed
 
+- **`kariricode/exception` ^3.0 is required.** 2.x is no longer accepted, because its support ends. The
+  exceptions of this package keep their classes, families, codes and messages. Only code that builds
+  one of the seven concrete exceptions of `kariricode/exception` itself has to change: see its
+  [upgrade guide](https://github.com/KaririCode-PHP/exception/blob/main/UPGRADE.md#upgrading-from-2x-to-30).
 - The tests that expect a refusal form the PHPUnit group `fail-closed`, which
   `composer security` runs.
 - Streamline the README around a runnable tutorial; move advanced recipes, migration and exception details to dedicated guides.
-- Adopt KaririCode DevKit 1.14.0 and its first-party cognitive
+- Adopt KaririCode DevKit 1.15.0 and its first-party cognitive
   complexity checks (Specification 4.10.1, E-099), replacing the abandoned
   external rule. CI PHAR pins and the tool lock are updated; the analysis
   scope and complexity limits are unchanged.
+- The package declares KaririCode Specification 4.11.0 (`extra.kariricode.spec`), and its quality
+  record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md). CI runs the gates with
+  KaririCode DevKit 1.15.0, pinned by version and SHA-256.
 
 ## [8.1.1] - 2026-12-20
 

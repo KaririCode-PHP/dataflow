@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%202-blue)](SECURITY.md)
-[![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
+[![Spec](https://img.shields.io/badge/Spec-4.11.0-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.11.0)
 
 Synchronous ETL and streaming pipelines with schema coercion, dead-letter routing and checkpoints.
 
@@ -155,7 +155,7 @@ Each bridge is optional, and you install only the package it uses.
 
 - PHP >=8.4 and `ext-json`
 - [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.13
-- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.0.2 or ^3.0
+- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^3.0
 - `psr/log` ^3.0, `psr/event-dispatcher` ^1.0, `psr/simple-cache` ^3.0
 
 XML requires XMLReader and DOM for input, XMLWriter for output. cURL
@@ -294,7 +294,7 @@ exception class and named constructor.
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md).
+This revision declares KaririCode Specification 4.11.0, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md).
 
 ARFA level 1 because file and HTTP input and output block the process
 ([ADR-013](docs/adr/ADR-013-spec-v433-migration.md)). [SECURITY.md](SECURITY.md) maps

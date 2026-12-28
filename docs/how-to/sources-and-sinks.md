@@ -102,3 +102,7 @@ BranchSink::pairs([
 
 `IgnoreIfExists` preserves an existing destination and skips writes only while
 that sink is open. Closing it ends the write lifecycle, as with other save modes.
+
+A run that resumes from a [checkpoint](execution-and-recovery.md#checkpoint--resumable-pipelines)
+appends to the file in every mode. `XmlSink` cannot append, so a pipeline with a
+checkpoint refuses it.

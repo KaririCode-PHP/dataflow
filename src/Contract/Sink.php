@@ -24,6 +24,8 @@ namespace KaririCode\DataFlow\Contract;
  * - On error, implementations MUST throw SinkException and MUST NOT
  *   silently drop records or fields.
  * - close() MUST be idempotent.
+ * - In a pipeline with a checkpoint, open() of your own sink MUST keep what
+ *   an earlier run wrote: a resumed run skips the records behind it.
  *
  * Preconditions: write() only between open() and close(); close() performs the
  * final flush and reports its failure.

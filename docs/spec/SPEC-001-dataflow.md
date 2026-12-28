@@ -68,6 +68,7 @@ source opens; observers, `RunAware` stages and every event receive it.
 | `RunAware` | `beginRun(RunContext)`, called before the first record of every run |
 | `Core\Sink` | `open()`, `write()`, `flush()`, idempotent `close()`, `writtenCount()` |
 | `DeadLetterRoutingSink` | `routesDeadLetters(): bool`; receives dead letters too |
+| `CheckpointAwareSink` (internal) | `canResume(): bool`, `resume()`; a sink that a resumed run can continue |
 | `PipelineObserver` | `onStart(RunContext)`, `onComplete(RunContext, PipelineResult)`, `onFailure(RunContext, Throwable, int)`; fail-open |
 | `Core\Aggregation` | prototype accumulator: `accumulate()`, `result()`, `reset()`, `outputField()`, `sourceField()` |
 | `DataRecord` | `index()`, `payload()`, `tags(): list<string>`, `isDeadLetter()`, `with*()` |
@@ -82,7 +83,7 @@ source opens; observers, `RunAware` stages and every event receive it.
   stored as null.
 - **PipelineDefinition** `(source, stages, sink, PipelineSettings)`:
   validates the stage list and refuses a checkpoint together with a
-  BufferingStage (DF_5104); `name()` reads the instrumentation name.
+  BufferingStage or an XmlSink (DF_5104); `name()` reads the instrumentation name.
 - **PipelineResult** `(TraceId, RecordCounts, elapsedSeconds, RunOutcome)`:
   the public read API (`processedCount`, `writtenCount`, `skippedCount`,
   `deadLetterCount`, `deadLetterRecords`, `stoppedReason`,
@@ -115,6 +116,8 @@ aggregation are not failures); `deadLetterOverflow()` = total − retained.
    fresh dead-letter queue; `reset()` every StatefulStage and
    `beginRun()` every RunAware stage; notify observers.
 2. Open source and sink (tracked so that failures close only what opened).
+   A run that resumes from a checkpoint calls `resume()` on a
+   CheckpointAwareSink instead, which appends (ADR-023).
 3. For each source record with `index > checkpoint`: a dead-lettered
    (poison) record or a schema violation is routed by the ErrorPolicy;
    otherwise the record runs through the stages.
@@ -239,7 +242,8 @@ File sinks expose `isOpen()`; `write()` before `open()` raises DF_5134
 default because it changes data. `ValueFormatter` renders values for text
 sinks and raises DF_5133 for anything without a textual form. Every file
 sink supports Overwrite (default), IgnoreIfExists and ErrorIfExists; CSV
-and JSON also support Append.
+and JSON also support Append. In a run that resumes from a checkpoint, CSV
+and JSON append in every mode.
 
 ## 13. Resilience (ADR-014)
 
@@ -249,7 +253,7 @@ and JSON also support Append.
 | `RateLimiterBridge(Source, RateLimiter, ThrottlePolicy)` | types `Contract\Resilience\RateLimiter` | `attempt(key, cost)` per record; reads `->allowed` and `->retryAfter`; waits up to `maxWaitSeconds`, else DF_5121; limiter errors propagate (fail closed) |
 | `CircuitBreakerBridge(Stage, CircuitBreaker)` | types `Contract\Resilience\CircuitBreaker` | `execute()` is the gate: an open circuit surfaces as the breaker's `CallNotPermittedException` (Runtime, with `retryAfterSeconds`); failures follow the ErrorPolicy |
 | `DeadLetterQueue` | — | per run, bounded retention, exact totals (ADR-004) |
-| `Checkpoint` | — | atomic persistence of the last flushed index; at-least-once; cleared on success (ADR-011) |
+| `Checkpoint` | — | atomic persistence of the last flushed index; at-least-once; a resumed run appends to the CSV or JSON file (ADR-023); not saved while a sink ignores its records; cleared on success (ADR-011) |
 
 ## 14. Observability (ADR-015)
 
@@ -321,7 +325,7 @@ messages start with the bracketed form):
 | 5101 | `MissingSinkException` | Pipeline | Configuration | Configuration | `forPipeline()` |
 | 5102 | `InvalidBatchSizeException` | Pipeline | Configuration | Configuration | `belowOne()` |
 | 5103 | `PipelineAlreadyRunningException` | Pipeline | Configuration | StateGuard | `named()` |
-| 5104 | `PipelineConfigurationException` | Pipeline | Configuration | Configuration | `flushIntervalBelowOne()`, `deadLetterCapacityNegative()`, `observersNotAList()`, `stagesNotAList()`, `checkpointWithBufferingStage()`, `invalidColumnDefault()`, `negativeRecordCounts()`, `malformedTraceId()` |
+| 5104 | `PipelineConfigurationException` | Pipeline | Configuration | Configuration | `flushIntervalBelowOne()`, `deadLetterCapacityNegative()`, `observersNotAList()`, `stagesNotAList()`, `checkpointWithBufferingStage()`, `checkpointWithXmlSink()`, `invalidColumnDefault()`, `negativeRecordCounts()`, `malformedTraceId()` |
 | 5105 | `CheckpointFailedException` | Pipeline | Runtime | Runtime | `notPersisted()` |
 | 5106 | `RecordRejectedException` | Pipeline | Validation | Validation | `bySource()`, `bySchema()` |
 | 5110 | `StageFailedException` | Pipeline | Runtime | Runtime | `halted()` |
@@ -416,6 +420,7 @@ Generated from `src/` (first docblock line of each type).
 | `src/Configuration/XmlLayout.php` | final readonly class | Document layout written by XmlSink: root element, record element, encoding |
 | `src/Contract/Aggregation.php` | interface | Contract for aggregation functions applied within a GroupByStage |
 | `src/Contract/BufferingStage.php` | interface | Capability contract for stages that emit only after the source is exhausted |
+| `src/Contract/CheckpointAwareSink.php` | interface | A sink that a resumed run can continue instead of starting its output again |
 | `src/Contract/DataRecord.php` | interface | Immutable unit of data flowing through a pipeline |
 | `src/Contract/DeadLetterRoutingSink.php` | interface | Capability contract for sinks that also receive dead-lettered records |
 | `src/Contract/ExpandingStage.php` | interface | Marker interface for stages that expand one record into zero or more records |

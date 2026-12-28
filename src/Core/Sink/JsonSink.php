@@ -7,8 +7,8 @@ namespace KaririCode\DataFlow\Core\Sink;
 use KaririCode\DataFlow\Exception\UnwritableRecordException;
 use KaririCode\DataFlow\Exception\SinkNotOpenException;
 use KaririCode\DataFlow\Exception\SinkIoFailedException;
+use KaririCode\DataFlow\Contract\CheckpointAwareSink;
 use KaririCode\DataFlow\Contract\DataRecord;
-use KaririCode\DataFlow\Contract\Sink;
 use KaririCode\DataFlow\Enum\SaveMode;
 use KaririCode\DataFlow\Exception\SinkConfigurationException;
 use KaririCode\DataFlow\Exception\SinkException;
@@ -21,7 +21,9 @@ use KaririCode\DataFlow\Exception\SinkException;
  * record fails with its own index. flush() appends the buffered lines and
  * fflush()es the stream; short writes raise SinkException (DF_5131).
  *
- * SaveMode: Overwrite (default), Append, IgnoreIfExists, ErrorIfExists.
+ * SaveMode: Overwrite (default), Append, IgnoreIfExists, ErrorIfExists. A
+ * run that resumes from a checkpoint appends to the file of the earlier run
+ * in every mode.
  *
  * Preconditions: write() only between open() and close() (DF_5134; see
  * isOpen()); the target directory exists.
@@ -61,7 +63,7 @@ use KaririCode\DataFlow\Exception\SinkException;
  *
  * @api
  */
-final class JsonSink implements Sink
+final class JsonSink implements CheckpointAwareSink
 {
     /** @var resource|null */
     private mixed $handle = null;
@@ -81,22 +83,40 @@ final class JsonSink implements Sink
     #[\Override]
     public function open(): void
     {
+        $this->openAs($this->saveMode);
+    }
+
+    /** The checkpoint exists because an earlier run wrote this file: every SaveMode appends to it. */
+    #[\Override]
+    public function resume(): void
+    {
+        $this->openAs(SaveMode::Append);
+    }
+
+    #[\Override]
+    public function canResume(): bool
+    {
+        return !$this->ignored;
+    }
+
+    private function openAs(SaveMode $mode): void
+    {
         $this->buffer  = [];
         $this->written = 0;
         $this->ignored = false;
 
         $exists = is_file($this->path) && filesize($this->path) > 0;
 
-        if ($exists && $this->saveMode === SaveMode::ErrorIfExists) {
+        if ($exists && $mode === SaveMode::ErrorIfExists) {
             throw SinkIoFailedException::fileExists($this->name());
         }
 
-        if ($exists && $this->saveMode === SaveMode::IgnoreIfExists) {
+        if ($exists && $mode === SaveMode::IgnoreIfExists) {
             $this->ignored = true;
             return;
         }
 
-        $handle = @fopen($this->path, $exists && $this->saveMode === SaveMode::Append ? 'a' : 'w');
+        $handle = @fopen($this->path, $exists && $mode === SaveMode::Append ? 'a' : 'w');
 
         if ($handle === false) {
             throw SinkIoFailedException::fileNotOpened($this->name());

@@ -13,6 +13,7 @@ use KaririCode\DataFlow\Configuration\ExecutionPolicy;
 use KaririCode\DataFlow\Configuration\Instrumentation;
 use KaririCode\DataFlow\Configuration\RecoveryPolicy;
 use KaririCode\DataFlow\Contract\BufferingStage;
+use KaririCode\DataFlow\Contract\CheckpointAwareSink;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\DeadLetterRoutingSink;
 use KaririCode\DataFlow\Contract\ExpandingStage;
@@ -47,7 +48,9 @@ use KaririCode\DataFlow\ValueObject\RunOutcome;
  * the executor waits. PipelineException halts. Observers are fail-open.
  *
  * Preconditions: run() is not re-entrant (DF_5103); isRunning() is its
- * canX companion. Sources must yield stable indices for checkpoints.
+ * canX companion. Sources must yield stable indices for checkpoints. A
+ * resumed run opens a sink of your own with open(), which must then keep
+ * what the earlier run wrote.
  *
  * Thread-safety: holds per-run state; one run at a time per instance.
  * Share the PipelineDefinition, not a running pipeline.
@@ -191,7 +194,7 @@ final class BatchPipeline implements Pipeline
     {
         $this->def->source->open();
         $this->sourceOpen = true;
-        $this->def->sink->open();
+        $this->openSink(resuming: $resumeFrom >= 0);
         $this->sinkOpen    = true;
         $this->lastFlushAt = hrtime(true);
 
@@ -210,6 +213,14 @@ final class BatchPipeline implements Pipeline
 
             $this->afterSourceRecord();
         }
+    }
+
+    /** A resumed run skips records whose output exists already, so the sink must keep it. */
+    private function openSink(bool $resuming): void
+    {
+        $sink = $this->def->sink;
+
+        $resuming && $sink instanceof CheckpointAwareSink ? $sink->resume() : $sink->open();
     }
 
     private function beginRun(): void
@@ -548,8 +559,18 @@ final class BatchPipeline implements Pipeline
         if ($boundary) {
             // Every mode has flushed at a boundary, so the checkpoint only
             // ever covers durably written output (at-least-once).
-            $this->recovery->checkpoint?->save($this->lastSourceIndex);
+            $this->saveCheckpoint();
             $this->reportProgress(final: false);
+        }
+    }
+
+    /** Nothing is saved while a sink ignores its records: there is no output to resume. */
+    private function saveCheckpoint(): void
+    {
+        $sink = $this->def->sink;
+
+        if (!$sink instanceof CheckpointAwareSink || $sink->canResume()) {
+            $this->recovery->checkpoint?->save($this->lastSourceIndex);
         }
     }
 

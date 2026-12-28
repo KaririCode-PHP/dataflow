@@ -115,6 +115,14 @@ final class PipelineConfigurationException extends ConfigurationException implem
         return $failure;
     }
 
+    public static function checkpointWithXmlSink(string $subject): self
+    {
+        $failure = new self('Pipeline ' . self::quote($subject) . ' misconfigured: checkpointing cannot be combined with an XmlSink: a resumed run cannot append to an XML document. Write CSV or JSON Lines, or remove the checkpoint.');
+        $failure->subject = $subject;
+
+        return $failure;
+    }
+
     public static function invalidColumnDefault(string $column, string $type): self
     {
         $failure = new self('The default of schema column ' . self::quote($column) . ' is not a valid ' . $type . '.');

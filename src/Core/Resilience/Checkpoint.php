@@ -16,6 +16,9 @@ use KaririCode\DataFlow\Exception\PipelineException;
  *  1. skips source records whose index <= resumeFrom();
  *  2. saves the last source index after each flushed batch;
  *  3. calls reset() when the run completes successfully.
+ * A resumed run appends to the file of a CsvSink or JsonSink, whatever its
+ * SaveMode, and so keeps what the earlier run wrote. Nothing is saved while
+ * a sink ignores its records (SaveMode::IgnoreIfExists on an existing file).
  * Records between the last save and a crash are re-emitted on the next
  * run (at-least-once). Sources MUST yield stable indices across runs.
  *
@@ -26,9 +29,8 @@ use KaririCode\DataFlow\Exception\PipelineException;
  * truncated checkpoint.
  *
  * Preconditions: the storage directory exists and is writable (DF_5105
- * otherwise); a file sink opens with SaveMode::Append, because the default
- * Overwrite empties the file on resume and loses the records before the
- * checkpoint.
+ * otherwise); the pipeline has no BufferingStage and no XmlSink (DF_5104);
+ * the open() of a sink of your own keeps what is there when a run resumes.
  *
  * Thread-safety: file-backed: one writer per pipeline name and directory;
  * concurrent runs with the same name overwrite each other.
@@ -54,7 +56,7 @@ use KaririCode\DataFlow\Exception\PipelineException;
  * assert(!is_file($checkpoint->path()));
  * ```
  *
- * References: POSIX rename() (atomic replacement).
+ * References: POSIX rename() (atomic replacement); ADR-011, ADR-023.
  *
  * @see https://pubs.opengroup.org/onlinepubs/9799919799/functions/rename.html
  * @since 4.0.0

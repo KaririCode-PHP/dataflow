@@ -134,12 +134,11 @@ use KaririCode\DataFlow\Core\Resilience\Checkpoint;
 use KaririCode\DataFlow\Core\Sink\JsonSink;
 use KaririCode\DataFlow\Core\Source\CsvSource;
 use KaririCode\DataFlow\DataFlow;
-use KaririCode\DataFlow\Enum\SaveMode;
 
 $result = DataFlow::pipeline()
     ->from(new CsvSource('/data/users.csv'))
     ->pipe($transform)
-    ->into(new JsonSink('/data/users.jsonl', saveMode: SaveMode::Append))
+    ->into(new JsonSink('/data/users.jsonl'))
     ->withBatchSize(1_000)
     ->withCheckpoint(new Checkpoint('user-import', storageDir: '/var/checkpoints'))
     ->run();
@@ -151,10 +150,17 @@ $result->resumedFromIndex;  // last durably flushed source index of that run
 The executor skips records up to the saved index, saves the last source index
 after every flushed batch (atomic write + rename) and clears the checkpoint on
 success. Delivery is **at-least-once**: records after the last save are
-re-emitted. Open a file sink with `SaveMode::Append`: the default,
-`SaveMode::Overwrite`, empties the file when the run resumes, and the
-records before the checkpoint are lost. A checkpoint
-cannot be combined with GroupBy/Sort (rejected at build time, `DF_5104`).
+re-emitted.
+
+A resumed run appends to the file of the earlier run, whatever the `SaveMode` of
+the `CsvSink` or `JsonSink` (ADR-023). The mode applies to a run that starts from
+the beginning: the default, `SaveMode::Overwrite`, then replaces the file. While
+`SaveMode::IgnoreIfExists` leaves an existing file alone, no checkpoint is saved.
+
+A checkpoint cannot be combined with GroupBy, Sort or `XmlSink` (rejected at build
+time, `DF_5104`). To get an XML file from a long import, write JSON Lines with the
+checkpoint, then turn that file into XML with a second pipeline. A sink of your own
+is opened with `open()` in a resumed run too, so it must keep what it wrote before.
 
 ### Lifecycle observers
 

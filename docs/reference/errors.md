@@ -40,7 +40,7 @@ Every state guard has a query that avoids it: `isRunning()`, `canBuild()`,
 | 5101 | `MissingSinkException` | Configuration | `forPipeline()` |
 | 5102 | `InvalidBatchSizeException` | Configuration | `belowOne()` |
 | 5103 | `PipelineAlreadyRunningException` | StateGuard | `named()` |
-| 5104 | `PipelineConfigurationException` | Configuration | `flushIntervalBelowOne()`, `deadLetterCapacityNegative()`, `observersNotAList()`, `stagesNotAList()`, `checkpointWithBufferingStage()`, `invalidColumnDefault()`, `negativeRecordCounts()`, `malformedTraceId()` |
+| 5104 | `PipelineConfigurationException` | Configuration | `flushIntervalBelowOne()`, `deadLetterCapacityNegative()`, `observersNotAList()`, `stagesNotAList()`, `checkpointWithBufferingStage()`, `checkpointWithXmlSink()`, `invalidColumnDefault()`, `negativeRecordCounts()`, `malformedTraceId()` |
 | 5105 | `CheckpointFailedException` | Runtime | `notPersisted()` |
 | 5106 | `RecordRejectedException` | Validation | `bySource()`, `bySchema()` |
 | 5110 | `StageFailedException` | Runtime | `halted()` |

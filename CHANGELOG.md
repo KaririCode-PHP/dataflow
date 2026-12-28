@@ -11,6 +11,13 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A run that resumes from a checkpoint appends to the file of the earlier run, in
+  every `SaveMode` of `CsvSink` and `JsonSink`. Before, `Overwrite` (the default)
+  emptied the file and lost the rows before the checkpoint, `IgnoreIfExists` dropped
+  the rows after it, and `ErrorIfExists` stopped every resumed run.
+- `build()` refuses a checkpoint together with an `XmlSink`, also inside a
+  `BranchSink` (DF_5104): a resumed run replaced the document and lost its rows. If a
+  pipeline of yours pairs them, write CSV or JSON Lines, or remove the checkpoint.
 - Require a JSON array root in array-mode input, including when object keys are numeric.
 - Close ignored CSV, JSON and XML sinks correctly so later writes are rejected.
 - Reject incompatible defaults when strict mode is enabled after declaration;

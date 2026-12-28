@@ -58,7 +58,7 @@ Source → Schema → Stages → Sink
 | Summarise orders by country or customer | `GroupByStage` with aggregations | [Revenue by country](docs/how-to/process-data.md#groupby-aggregation--revenue-by-country) |
 | Turn one invoice into one record per item | `FlatMapStage` | [Invoices to items](docs/how-to/process-data.md#flat-expansion--invoices-to-line-items) |
 | Copy a paginated API without exceeding its quota | `HttpSource` with `RateLimiterBridge` | [Paginated HTTP](docs/how-to/process-data.md#paginated-http-source-with-rate-limiting) |
-| Continue a long import after a crash | `Checkpoint` with an appending sink | [Checkpoint](docs/how-to/execution-and-recovery.md#checkpoint--resumable-pipelines) |
+| Continue a long import after a crash | `Checkpoint` with a CSV or JSON Lines sink | [Checkpoint](docs/how-to/execution-and-recovery.md#checkpoint--resumable-pipelines) |
 | Read from a database or any other origin | `GeneratorSource`, or your own `Source` | [Sources](docs/how-to/sources-and-sinks.md#sources) |
 
 **Boundaries.** DataFlow does not schedule runs, divide one run among processes or
@@ -121,7 +121,7 @@ The options of each are in [Sources and sinks](docs/how-to/sources-and-sinks.md)
   a failed stage runs again for that record
   ([Retry policy](docs/how-to/execution-and-recovery.md#retry-policy)).
 - **Resuming** — a checkpoint file stores the last flushed position, and the next run
-  starts after it. Records after that point are written again
+  starts after it and appends to the same file. Records after that point are written again
   ([Checkpoint](docs/how-to/execution-and-recovery.md#checkpoint--resumable-pipelines)).
 - **Results and observation** — each run returns its counts, throughput, retained
   dead letters and trace id. Progress callbacks and observers follow the run; an
@@ -231,11 +231,11 @@ Expected output: `[{"id":1,"total":25}]`.
 - The error policy covers records and stages, and the retry covers stages. A source that cannot be read, or
   a sink that cannot write a record, stops the run. Output already written stays:
   there is no rollback.
-- A resumed run opens its sink again: with the default `SaveMode::Overwrite` a file
-  loses what the first run wrote, so use `SaveMode::Append`, and do not pair a
-  checkpoint with `XmlSink`, which cannot append. Records after the last checkpoint
-  can then appear twice. A checkpoint cannot be combined with GroupBy or Sort (code
-  5104) and needs a source that yields the same order in every run.
+- A resumed run appends to the CSV or JSON Lines file of the earlier run, so records
+  after the last checkpoint can appear twice. A checkpoint needs a source that yields
+  the same order in every run, and cannot be combined with GroupBy, Sort or `XmlSink`
+  (code 5104, [ADR-023](docs/adr/ADR-023-resumed-runs-keep-their-output.md)). A sink of
+  your own must keep its earlier output when it is opened again.
 
 **Memory and time**
 

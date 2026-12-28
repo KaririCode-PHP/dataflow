@@ -7,6 +7,9 @@ namespace KaririCode\DataFlow\Enum;
 /**
  * Determines how a file-based sink behaves when the target file already exists.
  *
+ * It applies to a run that starts from the beginning. A run that resumes from
+ * a checkpoint appends to the file of the earlier run in every mode.
+ *
  * Preconditions: none.
  *
  * Thread-safety: pure enum; immutable.
@@ -34,7 +37,7 @@ namespace KaririCode\DataFlow\Enum;
  * assert($lines === "1\n2\n");
  * ```
  *
- * References: SPEC-001 §12 (sinks).
+ * References: SPEC-001 §12 (sinks); ADR-023.
  *
  * @since 4.1.0
  *

@@ -6,6 +6,7 @@ namespace KaririCode\DataFlow\Core\Sink;
 
 use KaririCode\DataFlow\Exception\UnwritableRecordException;
 use KaririCode\DataFlow\Exception\SinkWriteFailedException;
+use KaririCode\DataFlow\Contract\CheckpointAwareSink;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\DeadLetterRoutingSink;
 use KaririCode\DataFlow\Contract\Sink;
@@ -74,7 +75,7 @@ use KaririCode\DataFlow\Exception\SinkException;
  *
  * @api
  */
-final class BranchSink implements DeadLetterRoutingSink
+final class BranchSink implements CheckpointAwareSink, DeadLetterRoutingSink
 {
     /**
      * @param list<array{predicate: \Closure(DataRecord): mixed, sink: Sink}> $routes
@@ -141,6 +142,21 @@ final class BranchSink implements DeadLetterRoutingSink
         foreach ($this->uniqueSinks() as $sink) {
             $sink->open();
         }
+    }
+
+    /** Resumes the sinks that can continue their output and opens the others. */
+    #[\Override]
+    public function resume(): void
+    {
+        foreach ($this->uniqueSinks() as $sink) {
+            $sink instanceof CheckpointAwareSink ? $sink->resume() : $sink->open();
+        }
+    }
+
+    #[\Override]
+    public function canResume(): bool
+    {
+        return array_all($this->uniqueSinks(), static fn(Sink $s): bool => !$s instanceof CheckpointAwareSink || $s->canResume());
     }
 
     #[\Override]

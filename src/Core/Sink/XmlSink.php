@@ -10,8 +10,8 @@ use KaririCode\DataFlow\Exception\UnsupportedValueException;
 use KaririCode\DataFlow\Exception\SinkIoFailedException;
 use KaririCode\DataFlow\Exception\SinkWriteFailedException;
 use KaririCode\DataFlow\Configuration\XmlLayout;
+use KaririCode\DataFlow\Contract\CheckpointAwareSink;
 use KaririCode\DataFlow\Contract\DataRecord;
-use KaririCode\DataFlow\Contract\Sink;
 use KaririCode\DataFlow\Enum\SaveMode;
 use KaririCode\DataFlow\Exception\SinkConfigurationException;
 use KaririCode\DataFlow\Exception\SinkException;
@@ -37,7 +37,8 @@ use KaririCode\DataFlow\Exception\SinkException;
  * element in the output.
  *
  * SaveMode::Append is rejected (DF_5132): a well-formed document cannot be
- * extended by streaming without re-parsing it.
+ * extended by streaming without re-parsing it. For the same reason a
+ * pipeline with a checkpoint refuses this sink (DF_5104).
  *
  * Preconditions: write() only between open() and close() (DF_5134; see
  * isOpen()); the target directory exists. SaveMode::Append is not supported
@@ -80,7 +81,7 @@ use KaririCode\DataFlow\Exception\SinkException;
  *
  * @api
  */
-final class XmlSink implements Sink
+final class XmlSink implements CheckpointAwareSink
 {
     private ?\XMLWriter $writer  = null;
     private bool        $ignored = false;
@@ -130,6 +131,19 @@ final class XmlSink implements Sink
         }
 
         $this->writer = $writer;
+    }
+
+    /** A finished document has no place for more records. */
+    #[\Override]
+    public function canResume(): bool
+    {
+        return false;
+    }
+
+    #[\Override]
+    public function resume(): void
+    {
+        throw SinkConfigurationException::appendUnsupported($this->name());
     }
 
     #[\Override]

@@ -8,8 +8,8 @@ use KaririCode\DataFlow\Exception\UnwritableRecordException;
 use KaririCode\DataFlow\Exception\SinkNotOpenException;
 use KaririCode\DataFlow\Exception\SinkIoFailedException;
 use KaririCode\DataFlow\Configuration\CsvDialect;
+use KaririCode\DataFlow\Contract\CheckpointAwareSink;
 use KaririCode\DataFlow\Contract\DataRecord;
-use KaririCode\DataFlow\Contract\Sink;
 use KaririCode\DataFlow\Enum\SaveMode;
 use KaririCode\DataFlow\Exception\SinkConfigurationException;
 use KaririCode\DataFlow\Exception\SinkException;
@@ -33,7 +33,8 @@ use KaririCode\DataFlow\Exception\SinkException;
  * every I/O failure raises SinkException (DF_5131).
  *
  * SaveMode: Overwrite (default), Append (header kept), IgnoreIfExists,
- * ErrorIfExists.
+ * ErrorIfExists. A run that resumes from a checkpoint appends to the file of
+ * the earlier run in every mode.
  *
  * Preconditions: write() only between open() and close() (DF_5134; see
  * isOpen()); the target directory exists. Append reuses the existing header
@@ -77,7 +78,7 @@ use KaririCode\DataFlow\Exception\SinkException;
  *
  * @api
  */
-final class CsvSink implements Sink
+final class CsvSink implements CheckpointAwareSink
 {
     private const string UTF8_BOM = "\xEF\xBB\xBF";
 
@@ -104,6 +105,24 @@ final class CsvSink implements Sink
     #[\Override]
     public function open(): void
     {
+        $this->openAs($this->saveMode);
+    }
+
+    /** The checkpoint exists because an earlier run wrote this file: every SaveMode appends to it. */
+    #[\Override]
+    public function resume(): void
+    {
+        $this->openAs(SaveMode::Append);
+    }
+
+    #[\Override]
+    public function canResume(): bool
+    {
+        return !$this->ignored;
+    }
+
+    private function openAs(SaveMode $mode): void
+    {
         $this->buffer  = [];
         $this->columns = null;
         $this->written = 0;
@@ -111,13 +130,13 @@ final class CsvSink implements Sink
 
         $exists = is_file($this->path) && filesize($this->path) > 0;
 
-        if ($exists && $this->keepsExistingFile()) {
+        if ($exists && $this->keepsExistingFile($mode)) {
             $this->ignored = true;
 
             return;
         }
 
-        $appending = $exists && $this->saveMode === SaveMode::Append;
+        $appending = $exists && $mode === SaveMode::Append;
 
         if ($appending && $this->dialect->header) {
             $this->columns = $this->readExistingHeader();
@@ -134,9 +153,9 @@ final class CsvSink implements Sink
     }
 
     /** SaveMode for an existing file: true leaves it untouched; ErrorIfExists aborts. */
-    private function keepsExistingFile(): bool
+    private function keepsExistingFile(SaveMode $mode): bool
     {
-        return match ($this->saveMode) {
+        return match ($mode) {
             SaveMode::ErrorIfExists  => throw SinkIoFailedException::fileExists($this->name()),
             SaveMode::IgnoreIfExists => true,
             default                  => false,

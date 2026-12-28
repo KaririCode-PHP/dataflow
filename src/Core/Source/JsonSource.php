@@ -149,7 +149,7 @@ final class JsonSource implements Source
             throw SourceReadFailedException::fromCause($this->name(), $e);
         }
 
-        if (!is_array($document) || !array_is_list($document)) {
+        if (!is_array($document) || !array_is_list($document) || !str_starts_with(ltrim($raw), '[')) {
             throw SourceReadFailedException::notAnArray($this->name(), $document);
         }
 

@@ -467,6 +467,9 @@ BranchSink::pairs([
 ]);
 ```
 
+`IgnoreIfExists` preserves an existing destination and skips writes only while
+that sink is open. Closing it ends the write lifecycle, as with other save modes.
+
 ## Stages and schema
 
 ### Stages

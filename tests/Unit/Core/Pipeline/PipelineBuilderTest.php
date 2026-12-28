@@ -7,11 +7,13 @@ namespace KaririCode\DataFlow\Tests\Unit\Core\Pipeline;
 use KaririCode\DataFlow\Contract\Sink;
 use KaririCode\DataFlow\Contract\Source;
 use KaririCode\DataFlow\Core\DataCursor;
+use KaririCode\DataFlow\Core\PipelineDefinition;
 use KaririCode\DataFlow\Enum\ErrorPolicy;
 use KaririCode\DataFlow\Enum\PipelineMode;
 use KaririCode\DataFlow\Exception\PipelineException;
 use KaririCode\DataFlow\Core\Pipeline\PipelineBuilder;
 use KaririCode\DataFlow\Core\Stage\FilterStage;
+use KaririCode\DataFlow\Core\Resilience\Checkpoint;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -115,6 +117,53 @@ final class PipelineBuilderTest extends TestCase
         $this->expectException(PipelineException::class);
 
         PipelineBuilder::create()->withBatchSize(0);
+    }
+
+    #[Test]
+    public function stageCardinalityIsExposedOnDefinition(): void
+    {
+        $empty = PipelineBuilder::create()->from($this->source)->into($this->sink)->build();
+        $one = PipelineBuilder::create()->from($this->source)->pipe(new FilterStage(static fn(): bool => true))->into($this->sink)->build();
+        self::assertFalse($empty->hasStages());
+        self::assertSame(0, $empty->stageCount());
+        self::assertTrue($one->hasStages());
+        self::assertSame(1, $one->stageCount());
+    }
+
+    #[Test]
+    public function malformedStageListIsRejectedAtDefinitionBoundary(): void
+    {
+        $this->expectException(PipelineException::class);
+        new PipelineDefinition($this->source, [1 => new FilterStage(static fn(): bool => true)], $this->sink);
+    }
+
+    #[Test]
+    public function recoveryAndFlushSettingsDoNotMutateTheOriginalBuilder(): void
+    {
+        $base = PipelineBuilder::create()->from($this->source)->into($this->sink);
+        $checkpoint = new Checkpoint('df-builder-' . bin2hex(random_bytes(8)));
+        $definition = $base->withCheckpoint($checkpoint)->withDeadLetterCapacity(0)->flushEvery(1)->build();
+
+        self::assertSame($checkpoint, $definition->settings->recovery->checkpoint);
+        self::assertSame(0, $definition->settings->recovery->deadLetterCapacity);
+        self::assertSame(1, $definition->settings->execution->flushIntervalMs);
+        self::assertNull($base->build()->settings->recovery->checkpoint);
+        self::assertSame(10_000, $base->build()->settings->recovery->deadLetterCapacity);
+        self::assertSame(1_000, $base->build()->settings->execution->flushIntervalMs);
+    }
+
+    #[Test]
+    public function negativeDeadLetterCapacityIsRejected(): void
+    {
+        $this->expectException(PipelineException::class);
+        PipelineBuilder::create()->withDeadLetterCapacity(-1);
+    }
+
+    #[Test]
+    public function zeroFlushIntervalIsRejected(): void
+    {
+        $this->expectException(PipelineException::class);
+        PipelineBuilder::create()->flushEvery(0);
     }
 
     #[Test]

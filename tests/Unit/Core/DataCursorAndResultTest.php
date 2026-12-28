@@ -128,6 +128,18 @@ final class DataCursorAndResultTest extends TestCase
     }
 
     #[Test]
+    public function resultReportsDeadLetterOverflowAndResumptionIndependently(): void
+    {
+        $retained = new ImmutableRecord(0, ['id' => 1], deadLetterReason: 'rejected');
+        $result = self::pipelineResult(10, 3, 0, 7, 1.0, deadLetters: [$retained], resumedFrom: 0);
+        self::assertSame(6, $result->deadLetterOverflow());
+        self::assertTrue($result->wasResumed());
+        self::assertEqualsWithDelta(0.3, $result->successRate(), 0.0001);
+        self::assertSame(0, self::pipelineResult(1, 1, 0, 0, 1.0)->deadLetterOverflow());
+        self::assertFalse(self::pipelineResult(1, 1, 0, 0, 1.0)->wasResumed());
+    }
+
+    #[Test]
     public function throughputCalculation(): void
     {
         $result = self::pipelineResult(1000, 1000, 0, 0, 2.0);

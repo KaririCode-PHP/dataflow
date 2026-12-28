@@ -9,7 +9,10 @@ use KaririCode\DataFlow\Tests\Fixture\ArrayCache;
 use KaririCode\DataFlow\Core\Source\ArraySource;
 use KaririCode\DataFlow\Core\Source\CachedSource;
 use KaririCode\DataFlow\Core\Source\MergeSource;
+use KaririCode\DataFlow\Core\Source\GeneratorSource;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\DataProvider;
+use KaririCode\DataFlow\Exception\SourceConfigurationException;
 use PHPUnit\Framework\TestCase;
 
 final class NewSourcesTest extends TestCase
@@ -50,6 +53,17 @@ final class NewSourcesTest extends TestCase
 
         $name = MergeSource::of($a, $b)->name();
         $this->assertStringStartsWith('merge:', $name);
+    }
+
+    #[Test]
+    public function mergeWithUncountableSourceDoesNotInventATotal(): void
+    {
+        $unknown = new GeneratorSource(static fn(): array => ['data']);
+        $merge = MergeSource::of(new ArraySource(['first']), $unknown);
+        self::assertNull($merge->count());
+        $merge->open();
+        self::assertCount(2, iterator_to_array($merge->cursor(), false));
+        $merge->close();
     }
 
     #[Test]
@@ -126,6 +140,40 @@ final class NewSourcesTest extends TestCase
 
         $source->invalidate();
         $this->assertFalse($cache->has('inv:test'));
+    }
+
+    public static function malformedCacheValues(): iterable
+    {
+        yield 'scalar entry list' => ['broken'];
+        yield 'invalid entry' => [[false]];
+        yield 'missing payload' => [[['index' => 0, 'tags' => [], 'reason' => null]]];
+        yield 'invalid index' => [[['index' => '0', 'payload' => 'old', 'tags' => [], 'reason' => null]]];
+        yield 'invalid tags' => [[['index' => 0, 'payload' => 'old', 'tags' => [3], 'reason' => null]]];
+        yield 'invalid reason' => [[['index' => 0, 'payload' => 'old', 'tags' => [], 'reason' => 3]]];
+    }
+
+    #[DataProvider('malformedCacheValues')]
+    #[Test]
+    public function malformedCacheIsReplacedByFreshSourceData(mixed $malformed): void
+    {
+        $cache = $this->makeCache();
+        $cache->set('fallback', $malformed);
+        $source = new CachedSource(new ArraySource(['fresh']), $cache, cacheKey: 'fallback');
+        self::assertSame('fallback', $source->cacheKey());
+        self::assertSame(1, $source->count());
+        $source->open();
+        $records = iterator_to_array($source->cursor(), false);
+        $source->close();
+        self::assertCount(1, $records);
+        self::assertSame('fresh', $records[0]->payload());
+        self::assertSame('fresh', $cache->get('fallback')[0]['payload']);
+    }
+
+    #[Test]
+    public function zeroCacheTtlIsRejected(): void
+    {
+        $this->expectException(SourceConfigurationException::class);
+        new CachedSource(new ArraySource([]), $this->makeCache(), ttl: 0);
     }
 
     #[Test]

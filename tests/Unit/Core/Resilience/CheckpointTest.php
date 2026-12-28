@@ -7,6 +7,8 @@ namespace KaririCode\DataFlow\Tests\Unit\Core\Resilience;
 use KaririCode\DataFlow\Core\Resilience\Checkpoint;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\DataProvider;
+use KaririCode\DataFlow\Exception\CheckpointFailedException;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(\KaririCode\DataFlow\Core\Resilience\Checkpoint::class)]
@@ -84,6 +86,38 @@ final class CheckpointTest extends TestCase
 
         self::assertSame(100, $cp1->resumeFrom());
         self::assertSame(200, $cp2->resumeFrom());
+    }
+
+    public static function corruptCheckpoints(): iterable
+    {
+        yield 'malformed JSON' => ['{'];
+        yield 'scalar JSON' => ['42'];
+        yield 'missing index' => ['{"pipeline":"job"}'];
+        yield 'string index' => ['{"index":"42"}'];
+    }
+
+    #[DataProvider('corruptCheckpoints')]
+    #[Test]
+    public function corruptCheckpointRestartsFromBeginning(string $content): void
+    {
+        $checkpoint = new Checkpoint('job', $this->storageDir);
+        file_put_contents($checkpoint->path(), $content);
+        $reloaded = new Checkpoint('job', $this->storageDir);
+        self::assertFalse($reloaded->hasCheckpoint());
+        self::assertSame(-1, $reloaded->resumeFrom());
+    }
+
+    #[Test]
+    public function failedPersistenceDoesNotAdvanceInMemoryState(): void
+    {
+        $checkpoint = new Checkpoint('job', $this->storageDir . '/missing');
+        try {
+            $checkpoint->save(42);
+            self::fail('Persistence in a missing directory must fail.');
+        } catch (CheckpointFailedException) {
+            self::assertFalse($checkpoint->hasCheckpoint());
+            self::assertSame(-1, $checkpoint->resumeFrom());
+        }
     }
 
     #[Test]

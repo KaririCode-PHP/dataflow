@@ -11,13 +11,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Require a JSON array root in array-mode input, including when object keys are numeric.
 - Close ignored CSV, JSON and XML sinks correctly so later writes are rejected.
 - Reject incompatible defaults when strict mode is enabled after declaration;
   preserve the untouched input record and report the schema violation.
 
 ### Tests
 
-- Extend aggregation, stage, JSON input and sink lifecycle contract coverage.
+- Extend aggregation, stage, JSON input, sink lifecycle, recovery and cache contract coverage.
 
 ### Dependencies
 

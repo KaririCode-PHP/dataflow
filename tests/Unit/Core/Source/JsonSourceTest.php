@@ -8,6 +8,7 @@ use KaririCode\DataFlow\Exception\SourceException;
 use KaririCode\DataFlow\Core\Source\JsonSource;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(\KaririCode\DataFlow\Core\Source\JsonSource::class)]
@@ -133,6 +134,50 @@ final class JsonSourceTest extends TestCase
         $source->open();
         $this->expectException(SourceException::class);
         iterator_to_array($source->cursor(), false);
+    }
+
+    public static function nonArrayRoots(): iterable
+    {
+        yield 'empty object' => ['{}'];
+        yield 'sequential numeric keys' => ['{"0":"first","1":"second"}'];
+        yield 'scalar' => ['42'];
+    }
+
+    #[DataProvider('nonArrayRoots')]
+    #[Test]
+    public function arrayModeRejectsRootsThatAreNotJsonArrays(string $content): void
+    {
+        $source = new JsonSource($this->writeTempFile($content), arrayMode: true);
+        $source->open();
+        $this->expectException(SourceException::class);
+        iterator_to_array($source->cursor());
+    }
+
+    #[Test]
+    public function arrayModeAcceptsEmptyArrayAndWhitespace(): void
+    {
+        $source = new JsonSource($this->writeTempFile(" \n [ ] \n"), arrayMode: true);
+        $source->open();
+        self::assertSame([], iterator_to_array($source->cursor(), false));
+        $source->close();
+    }
+
+    public static function sourceModes(): iterable
+    {
+        yield 'lines' => [false];
+        yield 'array' => [true];
+    }
+
+    #[DataProvider('sourceModes')]
+    #[Test]
+    public function sourceFailsWhenFileDisappearsAfterOpen(bool $arrayMode): void
+    {
+        $path = $this->writeTempFile('[]');
+        $source = new JsonSource($path, arrayMode: $arrayMode);
+        $source->open();
+        unlink($path);
+        $this->expectException(SourceException::class);
+        iterator_to_array($source->cursor());
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────

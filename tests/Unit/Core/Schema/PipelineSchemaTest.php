@@ -10,6 +10,7 @@ use KaririCode\DataFlow\Core\Schema\SchemaColumn;
 use KaririCode\DataFlow\Core\Schema\SchemaType;
 use KaririCode\DataFlow\Core\Schema\SchemaViolation;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class PipelineSchemaTest extends TestCase
@@ -166,6 +167,32 @@ final class PipelineSchemaTest extends TestCase
         $v = $schema->apply($this->record(['age' => '42']))->violations;
 
         $this->assertCount(1, $v);
+    }
+
+    public static function conversionBoundaries(): iterable
+    {
+        yield 'float native integer' => [SchemaType::Float, 42, 42.0];
+        yield 'boolean native false' => [SchemaType::Boolean, false, false];
+        yield 'boolean integer zero' => [SchemaType::Boolean, 0, false];
+        yield 'date native immutable' => [SchemaType::DateTime, new \DateTimeImmutable('@0'), new \DateTimeImmutable('@0')];
+        yield 'date mutable' => [SchemaType::DateTime, new \DateTime('@0'), new \DateTimeImmutable('@0')];
+        yield 'date integer timestamp' => [SchemaType::DateTime, 0, new \DateTimeImmutable('@0')];
+        yield 'string date' => [SchemaType::String, new \DateTimeImmutable('@0'), '1970-01-01T00:00:00+00:00'];
+        yield 'string false' => [SchemaType::String, false, 'false'];
+    }
+
+    #[DataProvider('conversionBoundaries')]
+    #[Test]
+    public function conversionPreservesDocumentedValueTypes(SchemaType $type, mixed $input, mixed $expected): void
+    {
+        $result = PipelineSchema::define()->column('value', $type)->apply($this->record(['value' => $input]));
+        self::assertTrue($result->isValid());
+        if ($expected instanceof \DateTimeImmutable) {
+            self::assertInstanceOf(\DateTimeImmutable::class, $result->record->payload()['value']);
+            self::assertEquals($expected, $result->record->payload()['value']);
+        } else {
+            self::assertSame($expected, $result->record->payload()['value']);
+        }
     }
 
     // ── Default and optional ─────────────────────────────────────────────

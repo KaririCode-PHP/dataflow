@@ -80,6 +80,14 @@ final class UnsupportedValueException extends ValidationException implements Sin
         return $failure;
     }
 
+    public static function notXmlCharacters(): self
+    {
+        $failure = new self('A text with a character that XML 1.0 excludes, or one that is not UTF-8, cannot be written as XML.');
+        $failure->type = 'string';
+
+        return $failure;
+    }
+
     public static function arrayInAttribute(string $attribute): self
     {
         $failure = new self('An array cannot be written as the XML attribute ' . self::quote($attribute) . '.');

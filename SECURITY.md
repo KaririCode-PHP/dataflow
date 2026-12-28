@@ -61,7 +61,8 @@ Security-relevant behaviour:
   does not change the header row, so do not take field names from user input.
 - **XML sink.** A field name never becomes markup: an invalid element name is
   written as the `key` attribute of an `item`, and an invalid attribute name
-  refuses the record.
+  refuses the record. So does a name or a value with a character that XML 1.0
+  excludes, or that is not UTF-8: one record cannot make the document unreadable.
 - **Files.** Sinks and the checkpoint write the paths you give them; the
   checkpoint writes a temporary file and renames it, so a crash never
   leaves it half written. Characters of its name other than letters, digits,

@@ -34,7 +34,8 @@ use KaririCode\DataFlow\Exception\SinkException;
  * Each record is serialized into an in-memory XMLWriter first and only
  * then appended to the document, so a record that fails (for example an
  * invalid attribute name) raises SinkException without leaving an open
- * element in the output.
+ * element in the output. A character that XML 1.0 excludes, such as a null
+ * byte, or a text that is not UTF-8 fails its record in the same way.
  *
  * SaveMode::Append is rejected (DF_5132): a well-formed document cannot be
  * extended by streaming without re-parsing it. For the same reason a
@@ -225,7 +226,7 @@ final class XmlSink implements CheckpointAwareSink
             self::writeAttributes($out, $value);
             $this->writeChildren($out, $value);
         } else {
-            $out->text(ValueFormatter::toText($value));
+            $out->text(self::characters($value));
         }
 
         $out->endElement();
@@ -234,6 +235,8 @@ final class XmlSink implements CheckpointAwareSink
     /** Keys that are not valid XML names are written as <item key="...">. */
     private static function startElement(\XMLWriter $out, string $name): void
     {
+        $name = self::characters($name); // XMLWriter would cut a name at a null byte
+
         try {
             $out->startElement($name);
         } catch (\ValueError) {
@@ -254,7 +257,7 @@ final class XmlSink implements CheckpointAwareSink
                 throw UnsupportedValueException::arrayInAttribute($key);
             }
 
-            $out->writeAttribute(substr($key, 1), ValueFormatter::toText($child));
+            $out->writeAttribute(self::characters(substr($key, 1)), self::characters($child));
         }
     }
 
@@ -267,7 +270,7 @@ final class XmlSink implements CheckpointAwareSink
             }
 
             if ($key === '#text') {
-                $out->text(ValueFormatter::toText($child));
+                $out->text(self::characters($child));
             } elseif (is_string($key) && is_array($child) && $child !== [] && array_is_list($child)) {
                 $this->writeRepeated(out: $out, name: $key, items: $child);
             } else {
@@ -282,6 +285,19 @@ final class XmlSink implements CheckpointAwareSink
         foreach ($items as $item) {
             $this->writeNode(out: $out, name: $name, value: $item);
         }
+    }
+
+    /** Text of $value, refused when XML 1.0 (§2.2) has no way to write one of its characters. */
+    private static function characters(mixed $value): string
+    {
+        $text = ValueFormatter::toText($value);
+
+        // false, for a text that is not UTF-8, is refused too
+        if (preg_match('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u', $text) !== 0) {
+            throw UnsupportedValueException::notXmlCharacters();
+        }
+
+        return $text;
     }
 
     /**

@@ -342,7 +342,7 @@ messages start with the bracketed form):
 | 5130 | `SinkWriteFailedException` | Sink | Runtime | Runtime | `forSink()` |
 | 5131 | `SinkFlushFailedException` | Sink | Runtime | Runtime | `forSink()`, for sinks of the application |
 | 5132 | `SinkConfigurationException` | Sink | Configuration | Configuration | `xmlLayoutNamesEmpty()`, `noRoute()`, `routeMalformed()`, `xmlWriterMissing()`, `appendUnsupported()`, `invalidRootElement()` |
-| 5133 | `UnsupportedValueException` | Sink | Validation | Validation | `ofType()`, `notJsonEncodable()`, `arrayInAttribute()` |
+| 5133 | `UnsupportedValueException` | Sink | Validation | Validation | `ofType()`, `notJsonEncodable()`, `notXmlCharacters()`, `arrayInAttribute()` |
 | 5134 | `SinkNotOpenException` | Sink | Configuration | StateGuard | `named()` |
 | 5135 | `UnwritableRecordException` | Sink | Validation | Validation | `noRouteMatched()`, `payloadNotAnArray()`, `fieldsNotInHeader()`, `fieldNotWritable()`, `notJsonEncodable()`, `notXmlWritable()` |
 | 5136 | `SinkIoFailedException` | Sink | Runtime | Runtime | `fileExists()`, `fileNotOpened()`, `shortWrite()`, `documentNotFinished()`, `flushFailed()`, `rowNotWritten()`, `headerNotRead()` |

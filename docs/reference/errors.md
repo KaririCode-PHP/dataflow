@@ -56,7 +56,7 @@ Every state guard has a query that avoids it: `isRunning()`, `canBuild()`,
 | 5130 | `SinkWriteFailedException` | Runtime | `forSink()` |
 | 5131 | `SinkFlushFailedException` | Runtime | `forSink()`, for a sink of yours |
 | 5132 | `SinkConfigurationException` | Configuration | `xmlLayoutNamesEmpty()`, `noRoute()`, `routeMalformed()`, `xmlWriterMissing()`, `appendUnsupported()`, `invalidRootElement()` |
-| 5133 | `UnsupportedValueException` | Validation | `ofType()`, `notJsonEncodable()`, `arrayInAttribute()` |
+| 5133 | `UnsupportedValueException` | Validation | `ofType()`, `notJsonEncodable()`, `notXmlCharacters()`, `arrayInAttribute()` |
 | 5134 | `SinkNotOpenException` | StateGuard | `named()` |
 | 5135 | `UnwritableRecordException` | Validation | `noRouteMatched()`, `payloadNotAnArray()`, `fieldsNotInHeader()`, `fieldNotWritable()`, `notJsonEncodable()`, `notXmlWritable()` |
 | 5136 | `SinkIoFailedException` | Runtime | `fileExists()`, `fileNotOpened()`, `shortWrite()`, `documentNotFinished()`, `flushFailed()`, `rowNotWritten()`, `headerNotRead()` |

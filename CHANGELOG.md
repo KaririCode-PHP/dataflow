@@ -17,6 +17,11 @@ Versions follow [Semantic Versioning](https://semver.org/).
   `allowedHosts` when you send one.
 - Without ext-curl, `HttpSource` with `allowedHosts` read the body of a redirect as
   records. It now fails with `SourceProtocolException`, as with ext-curl.
+- `XmlSink` refuses a record with a character that XML excludes (such as a null byte
+  or a vertical tab) or a text that is not UTF-8, with `UnwritableRecordException`.
+  Before, one such value made the whole document unreadable, or was cut without a
+  word, and the run ended with success. Remove these characters in a `MapStage` when
+  your input can hold them.
 
 ### Fixed
 

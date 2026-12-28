@@ -17,6 +17,8 @@ use KaririCode\DataFlow\Core\Source\JsonSource;
 use KaririCode\DataFlow\DataFlow;
 use KaririCode\DataFlow\Exception\SourceConfigurationException;
 use KaririCode\DataFlow\Exception\SinkWriteFailedException;
+use KaririCode\DataFlow\Exception\UnsupportedValueException;
+use KaririCode\DataFlow\Exception\UnwritableRecordException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -141,6 +143,45 @@ final class HostileInputTest extends TestCase
         $document = new \DOMDocument();
         self::assertTrue($document->load($this->path('out.xml')));
         self::assertCount(0, $document->getElementsByTagName('injected'));
+    }
+
+    /** @return iterable<string, array{array<string, mixed>}> */
+    public static function valuesThatXmlCannotHold(): iterable
+    {
+        foreach (['vertical tab' => "\x0B", 'NUL' => "\0", 'U+FFFE' => "\u{FFFE}", 'not UTF-8' => "\xFF", 'surrogate' => "\xED\xA0\x80"] as $name => $bytes) {
+            $text = "line{$bytes}break";
+
+            yield "{$name} in an element" => [['note' => $text]];
+            yield "{$name} in the text beside attributes" => [['note' => ['@id' => '1', '#text' => $text]]];
+            yield "{$name} in an attribute" => [['@note' => $text]];
+            yield "{$name} in a field name" => [[$text => 'v']];
+            yield "{$name} in the name of an attribute" => [['@' . $text => 'v']];
+            yield "{$name} in a list" => [['note' => ['whole', $text]]];
+        }
+    }
+
+    /** @param array<string, mixed> $payload */
+    #[DataProvider('valuesThatXmlCannotHold')]
+    #[Test]
+    public function aValueThatXmlCannotHoldRefusesTheRecordAndKeepsTheDocumentReadable(array $payload): void
+    {
+        $sink = new XmlSink($this->path('out.xml'));
+        $sink->open();
+        $sink->write(new ImmutableRecord(0, ['note' => 'first']));
+
+        try {
+            $sink->write(new ImmutableRecord(1, $payload));
+            self::fail('one value must not make the document unreadable');
+        } catch (UnwritableRecordException $e) {
+            self::assertSame(1, $e->recordIndex);
+            self::assertInstanceOf(UnsupportedValueException::class, $e->getPrevious());
+        } finally {
+            $sink->close();
+        }
+
+        $document = new \DOMDocument();
+        self::assertTrue($document->load($this->path('out.xml')));
+        self::assertSame('first', $document->textContent);
     }
 
     #[Test]

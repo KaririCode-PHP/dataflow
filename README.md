@@ -623,6 +623,9 @@ $schema = PipelineSchema::define()
 | `Any` | none | none |
 
 Schema violations dispatch via the pipeline `ErrorPolicy` (default: `DeadLetter`).
+Defaults are checked when declared and again under the active schema mode when
+applied to absent fields. After enabling strict mode, an incompatible default
+produces a violation rather than replacing the input payload.
 
 ## Execution, errors and resilience
 

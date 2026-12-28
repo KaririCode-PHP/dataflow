@@ -183,6 +183,32 @@ final class PipelineSchemaTest extends TestCase
         $this->assertSame('pt-BR', $out->payload()['locale']);
     }
 
+    #[Test]
+    public function incompatibleDefaultAfterEnablingStrictModeRejectsMissingField(): void
+    {
+        $coercing = PipelineSchema::define()->optional('quantity', SchemaType::Integer, default: '42');
+        $input = $this->record(['name' => 'Alice']);
+        $strict = $coercing->strict();
+        $result = $strict->apply($input);
+
+        self::assertFalse($result->isValid());
+        self::assertSame($input, $result->record);
+        self::assertCount(1, $result->violations);
+        self::assertSame('quantity', $result->violations[0]->field);
+        self::assertSame(42, $coercing->apply($input)->record->payload()['quantity']);
+        self::assertTrue($strict->apply($this->record(['quantity' => 7]))->isValid());
+    }
+
+    #[Test]
+    public function compatibleDefaultAfterEnablingStrictModeRemainsValid(): void
+    {
+        $result = PipelineSchema::define()->optional('quantity', SchemaType::Integer, default: 42)
+            ->strict()->apply($this->record([]));
+
+        self::assertTrue($result->isValid());
+        self::assertSame(['quantity' => 42], $result->record->payload());
+    }
+
     // ── stripUnknownFields ───────────────────────────────────────────────
 
     #[Test]

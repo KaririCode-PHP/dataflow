@@ -9,6 +9,11 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Reject incompatible defaults when strict mode is enabled after declaration;
+  preserve the untouched input record and report the schema violation.
+
 ### Tests
 
 - Extend aggregation, stage, JSON input and sink lifecycle contract coverage.

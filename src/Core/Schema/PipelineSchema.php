@@ -175,7 +175,13 @@ final readonly class PipelineSchema
         }
 
         if ($column->default !== null) {
-            $coerced[$column->name] = $this->convert(field: $column->name, type: $column->type, value: $column->default);
+            $typed = $this->convert(field: $column->name, type: $column->type, value: $column->default);
+
+            if ($typed instanceof SchemaViolation) {
+                return $typed;
+            }
+
+            $coerced[$column->name] = $typed;
         }
 
         return null;

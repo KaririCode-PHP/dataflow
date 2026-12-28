@@ -14,6 +14,10 @@ use KaririCode\DataFlow\Exception\SourceConfigurationException;
  * reaching an unlisted host. Without it, a redirect to another host drops the
  * Authorization and Cookie headers and keeps the others, such as X-Api-Key.
  *
+ * With ext-curl, timeoutSeconds limits the whole request, redirects included.
+ * Without it, the limit is for each read, so a server that sends slowly can
+ * take longer. The size of a response has no limit.
+ *
  * Preconditions: timeoutSeconds >= 1; header names and values contain no
  * CR or LF (header injection); hosts are compared case-insensitively
  * (DF_5123).

@@ -335,11 +335,15 @@ final class HttpSource implements Source
     }
 
     /**
-     * The absolute URL of a Location header, or null when it leaves http and https. Dot
-     * segments (RFC 3986 §5.2.4) stay as they are: the server resolves them.
+     * The absolute URL of a Location header, or null when it leaves http and https or has a
+     * control character. Dot segments (RFC 3986 §5.2.4) stay as they are: the server resolves them.
      */
     private static function redirectTarget(string $url, string $location): ?string
     {
+        if (preg_match('/[\x00-\x1F\x7F]/', $location) === 1) {
+            return null;
+        }
+
         $location = explode('#', $location, 2)[0];
 
         if (preg_match('~^[a-z][a-z0-9+.-]*:~i', $location) === 1) {

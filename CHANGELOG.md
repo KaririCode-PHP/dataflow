@@ -29,6 +29,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
   pipeline of yours pairs them, write CSV or JSON Lines, or remove the checkpoint.
 - Without ext-curl, `HttpSource` resolves a relative redirect as ext-curl does. A
   target such as `items` or `//host/path` led to a wrong URL.
+- Without ext-curl, a redirect to a target with a null byte left `run()` as a
+  `ValueError`. It is a `SourceProtocolException` now.
 - Require a JSON array root in array-mode input, including when object keys are numeric.
 - Close ignored CSV, JSON and XML sinks correctly so later writes are rejected.
 - Reject incompatible defaults when strict mode is enabled after declaration;
@@ -36,6 +38,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Documentation
 
+- `HttpOptions` and `SECURITY.md` say what `timeoutSeconds` limits without ext-curl,
+  and that the size of a response has no limit.
 - State that DataFlow never raises `SourceOpenFailedException` and
   `SinkFlushFailedException`: they are for sources and sinks of your own.
 - `TapStage`: the callback must bear repetition, because a retry or a resumed run

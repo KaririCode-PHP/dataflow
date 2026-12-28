@@ -167,6 +167,18 @@ final class HttpRedirectTest extends TestCase
         $this->read($curl, '/dir/go', new HttpOptions());
     }
 
+    #[DataProvider('transports')]
+    #[Group('fail-closed')]
+    #[Test]
+    public function aTargetWithANullByteIsRefusedAsAFailureOfTheSource(bool $curl): void
+    {
+        $this->server->stop();
+        $this->server = HttpServer::answering("HTTP/1.1 302 Found\r\nLocation: /ec\0ho\r\nContent-Length: 2\r\nConnection: close\r\n\r\n[]");
+
+        $this->expectException(SourceException::class);
+        $this->read($curl, '/', new HttpOptions());
+    }
+
     /** @return array{uri: string, headers: array<string, string>} */
     private function follow(bool $curl, string $location, ?HttpOptions $options = null): array
     {

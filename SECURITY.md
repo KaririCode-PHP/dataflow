@@ -36,6 +36,10 @@ Security-relevant behaviour:
   header you set goes along, so a key in a header such as `X-Api-Key` can
   reach another host: set `allowedHosts` when you send one. With ext-curl the
   rule is libcurl's own, which compares the port and the scheme since 7.83.0.
+- **HTTP time and size.** With ext-curl, `timeoutSeconds` limits the whole
+  request, redirects included. Without it, the limit is for each read, so a
+  server that sends slowly can hold a run for longer. The size of a response is
+  not limited, and each one is held in memory: call only servers you trust.
 - **Logged URLs.** Since 8.0.0 an error message names the source and the
   rule it broke, never the URL, so an API key passed in a URL does not reach
   logs or dead-letter reasons; an HTTP status is typed data on the failure

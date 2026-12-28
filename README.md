@@ -253,6 +253,8 @@ Expected output: `[{"id":1,"total":25}]`.
   allowed ones. Set the list when a URL depends on user input, or when you send a key
   in a header other than `Authorization` and `Cookie`: a redirect to another host still
   carries it ([Security policy](SECURITY.md)).
+- The size of an HTTP response has no limit, and without ext-curl `timeoutSeconds`
+  limits each read instead of the whole request.
 - CSV formula escaping is off. Turn on `escapeFormulas` for files that people open in
   a spreadsheet.
 

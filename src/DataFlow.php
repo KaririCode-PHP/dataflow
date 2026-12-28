@@ -10,13 +10,12 @@ use KaririCode\DataFlow\Core\Pipeline\BatchPipeline;
 use KaririCode\DataFlow\Core\Pipeline\PipelineBuilder;
 
 /**
- * Façade and entry point for KaririCode\DataFlow.
+ * Starts an import, export or transformation: a pipeline that reads
+ * records from a source, passes them through stages and writes them to a
+ * sink.
  *
- * DataFlow provides a single static entry point for creating and
- * running pipelines, hiding the wiring of BatchPipeline and PipelineBuilder
- * from application code.
- *
- * Preconditions: none.
+ * Preconditions: a pipeline needs a source and a sink before it runs
+ * (DF_5100, DF_5101).
  *
  * Thread-safety: stateless static entry points.
  *

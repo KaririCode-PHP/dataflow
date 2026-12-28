@@ -151,7 +151,9 @@ $result->resumedFromIndex;  // last durably flushed source index of that run
 The executor skips records up to the saved index, saves the last source index
 after every flushed batch (atomic write + rename) and clears the checkpoint on
 success. Delivery is **at-least-once**: records after the last save are
-re-emitted, so pair it with an append-mode or idempotent sink. A checkpoint
+re-emitted. Open a file sink with `SaveMode::Append`: the default,
+`SaveMode::Overwrite`, empties the file when the run resumes, and the
+records before the checkpoint are lost. A checkpoint
 cannot be combined with GroupBy/Sort (rejected at build time, `DF_5104`).
 
 ### Lifecycle observers

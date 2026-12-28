@@ -145,6 +145,9 @@ Each bridge is optional, and you install only the package it uses.
 - **Container** — `DataFlowServiceProvider` registers the pipeline builder;
   kariricode/framework 6.1 finds it through `composer.json`
   ([Configuration](docs/how-to/execution-and-recovery.md#configuration)).
+- **Metadata** — the `DataPipeline` and `PipelineStage` attributes name and describe a
+  class for your own registry or container; DataFlow does not read them
+  ([SPEC-001](docs/spec/SPEC-001-dataflow.md)).
 - **Your own parts** — implement `Source`, `Stage`, `Sink`, `Aggregation` or
   `PipelineObserver` ([Custom components](docs/how-to/custom-components.md)).
 
@@ -228,9 +231,11 @@ Expected output: `[{"id":1,"total":25}]`.
 - The error policy covers records and stages, and the retry covers stages. A source that cannot be read, or
   a sink that cannot write a record, stops the run. Output already written stays:
   there is no rollback.
-- A checkpoint can write a record twice, so use an appending or idempotent sink. It
-  cannot be combined with GroupBy or Sort (code 5104) and needs a source that yields
-  the same order in every run.
+- A resumed run opens its sink again: with the default `SaveMode::Overwrite` a file
+  loses what the first run wrote, so use `SaveMode::Append`, and do not pair a
+  checkpoint with `XmlSink`, which cannot append. Records after the last checkpoint
+  can then appear twice. A checkpoint cannot be combined with GroupBy or Sort (code
+  5104) and needs a source that yields the same order in every run.
 
 **Memory and time**
 

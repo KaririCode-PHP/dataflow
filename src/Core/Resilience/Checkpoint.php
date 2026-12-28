@@ -26,7 +26,9 @@ use KaririCode\DataFlow\Exception\PipelineException;
  * truncated checkpoint.
  *
  * Preconditions: the storage directory exists and is writable (DF_5105
- * otherwise).
+ * otherwise); a file sink opens with SaveMode::Append, because the default
+ * Overwrite empties the file on resume and loses the records before the
+ * checkpoint.
  *
  * Thread-safety: file-backed: one writer per pipeline name and directory;
  * concurrent runs with the same name overwrite each other.

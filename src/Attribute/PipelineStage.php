@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace KaririCode\DataFlow\Attribute;
 
 /**
- * Mark a class as a named pipeline stage for auto-registration.
+ * Names a stage class and gives it a priority, for the application's own
+ * registry or container.
  *
  * Preconditions: none; declarative metadata read through reflection.
  *
@@ -29,9 +30,8 @@ namespace KaririCode\DataFlow\Attribute;
  * assert($attribute->newInstance()->priority === 10);
  * ```
  *
- * Metadata only: DataFlow never reads this attribute at runtime. It is
- * consumed by ecosystem tooling (kariricode/class-discovery, DI
- * registration) to locate and describe pipeline classes.
+ * Metadata only: DataFlow never reads this attribute, so the attribute
+ * alone registers nothing.
  *
  * References: SPEC-001 §3 (contracts and attributes).
  *

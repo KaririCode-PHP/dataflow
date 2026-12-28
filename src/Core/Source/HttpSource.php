@@ -32,8 +32,9 @@ use KaririCode\DataFlow\Exception\SourceProtocolException;
  * --------
  * - Only http:// and https:// URLs are accepted, including redirects
  *   (at most 5), so the fallback stream wrapper can never read file://.
- * - Error messages carry the URL without query string or credentials:
- *   API keys passed as query parameters never reach logs or DLQ reasons.
+ *   With an allow-list in HttpOptions, redirects are not followed.
+ * - Error messages name the host and never the URL: API keys passed as
+ *   query parameters never reach logs or dead-letter reasons.
  *
  * Uses ext-curl when available, the http stream wrapper otherwise. Items
  * that are not arrays are wrapped as ['value' => $item].

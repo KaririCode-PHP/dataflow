@@ -25,7 +25,8 @@ use KaririCode\DataFlow\Core\Schema\PipelineSchema;
 use KaririCode\DataFlow\ValueObject\TraceId;
 
 /**
- * Fluent, immutable builder for PipelineDefinition.
+ * Describes a pipeline step by step (source, schema, stages, sink, error
+ * policy and recovery) and builds the PipelineDefinition that a run executes.
  *
  * Every method returns a modified clone; the receiver never changes, so a
  * partially configured builder can be shared and branched safely. Invalid

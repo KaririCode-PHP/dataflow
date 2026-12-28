@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace KaririCode\DataFlow\Attribute;
 
 /**
- * Mark a class as a data pipeline definition.
+ * Names and describes a class that defines a data pipeline, for the
+ * application's own registry or container.
  *
- * Used by the DataFlowServiceProvider and ClassDiscovery integration
- * to auto-register pipeline definitions.
+ * Metadata only: DataFlow and DataFlowServiceProvider never read it, so
+ * the attribute alone registers nothing.
  *
  * Preconditions: none; declarative metadata read through reflection.
  *

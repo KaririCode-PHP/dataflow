@@ -10,8 +10,9 @@ composer security    # validate, audit of both locks, secret scan, group securit
 ```
 
 [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`)
-installs the tools and runs this repository's configs (ADR-020). Install
-1.14.0 and check it against its published SHA-256. Mutation testing needs
+installs the tools and runs this repository's configs (ADR-020). Install once
+the release that [ci.yml](.github/workflows/ci.yml) pins by version and
+SHA-256. Mutation testing needs
 pcov or Xdebug. `php bench/run.php [records]` reproduces the performance
 table of SPEC-001 §18; run it on an otherwise idle machine.
 

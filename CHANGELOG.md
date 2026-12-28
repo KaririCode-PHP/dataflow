@@ -16,6 +16,11 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Reject incompatible defaults when strict mode is enabled after declaration;
   preserve the untouched input record and report the schema violation.
 
+### Documentation
+
+- The README opens with what the library is for, its use cases and its feature
+  families (Specification 4.11.0 §17.2, E-101).
+
 ### Tests
 
 - Extend aggregation, stage, JSON input, sink lifecycle, recovery and cache contract coverage.

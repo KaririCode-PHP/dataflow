@@ -15,12 +15,13 @@ Start with the [README tutorial](../README.md#usage). The task-oriented guides b
 ## Reference and design records
 
 - [Error codes and exception families](reference/errors.md)
-- [Current candidate evidence](quality/EXCEPTION-3-COMPATIBILITY.md)
+- [Exception 3 compatibility](quality/EXCEPTION-3-COMPATIBILITY.md): what was measured with kariricode/exception 2.x and 3.x
 
 | Document | Content |
 |----------|---------|
-| [SPEC-001](spec/SPEC-001-dataflow.md) | Specification 6.0.0: contracts, settings, execution model, failure routing and retries, schema, stages, sources, sinks, resilience, observability, error model, measured gates and performance, file inventory |
+| [SPEC-001](spec/SPEC-001-dataflow.md) | Component specification, written for version 6.0.0: contracts, settings, execution model, failure routing and retries, schema, stages, sources, sinks, resilience, observability, error model, measured gates and performance, file inventory |
 | [QD-V480-COMPLIANCE](quality/QD-V480-COMPLIANCE.md) | Measured gate results against Specification 4.8.1 |
+| [QD-V460-COMPLIANCE](quality/QD-V460-COMPLIANCE.md) | Measured gate results against Specification 4.6.0, for version 7.0.0 |
 | [QD-V433-COMPLIANCE](quality/QD-V433-COMPLIANCE.md) | KaririCode Spec V4.3.3 compliance: every gate measured, every judgment call |
 | [ADR-001](adr/ADR-001-immutable-record.md) | Immutable DataRecord as the pipeline unit |
 | [ADR-002](adr/ADR-002-generator-streaming.md) | Generator-backed streaming (O(1) memory) |

@@ -28,8 +28,8 @@ new TransformerBridge($transformer, ['tag' => ['snake_case']])
 // Normalise fields via kariricode/normalizer
 NormalizerBridge::normalize($normalizer, ['date' => ['datetime']])
 
-// Hydrate array -> object or extract object -> array
-new MapperBridge($mapper, UserEntity::class)            // object → object (ADR-017)
+// Map one object to another; rows and objects are below (ADR-017)
+new MapperBridge($mapper, UserEntity::class)
 ```
 
 > **Rows and objects (ADR-017).** A row becomes an object at the boundary,

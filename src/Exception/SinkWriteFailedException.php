@@ -35,7 +35,7 @@ use KaririCode\Exception\RuntimeException;
  * use KaririCode\DataFlow\Exception\SinkWriteFailedException;
  *
  * $sink = BranchSink::pairs([
- *     [static fn(): bool => throw new RuntimeException('rule service down'), new ArraySink()],
+ *     [static fn(): bool => intdiv(1, 0) === 0, new ArraySink()],   // a predicate that fails
  * ]);
  * try {
  *     $sink->write(new ImmutableRecord(0, ['id' => 1]));

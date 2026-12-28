@@ -236,7 +236,8 @@ Expected output: `[{"id":1,"total":25}]`.
   beginning after a crash ([ADR-023](docs/adr/ADR-023-resumed-runs-keep-their-output.md)).
 - A checkpoint needs a source that yields the same order in every run, and cannot be
   combined with GroupBy or Sort (code 5104). Delete it when you change the source or the
-  stages. A sink of your own must keep its earlier output when it is opened again.
+  stages, or replace the output file by hand. A sink of your own must keep its earlier
+  output when it is opened again.
 - `XmlSink` stops the run at a character that XML excludes, such as a null byte, or a
   text that is not UTF-8. Clean such input in a stage before it.
 

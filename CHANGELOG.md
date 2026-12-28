@@ -35,15 +35,18 @@ Versions follow [Semantic Versioning](https://semver.org/).
   every `SaveMode` of `CsvSink` and `JsonSink`. Before, `Overwrite` (the default)
   emptied the file and lost the rows before the checkpoint, `IgnoreIfExists` dropped
   the rows after it, and `ErrorIfExists` stopped every resumed run. A CSV file without
-  a header row keeps the columns of the earlier run. A checkpoint that 8.1.1 left with
-  `IgnoreIfExists` does not say whether the file is the output of that run, so the file
-  stays as it is: to write it whole, delete the file and the checkpoint.
+  a header row keeps the columns of the earlier run.
 - A run with a checkpoint and an `XmlSink`, also inside a `BranchSink`, starts from the
   beginning after a crash. Before, it replaced the document and wrote only the
   remaining records.
 - A checkpoint belongs to the file it was saved for. When the sink has another path, or
   the file has lost rows, the run starts from the beginning under its `SaveMode`
   instead of writing only the remaining rows.
+- A checkpoint that 8.1.1 left does not name its file. The next run goes on in the CSV or
+  JSON Lines file that it finds. When that file is gone, the new one lacks the rows before
+  the checkpoint, as with 8.1.1. With `IgnoreIfExists`, an existing file stays as it is and
+  a missing one is written whole. To be sure of a whole file, delete the file and the
+  checkpoint before the first run with 8.2.0.
 - A run that crashed before its first checkpoint left a partial file, which
   `IgnoreIfExists` then ignored and `ErrorIfExists` refused. The next run with the same
   checkpoint writes that file again.
@@ -59,6 +62,27 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Reject incompatible defaults when strict mode is enabled after declaration;
   preserve the untouched input record and report the schema violation.
 
+### Changed
+
+- **`kariricode/exception` ^3.0 is required.** 2.x is no longer accepted, because its support ends.
+  Exception 3.0 changes no class, family, code or message of the exceptions of this package. Only code that
+  uses `InvalidCodeBlockException`, `InvalidErrorCodeTableException` or `InvalidFailureException` of
+  `kariricode/exception` may have to change: 3.0 replaces the last two by six classes, and every one is
+  built by a named constructor. See its
+  [upgrade guide](https://github.com/KaririCode-PHP/exception/blob/main/UPGRADE.md#upgrading-from-2x-to-30).
+- While `IgnoreIfExists` leaves an existing file alone, no checkpoint is saved. After a crash the run
+  starts from the beginning, for every sink of a `BranchSink`: one with `Append` beside it gets its rows
+  again. 8.1.1 saved a checkpoint and skipped those records.
+- The tests that expect a refusal form the PHPUnit group `fail-closed`, which
+  `composer security` runs.
+- Adopt KaririCode DevKit 1.15.0 and its first-party cognitive
+  complexity checks (Specification 4.10.1, E-099), replacing the abandoned
+  external rule. CI PHAR pins and the tool lock are updated; the analysis
+  scope and complexity limits are unchanged.
+- The package declares KaririCode Specification 4.11.0 (`extra.kariricode.spec`), and its quality
+  record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md). CI runs the gates with
+  KaririCode DevKit 1.15.0, pinned by version and SHA-256.
+
 ### Documentation
 
 - `HttpOptions` and `SECURITY.md` say what `timeoutSeconds` limits without ext-curl,
@@ -70,27 +94,11 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - SPEC-001 describes the 8.x releases.
 - The README opens with what the library is for, its use cases and its feature
   families (Specification 4.11.0 §17.2, E-101).
+- Streamline the README around a runnable tutorial; move advanced recipes, migration and exception details to dedicated guides.
 
 ### Tests
 
 - Extend aggregation, stage, JSON input, sink lifecycle, recovery and cache contract coverage.
-
-### Changed
-
-- **`kariricode/exception` ^3.0 is required.** 2.x is no longer accepted, because its support ends. The
-  exceptions of this package keep their classes, families, codes and messages. Only code that builds
-  one of the seven concrete exceptions of `kariricode/exception` itself has to change: see its
-  [upgrade guide](https://github.com/KaririCode-PHP/exception/blob/main/UPGRADE.md#upgrading-from-2x-to-30).
-- The tests that expect a refusal form the PHPUnit group `fail-closed`, which
-  `composer security` runs.
-- Streamline the README around a runnable tutorial; move advanced recipes, migration and exception details to dedicated guides.
-- Adopt KaririCode DevKit 1.15.0 and its first-party cognitive
-  complexity checks (Specification 4.10.1, E-099), replacing the abandoned
-  external rule. CI PHAR pins and the tool lock are updated; the analysis
-  scope and complexity limits are unchanged.
-- The package declares KaririCode Specification 4.11.0 (`extra.kariricode.spec`), and its quality
-  record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md). CI runs the gates with
-  KaririCode DevKit 1.15.0, pinned by version and SHA-256.
 
 ## [8.1.1] - 2026-12-20
 

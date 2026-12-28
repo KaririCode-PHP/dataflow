@@ -7,6 +7,7 @@ namespace KaririCode\DataFlow\Tests\Unit\Core\Source;
 use KaririCode\DataFlow\Exception\SourceException;
 use KaririCode\DataFlow\Core\Source\JsonSource;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -127,6 +128,7 @@ final class JsonSourceTest extends TestCase
         iterator_to_array($source->cursor(), false);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function arrayModeRejectsMalformedDocument(): void
     {
@@ -144,6 +146,7 @@ final class JsonSourceTest extends TestCase
     }
 
     #[DataProvider('nonArrayRoots')]
+    #[Group('fail-closed')]
     #[Test]
     public function arrayModeRejectsRootsThatAreNotJsonArrays(string $content): void
     {

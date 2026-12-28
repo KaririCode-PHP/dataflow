@@ -47,13 +47,24 @@ Security-relevant behaviour:
 - **XML source.** `XmlSource` parses with network access disabled
   (`LIBXML_NONET`) and turns a malformed document into `SourceException`
   (DF_5121) instead of a truncated stream.
-- **CSV sink.** Formula escaping (`escapeFormulas: true`) prefixes cells that
-  start with `=`, `+`, `-` or `@`, against CSV injection when a spreadsheet
-  opens the file. It is off by default: turn it on for files people open.
+- **CSV and JSON sources.** A line that does not parse becomes a dead letter
+  and never a record. Duplicate CSV headers, or a JSON document whose root is
+  not an array, stop the run.
+- **CSV sink.** Formula escaping (`escapeFormulas: true`) puts a `'` before a
+  cell that is not a number and starts with `=`, `+`, `-`, `@`, a tab, a
+  carriage return or a null byte, against CSV injection when a spreadsheet
+  opens the file. It is off by default: turn it on for files people open. It
+  does not change the header row, so do not take field names from user input.
+- **XML sink.** A field name never becomes markup: an invalid element name is
+  written as the `key` attribute of an `item`, and an invalid attribute name
+  refuses the record.
 - **Files.** Sinks and the checkpoint write the paths you give them; the
   checkpoint writes a temporary file and renames it, so a crash never
-  leaves it half written. Do not take paths from user input.
+  leaves it half written. Characters of its name other than letters, digits,
+  `_` and `-` become `_`, so the name cannot leave the directory. Do not take
+  paths from user input.
 
 ASVS 5.0 level 2 is declared in `composer.json`; the requirements above map
 to V1 (encoding and injection), V5 (file handling) and V12/V13 (outbound
-requests). Quality status: the CI gates of each release.
+requests). Quality status: the CI gates of each release. The tests that attack
+these controls and expect a refusal run with `kcode test --group=fail-closed`.

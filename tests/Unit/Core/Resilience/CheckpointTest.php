@@ -6,6 +6,7 @@ namespace KaririCode\DataFlow\Tests\Unit\Core\Resilience;
 
 use KaririCode\DataFlow\Core\Resilience\Checkpoint;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\DataProvider;
 use KaririCode\DataFlow\Exception\CheckpointFailedException;
@@ -107,6 +108,7 @@ final class CheckpointTest extends TestCase
         self::assertSame(-1, $reloaded->resumeFrom());
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function failedPersistenceDoesNotAdvanceInMemoryState(): void
     {

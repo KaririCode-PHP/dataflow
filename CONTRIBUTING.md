@@ -6,7 +6,7 @@
 composer install     # the runtime, from composer.lock (Packagist only)
 kcode init           # the toolchain pinned in devkit.php, into .kcode/
 composer check       # cs-check, phpstan, psalm, complexity, the four suites, mutation
-composer security    # validate, audit of both locks, secret scan, group security
+composer security    # validate, audit of both locks, secret scan, groups security and fail-closed
 ```
 
 [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`)
@@ -26,7 +26,7 @@ table of SPEC-001 §18; run it on an otherwise idle machine.
 | `composer test` | PHPUnit: unit, integration (with the regressions in `tests/Integration/Regression`), conformance | green |
 | `composer test-conformance` | PHPUnit: conformance | green (includes nesting ≤ 3) |
 | `composer psalm` | Psalm, errorLevel 1 | 0 errors |
-| `composer security` | `composer validate --strict`, `composer audit` of both locks, secret scan, PHPUnit group `security` | green |
+| `composer security` | `composer validate --strict`, `composer audit` of both locks, secret scan, PHPUnit groups `security` and `fail-closed` (hostile input that must end in a refusal; alone: `kcode test --group=fail-closed`) | green, at least one test per group |
 | `composer mutation` | Infection | MSI ≥ 80 % and covered MSI ≥ 80 % |
 | `composer perf-cachegrind` | `kcode perf:cachegrind`, Valgrind | each lane of `devkit.php` within 1 % of `tools/quality/devkit-instructions.json` (§13.4); CI has no Valgrind, so run it where it is installed |
 | `composer sbom` | `kcode sbom` | CycloneDX 1.5 SBOM of `composer.lock` in `sbom.cdx.json` |
@@ -65,7 +65,8 @@ signed tags (`git tag -s`). Measured results and every judgment call live in
   PSR-16 (ADR-019); otherwise duck typing checked in the constructor
   (ADR-005). DataFlow ships no `RetryPolicy` of its own.
 - Every bug fix ships with a regression test in `tests/Integration/Regression`;
-  security-relevant tests carry `#[Group('security')]`.
+  security-relevant tests carry `#[Group('security')]`, and those that inject
+  hostile input and expect a refusal also `#[Group('fail-closed')]`.
 - Architectural decisions go in `docs/adr/` (Context → Decision →
   Alternatives Considered → Consequences → References).
 

@@ -102,6 +102,7 @@ final class SourcesAndSinksTest extends TestCase
         self::assertSame([['id' => '1', 'name' => 'a'], ['id' => '2', 'name' => 'b']], array_map(static fn($r) => $r->payload(), $records));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function csvSourceRejectsDuplicateHeaders(): void
     {
@@ -132,6 +133,7 @@ final class SourcesAndSinksTest extends TestCase
         self::assertStringContainsString('line 2', $records[1]->deadLetterReason() ?? '');
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function jsonArrayModeRequiresListRoot(): void
     {
@@ -147,6 +149,7 @@ final class SourcesAndSinksTest extends TestCase
         self::assertSame(['@id' => '7', 'd' => 'a <b>', 't' => ['i' => '', '#text' => 'xy']], $records[0]->payload());
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function xmlSourceFailsLoudlyOnMalformedDocument(): void
     {
@@ -206,6 +209,7 @@ final class SourcesAndSinksTest extends TestCase
         new CachedSource(new GeneratorSource(static fn(): array => []), $cache);
     }
 
+    #[Group('fail-closed')]
     #[Group('security')]
     #[Test]
     public function httpSourceRejectsNonHttpSchemes(): void

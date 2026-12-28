@@ -49,6 +49,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The tests that expect a refusal form the PHPUnit group `fail-closed`, which
+  `composer security` runs.
 - Streamline the README around a runnable tutorial; move advanced recipes, migration and exception details to dedicated guides.
 - Adopt the admitted KaririCode DevKit 1.14.0 and its first-party cognitive
   complexity checks (Specification 4.10.1, E-099), replacing the abandoned

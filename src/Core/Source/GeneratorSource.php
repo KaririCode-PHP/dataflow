@@ -16,12 +16,12 @@ use KaririCode\DataFlow\Exception\SourceConfigurationException;
  * ImmutableRecord with sequential indices by DataCursor.
  *
  * Preconditions: the factory returns an iterable on every call (DF_5123); it
- * is called on each open(), so every run gets a fresh generator.
+ * is called for each cursor, so every run gets a fresh generator.
  *
  * Thread-safety: calls its factory for every cursor; the factory decides its
  * own thread-safety.
  *
- * Side effects: open() calls the factory, so whatever the factory does
+ * Side effects: cursor() calls the factory, so whatever the factory does
  * happens then.
  *
  * ARFA 1.3 P2 (Reactive Flow Composition), P4 (Protocol Agnosticism).

@@ -214,7 +214,7 @@ Sum, Avg, Min, Max and Collect (SQL / Spark `collect_list` semantics).
 | Source | Memory | Notes |
 |--------|--------|-------|
 | ArraySource | O(N) (caller's array) | sequential indices for any keys |
-| GeneratorSource | O(1) | factory called on every `open()`; any iterable |
+| GeneratorSource | O(1) | factory called for every cursor; any iterable |
 | CsvSource `(path, CsvDialect, skipRows)` | O(1) | RFC 4180 (escape ''), BOM stripped, blank lines skipped, width mismatch → poison record, duplicate headers → DF_5121 |
 | JsonSource (JSONL) | O(1) | invalid line → poison record; BOM ignored |
 | JsonSource (array mode) | O(file) | root must be a JSON list |

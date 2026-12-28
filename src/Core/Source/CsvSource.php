@@ -37,8 +37,8 @@ use KaririCode\DataFlow\Exception\SourceException;
  * Thread-safety: opens its file when the cursor is consumed and closes it when
  * the cursor ends; one run at a time per instance.
  *
- * Side effects: open() opens the file; iterating the cursor reads it;
- * close() releases the handle.
+ * Side effects: open() checks that the file exists; iterating the cursor
+ * opens it, reads it and closes it.
  *
  * ARFA 1.3 P4 (Protocol Agnosticism).
  *

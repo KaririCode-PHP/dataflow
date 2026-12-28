@@ -27,5 +27,5 @@ $headers = array_change_key_case(getallheaders());
 
 echo json_encode([[
     'uri'     => $_SERVER['REQUEST_URI'],
-    'headers' => array_intersect_key($headers, ['authorization' => 1, 'cookie' => 1, 'x-api-key' => 1]),
+    'headers' => array_intersect_key($headers, ['authorization' => 1, 'cookie' => 1, 'x-api-key' => 1, 'x-cookie' => 1]),
 ]]);

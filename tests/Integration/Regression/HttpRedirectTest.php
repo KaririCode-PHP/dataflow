@@ -75,6 +75,15 @@ final class HttpRedirectTest extends TestCase
 
     #[DataProvider('transports')]
     #[Test]
+    public function aHeaderThatOnlyEndsLikeACredentialStillGoesAlong(bool $curl): void
+    {
+        $received = $this->follow($curl, 'http://localhost:{port}/other', new HttpOptions(headers: ['X-Cookie' => 'c']));
+
+        self::assertSame(['x-cookie' => 'c'], $received['headers']);
+    }
+
+    #[DataProvider('transports')]
+    #[Test]
     public function theNameOfAHostIsComparedWithoutItsCase(bool $curl): void
     {
         $target   = rawurlencode("HTTP://LOCALHOST:{$this->server->port}/v2");

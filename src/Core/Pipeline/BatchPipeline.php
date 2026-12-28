@@ -608,11 +608,17 @@ final class BatchPipeline implements Pipeline
     /** Nothing is saved while a sink ignores its records: there is no output to resume. */
     private function saveCheckpoint(): void
     {
+        $checkpoint = $this->recovery->checkpoint;
+
+        if ($checkpoint === null) {
+            return;
+        }
+
         $sink     = $this->def->sink;
         $position = $sink instanceof CheckpointAwareSink ? $sink->position() : [];
 
         if ($position !== null) {
-            $this->recovery->checkpoint?->saveWithPosition($this->lastSourceIndex, $position);
+            $checkpoint->saveWithPosition($this->lastSourceIndex, $position);
         }
     }
 

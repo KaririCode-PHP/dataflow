@@ -94,11 +94,14 @@ final class JsonSink implements CheckpointAwareSink
         return $this->ignored ? null : $this->file->position();
     }
 
-    /** An empty position is that of an earlier release, which did not name the file. */
+    /**
+     * An empty position is that of an earlier release, which did not name the file. That release saved one
+     * also while it left an existing file alone, so such a file is not taken for the output of the run.
+     */
     #[\Override]
     public function canResume(array $position): bool
     {
-        return $position === [] || $this->file->holds($position);
+        return $position === [] ? $this->saveMode !== SaveMode::IgnoreIfExists : $this->file->holds($position);
     }
 
     /** The checkpoint exists because an earlier run wrote this file: every SaveMode appends to it. */
@@ -109,6 +112,7 @@ final class JsonSink implements CheckpointAwareSink
         $this->openAs(SaveMode::Append);
     }
 
+    /** A file that is shorter than the checkpoint says is not what the run left: the SaveMode decides. */
     #[\Override]
     public function restart(array $position): void
     {
@@ -118,7 +122,7 @@ final class JsonSink implements CheckpointAwareSink
             return;
         }
 
-        $this->openAs($this->file->matches($position) ? SaveMode::Overwrite : $this->saveMode);
+        $this->openAs($this->file->holds($position) ? SaveMode::Overwrite : $this->saveMode);
     }
 
     private function openAs(SaveMode $mode): void

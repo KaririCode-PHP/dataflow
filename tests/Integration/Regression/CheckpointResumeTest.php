@@ -29,6 +29,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -322,7 +323,50 @@ final class CheckpointResumeTest extends TestCase
         }
     }
 
-    #[DataProvider('modesThatWriteANewFile')]
+    /** @return iterable<string, array{Sink, string}> */
+    private function protectedSinks(): iterable
+    {
+        foreach ([SaveMode::ErrorIfExists, SaveMode::IgnoreIfExists] as $mode) {
+            yield 'csv ' . $mode->name => [new CsvSink($this->path("{$mode->name}.csv"), $mode), "{$mode->name}.csv"];
+            yield 'json ' . $mode->name => [new JsonSink($this->path("{$mode->name}.jsonl"), saveMode: $mode), "{$mode->name}.jsonl"];
+            yield 'xml ' . $mode->name => [new XmlSink($this->path("{$mode->name}.xml"), saveMode: $mode), "{$mode->name}.xml"];
+        }
+    }
+
+    #[Group('fail-closed')]
+    #[Test]
+    public function aShorterFileInThePlaceOfTheOutputIsKeptWhenItsSaveModeProtectsIt(): void
+    {
+        foreach ($this->protectedSinks() as $case => [$sink, $name]) {
+            $this->interrupted($sink);
+            file_put_contents($this->path($name), 'x');
+
+            try {
+                $this->completed($sink);
+                self::assertStringEndsWith('IgnoreIfExists', $case, 'ErrorIfExists refuses a file that is not the output of the run');
+            } catch (SinkIoFailedException) {
+                self::assertStringEndsWith('ErrorIfExists', $case);
+            }
+
+            self::assertSame('x', $this->read($name), $case);
+            $this->checkpoint()->reset();
+        }
+    }
+
+    #[Group('fail-closed')]
+    #[Test]
+    public function aCheckpointOfAnEarlierReleaseAppendsNothingToAFileThatIsToBeIgnored(): void
+    {
+        file_put_contents($this->path('out.csv'), "id\nforeign\n");
+        file_put_contents($this->checkpoint()->path(), '{"index":1,"pipeline":"job","ts":1}');
+
+        $this->completed(new CsvSink($this->path('out.csv'), SaveMode::IgnoreIfExists));
+
+        self::assertSame("id\nforeign\n", $this->read('out.csv'));
+    }
+
+    #[TestWith([SaveMode::Overwrite])]
+    #[TestWith([SaveMode::Append])]
     #[Test]
     public function aFileThatLostRowsOfTheCheckpointIsWrittenAgain(SaveMode $mode): void
     {

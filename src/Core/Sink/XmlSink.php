@@ -162,11 +162,14 @@ final class XmlSink implements CheckpointAwareSink
         throw SinkConfigurationException::appendUnsupported($this->name());
     }
 
-    /** The document that the interrupted run left cut is no document to keep. */
+    /**
+     * The document that the interrupted run left cut is no document to keep. A file that is shorter than the
+     * checkpoint says is not that document: the SaveMode decides.
+     */
     #[\Override]
     public function restart(array $position): void
     {
-        $this->openAs($this->file->matches($position) && $this->saveMode !== SaveMode::Append ? SaveMode::Overwrite : $this->saveMode);
+        $this->openAs($this->file->holds($position) && $this->saveMode !== SaveMode::Append ? SaveMode::Overwrite : $this->saveMode);
     }
 
     #[\Override]

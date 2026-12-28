@@ -1,5 +1,22 @@
 # DataFlow documentation index
 
+Start with the [README tutorial](../README.md#usage). The task-oriented guides below expand on it.
+
+## How-to guides
+
+- [Process data](how-to/process-data.md)
+- [Sources and sinks](how-to/sources-and-sinks.md)
+- [Stages and schemas](how-to/stages-and-schema.md)
+- [Execution and recovery](how-to/execution-and-recovery.md)
+- [Ecosystem integrations](how-to/ecosystem-integrations.md)
+- [Custom components](how-to/custom-components.md)
+- [Upgrade DataFlow](how-to/upgrade.md)
+
+## Reference and design records
+
+- [Error codes and exception families](reference/errors.md)
+- [Current candidate evidence](quality/EXCEPTION-3-COMPATIBILITY.md)
+
 | Document | Content |
 |----------|---------|
 | [SPEC-001](spec/SPEC-001-dataflow.md) | Specification 6.0.0: contracts, settings, execution model, failure routing and retries, schema, stages, sources, sinks, resilience, observability, error model, measured gates and performance, file inventory |

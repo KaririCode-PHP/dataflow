@@ -26,6 +26,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Streamline the README around a runnable tutorial; move advanced recipes, migration and exception details to dedicated guides.
 - Adopt the admitted KaririCode DevKit 1.14.0 and its first-party cognitive
   complexity checks (Specification 4.10.1, E-099), replacing the abandoned
   external rule. CI PHAR pins and the tool lock are updated; the analysis

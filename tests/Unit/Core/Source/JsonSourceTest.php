@@ -93,6 +93,48 @@ final class JsonSourceTest extends TestCase
         self::assertStringStartsWith('json:', $source->name());
     }
 
+    #[Test]
+    public function leadingBomAndBlankLinesDoNotChangeRecordOrder(): void
+    {
+        $path = $this->writeTempFile("\xEF\xBB\xBF{\"id\":1}\n\n{\"id\":2}\n");
+        $source = new JsonSource($path);
+        $source->open();
+        $records = iterator_to_array($source->cursor(), false);
+        self::assertCount(2, $records);
+        self::assertSame(['id' => 1], $records[0]->payload());
+        self::assertSame(1, $records[1]->index());
+        $source->close();
+    }
+
+    #[Test]
+    public function arrayModeIgnoresLeadingBom(): void
+    {
+        $source = new JsonSource($this->writeTempFile("\xEF\xBB\xBF[1,2]"), arrayMode: true);
+        $source->open();
+        $records = iterator_to_array($source->cursor(), false);
+        self::assertSame(1, $records[0]->payload());
+        self::assertSame(2, $records[1]->payload());
+        $source->close();
+    }
+
+    #[Test]
+    public function arrayModeRejectsAnObjectRoot(): void
+    {
+        $source = new JsonSource($this->writeTempFile('{"id":1}'), arrayMode: true);
+        $source->open();
+        $this->expectException(SourceException::class);
+        iterator_to_array($source->cursor(), false);
+    }
+
+    #[Test]
+    public function arrayModeRejectsMalformedDocument(): void
+    {
+        $source = new JsonSource($this->writeTempFile('[1,'), arrayMode: true);
+        $source->open();
+        $this->expectException(SourceException::class);
+        iterator_to_array($source->cursor(), false);
+    }
+
     // ── Helpers ──────────────────────────────────────────────────────────
 
     private function writeTempFile(string $content): string

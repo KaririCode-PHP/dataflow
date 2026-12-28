@@ -9,6 +9,10 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Tests
+
+- Extend aggregation, stage, JSON input and sink lifecycle contract coverage.
+
 ### Dependencies
 
 - Accept published Exception 3.x alongside the existing 2.x range.

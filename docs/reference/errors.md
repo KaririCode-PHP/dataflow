@@ -47,16 +47,21 @@ Every state guard has a query that avoids it: `isRunning()`, `canBuild()`,
 | 5111 | `StageProcessingFailedException` | Runtime | `onRecord()` |
 | 5112 | `StageConfigurationException` | Configuration | `undecoratable()`, `limitBelowOne()`, `capacityBelowOne()`, `noDeduplicationField()`, `expandOnly()`, `noGroupKey()`, `aggregationNotAnAggregation()`, `aggregationOutputsCollide()`, `validatorResultUnsupported()`, `circuitBreakerResultUnsupported()`, `mapperMethodMissing()`, `mapperTargetClassMissing()`, `mapperResultUnsupported()`, `normalizerMethodMissing()`, `denormalizerMissing()`, `objectNormalizerMissing()`, `normalizerResultUnsupported()`, `bridgeResultUnsupported()`, `processorMethodMissing()`, `sanitizerMethodMissing()`, `transformerMethodMissing()`, `validatorMethodMissing()`, `validatorResultUnreadable()` |
 | 5113 | `InvalidRecordException` | Validation | `expansionNotRecords()`, `expanderNotIterable()`, `payloadNotAnArray()`, `payloadNotAnObject()`, `mapperNeedsAnObject()`, `renameWouldOverwrite()`, `violations()` |
-| 5120 | `SourceOpenFailedException` | Runtime | `forSource()` |
+| 5120 | `SourceOpenFailedException` | Runtime | `forSource()`, for a source of yours |
 | 5121 | `SourceReadFailedException` | Runtime | `fromCause()`, `fileNotReadable()`, `fileNotOpened()`, `afterRow()`, `afterLine()`, `duplicateHeader()`, `notAnArray()`, `xmlNotOpened()`, `malformedXml()`, `xmlElementNotExpanded()`, `curlNotInitialised()`, `curlFailed()`, `requestFailed()`, `rateLimitExceeded()` |
 | 5122 | `SourceFileNotFoundException` | NotFound | `atPath()` |
 | 5123 | `SourceConfigurationException` | Configuration | `csvDialectInvalid()`, `timeoutBelowOne()`, `headerHasLineBreak()`, `paginationAmbiguous()`, `maxPagesBelowOne()`, `throttleOutOfRange()`, `ttlBelowOne()`, `cacheKeyNotDerivable()`, `skipRowsNegative()`, `factoryNotIterable()`, `schemeUnsupported()`, `hostNotAllowed()`, `xmlExtensionsMissing()` |
 | 5124 | `CursorExhaustedException` | StateGuard | `currentCalled()` |
 | 5125 | `SourceProtocolException` | Protocol | `paginationStalled()`, `cursorRepeated()`, `invalidJsonBody()`, `statusNotOk()` |
 | 5130 | `SinkWriteFailedException` | Runtime | `forSink()` |
-| 5131 | `SinkFlushFailedException` | Runtime | `forSink()` |
+| 5131 | `SinkFlushFailedException` | Runtime | `forSink()`, for a sink of yours |
 | 5132 | `SinkConfigurationException` | Configuration | `xmlLayoutNamesEmpty()`, `noRoute()`, `routeMalformed()`, `xmlWriterMissing()`, `appendUnsupported()`, `invalidRootElement()` |
 | 5133 | `UnsupportedValueException` | Validation | `ofType()`, `notJsonEncodable()`, `arrayInAttribute()` |
 | 5134 | `SinkNotOpenException` | StateGuard | `named()` |
 | 5135 | `UnwritableRecordException` | Validation | `noRouteMatched()`, `payloadNotAnArray()`, `fieldsNotInHeader()`, `fieldNotWritable()`, `notJsonEncodable()`, `notXmlWritable()` |
 | 5136 | `SinkIoFailedException` | Runtime | `fileExists()`, `fileNotOpened()`, `shortWrite()`, `documentNotFinished()`, `flushFailed()`, `rowNotWritten()`, `headerNotRead()` |
+
+DataFlow itself never raises 5120 and 5131: they are for the `open()` of a source and the
+`flush()` of a sink that you write. The sources of the library fail to open with 5121,
+5122 or 5123, and its file sinks fail to flush with 5136. What your `open()` or `flush()`
+throws leaves `run()` as it is, without a wrapper.

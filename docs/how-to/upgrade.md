@@ -20,12 +20,12 @@ working; code that builds or names a 7.x class changes:
 | `StageRuntimeException::processingFailed()` | `StageProcessingFailedException::onRecord()` |
 | `StageValidationException::recordInvalid()`, DF_5111 | a rule of `InvalidRecordException`, DF_5113, such as `violations()` |
 | `StageConfigurationException::invalidConfiguration()` | a rule of `StageConfigurationException`, such as `limitBelowOne()` |
-| `SourceRuntimeException::openFailed()` | `SourceOpenFailedException::forSource()` |
+| `SourceRuntimeException::openFailed()` | `SourceOpenFailedException::forSource()`, only in sources of your own: DataFlow does not raise it |
 | `SourceRuntimeException::readError()` / `readFailed()` | `SourceReadFailedException::fromCause()`, or a rule such as `afterRow()` |
 | `SourceNotFoundException::fileNotFound()` | `SourceFileNotFoundException::atPath()` |
 | `SourceConfigurationException::invalidConfiguration()` / `cursorExhausted()` | a rule of `SourceConfigurationException` / `CursorExhaustedException::currentCalled()` |
 | `SourceProtocolException::protocolError()` | a rule of `SourceProtocolException`, such as `statusNotOk()` |
-| `SinkRuntimeException::writeFailed()` / `flushFailed()` | `SinkWriteFailedException::forSink()` / `SinkFlushFailedException::forSink()` |
+| `SinkRuntimeException::writeFailed()` / `flushFailed()` | `SinkWriteFailedException::forSink()` / `SinkFlushFailedException::forSink()`, the second only in sinks of your own: DataFlow does not raise it |
 | `SinkRuntimeException::ioFailed()`, DF_5131 | a rule of `SinkIoFailedException`, DF_5136, such as `shortWrite()` |
 | `SinkValidationException::recordRejected()`, DF_5130 | a rule of `UnwritableRecordException`, DF_5135, such as `noRouteMatched()` |
 | `SinkValidationException::unsupportedValue()` | `UnsupportedValueException::ofType()` |

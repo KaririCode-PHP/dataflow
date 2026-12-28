@@ -19,7 +19,7 @@ Start with the [README tutorial](../README.md#usage). The task-oriented guides b
 
 | Document | Content |
 |----------|---------|
-| [SPEC-001](spec/SPEC-001-dataflow.md) | Component specification, written for version 6.0.0: contracts, settings, execution model, failure routing and retries, schema, stages, sources, sinks, resilience, observability, error model, measured gates and performance, file inventory |
+| [SPEC-001](spec/SPEC-001-dataflow.md) | Component specification of the 8.x releases: contracts, settings, execution model, failure routing and retries, schema, stages, sources, sinks, resilience, observability, error model, measured gates and performance, file inventory |
 | [QD-V480-COMPLIANCE](quality/QD-V480-COMPLIANCE.md) | Measured gate results against Specification 4.8.1 |
 | [QD-V460-COMPLIANCE](quality/QD-V460-COMPLIANCE.md) | Measured gate results against Specification 4.6.0, for version 7.0.0 |
 | [QD-V433-COMPLIANCE](quality/QD-V433-COMPLIANCE.md) | KaririCode Spec V4.3.3 compliance: every gate measured, every judgment call |

@@ -36,6 +36,11 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Documentation
 
+- State that DataFlow never raises `SourceOpenFailedException` and
+  `SinkFlushFailedException`: they are for sources and sinks of your own.
+- `TapStage`: the callback must bear repetition, because a retry or a resumed run
+  can call it again for the same record.
+- SPEC-001 describes the 8.x releases.
 - The README opens with what the library is for, its use cases and its feature
   families (Specification 4.11.0 §17.2, E-101).
 

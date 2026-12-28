@@ -1,10 +1,10 @@
-# SPEC-001: KaririCode\DataFlow 6.0
+# SPEC-001: KaririCode\DataFlow 8
 
 **Status:** Accepted
-**Version:** 6.0.0 (2026-11-27)
+**Version:** the 8.x releases (revised 2026-12-28; first written for 6.0.0)
 **Conformance:** ARFA 1.3 **L1 Structural** · KaririCode Spec V4.3.3 · OWASP ASVS 5.0 L2
 **Error codes:** 5100-5199, prefix DF (`DfCode`)
-**Runtime dependencies:** `kariricode/contract ^2.13`, `psr/log ^3.0`, `psr/event-dispatcher ^1.0`, `psr/simple-cache ^3.0` (interfaces only) and `kariricode/exception ^2.0.2` (the family bases; it builds on the contract alone, ADR-021)
+**Runtime dependencies:** `kariricode/contract ^2.13`, `psr/log ^3.0`, `psr/event-dispatcher ^1.0`, `psr/simple-cache ^3.0` (interfaces only) and `kariricode/exception ^2.0.2 || ^3.0` (the family bases; it builds on the contract alone, ADR-021)
 
 ---
 
@@ -12,17 +12,18 @@
 
 DataFlow is a synchronous ETL/streaming pipeline library for PHP 8.4+. A
 pipeline binds one **Source**, an ordered list of **Stages** and one
-**Sink**; records flow as immutable `DataRecord` values. Its only runtime
-dependency is `kariricode/contract`, an interface-only package: coupling to
-other KaririCode components (rate limiter, circuit breaker, retry) goes
-through its ports, as Spec V4.3 requires.
+**Sink**; records flow as immutable `DataRecord` values. It needs
+`kariricode/exception`, which holds the bases of its failures, and packages
+with interfaces only: `kariricode/contract` and three PSR packages. Coupling
+to other KaririCode components (rate limiter, circuit breaker, retry) goes
+through the ports of the contract, as Spec V4.3 requires.
 
 ### 1.1 Conformance level
 
 Spec V4.3 §4 defines **L1 Structural** (P1, P4 and P5 required; PHP-FPM or
 CLI) and **L2 Reactive** (P1–P5 with non-blocking I/O). DataFlow blocks on
 file and cURL I/O, so it declares L1 in `composer.json`
-(`extra.kariricode`: ARFA 1.3 level 1, ASVS 5.0 level 2, spec 4.3.3).
+(`extra.kariricode`: ARFA 1.3 level 1, ASVS 5.0 level 2).
 P3 (adaptive context) requires L2 and is not claimed (ADR-013).
 
 ### 1.2 ARFA principles applied
@@ -60,19 +61,19 @@ source opens; observers, `RunAware` stages and every event receive it.
 
 | Contract | Role |
 |----------|------|
-| `Core\Source` | `open()`, lazy `cursor()` with stable indices, `count(): ?int`, `close()` |
-| `Core\Stage` | `process(DataRecord): StageResult`, `name()` |
+| `Source` | `open()`, lazy `cursor()` with stable indices, `count(): ?int`, `close()` |
+| `Stage` | `process(DataRecord): StageResult`, `name()` |
 | `ExpandingStage` | `expand(DataRecord): list<DataRecord>` (1→N) |
 | `StatefulStage` | `reset()`, called by the executor before every run |
 | `BufferingStage` | extends StatefulStage; `finalize()`, `bufferSize()` |
 | `RunAware` | `beginRun(RunContext)`, called before the first record of every run |
-| `Core\Sink` | `open()`, `write()`, `flush()`, idempotent `close()`, `writtenCount()` |
+| `Sink` | `open()`, `write()`, `flush()`, idempotent `close()`, `writtenCount()` |
 | `DeadLetterRoutingSink` | `routesDeadLetters(): bool`; receives dead letters too |
 | `CheckpointAwareSink` (internal) | `canResume(): bool`, `resume()`; a sink that a resumed run can continue |
 | `PipelineObserver` | `onStart(RunContext)`, `onComplete(RunContext, PipelineResult)`, `onFailure(RunContext, Throwable, int)`; fail-open |
-| `Core\Aggregation` | prototype accumulator: `accumulate()`, `result()`, `reset()`, `outputField()`, `sourceField()` |
+| `Aggregation` | prototype accumulator: `accumulate()`, `result()`, `reset()`, `outputField()`, `sourceField()` |
 | `DataRecord` | `index()`, `payload()`, `tags(): list<string>`, `isDeadLetter()`, `with*()` |
-| `Core\Pipeline` | `run(): PipelineResult`, `definition()`, `isRunning()` |
+| `Pipeline` | `run(): PipelineResult`, `definition()`, `isRunning()` |
 
 ## 4. Value objects and settings
 
@@ -138,7 +139,7 @@ aggregation are not failures); `deadLetterOverflow()` = total − retained.
 | `PipelineException` | halts the run (never retried, never routed) |
 | source / sink exceptions | abort the run |
 
-Retries follow `kariricode/contract` 2.10.0: `shouldRetry($error,
+Retries follow `RetryPolicy` of `kariricode/contract`: `shouldRetry($error,
 $attempt)` decides, `delayMilliseconds($error, $attempt)` sizes the wait,
 and the **executor** waits. `$attempt` counts the calls already made, all
 failed. The policy receives the **original cause** (DataFlow's wrapper is
@@ -275,7 +276,7 @@ dispatcher and meter failures are swallowed (fail-open).
 
 | Bridge | Coupling | Target |
 |--------|----------|--------|
-| RateLimiterBridge, CircuitBreakerBridge, `withRetry(RetryPolicy)` | typed, `kariricode/contract` 2.10.0 | rate limiter, circuit breaker, any retry policy |
+| RateLimiterBridge, CircuitBreakerBridge, `withRetry(RetryPolicy)` | typed, `kariricode/contract` | rate limiter, circuit breaker, any retry policy |
 | ValidatorBridge | duck-typed (ADR-005) | `$isValid`/`$errors` properties (Spec V4.3.3 E-042) or `isValid()`/`getErrors()`/`failedFields()` |
 | SanitizerBridge, TransformerBridge | duck-typed | `sanitizedData` / `transformedData` properties, pre-4.x getters, arrays or `getData()` |
 | NormalizerBridge | duck-typed | `normalize()`/`denormalize()(array $data, array $rules)`; reads `$normalizedData` (4.x) or `getNormalizedData()` (3.1) |
@@ -332,14 +333,14 @@ messages start with the bracketed form):
 | 5111 | `StageProcessingFailedException` | Stage | Runtime | Runtime | `onRecord()` |
 | 5112 | `StageConfigurationException` | Stage | Configuration | Configuration | `undecoratable()`, `limitBelowOne()`, `capacityBelowOne()`, `noDeduplicationField()`, `expandOnly()`, `noGroupKey()`, `aggregationNotAnAggregation()`, `aggregationOutputsCollide()`, `validatorResultUnsupported()`, `circuitBreakerResultUnsupported()`, `mapperMethodMissing()`, `mapperTargetClassMissing()`, `mapperResultUnsupported()`, `normalizerMethodMissing()`, `denormalizerMissing()`, `objectNormalizerMissing()`, `normalizerResultUnsupported()`, `bridgeResultUnsupported()`, `processorMethodMissing()`, `sanitizerMethodMissing()`, `transformerMethodMissing()`, `validatorMethodMissing()`, `validatorResultUnreadable()` |
 | 5113 | `InvalidRecordException` | Stage | Validation | Validation | `expansionNotRecords()`, `expanderNotIterable()`, `payloadNotAnArray()`, `payloadNotAnObject()`, `mapperNeedsAnObject()`, `renameWouldOverwrite()`, `violations()` |
-| 5120 | `SourceOpenFailedException` | Source | Runtime | Runtime | `forSource()` |
+| 5120 | `SourceOpenFailedException` | Source | Runtime | Runtime | `forSource()`, for sources of the application |
 | 5121 | `SourceReadFailedException` | Source | Runtime | Runtime | `fromCause()`, `fileNotReadable()`, `fileNotOpened()`, `afterRow()`, `afterLine()`, `duplicateHeader()`, `notAnArray()`, `xmlNotOpened()`, `malformedXml()`, `xmlElementNotExpanded()`, `curlNotInitialised()`, `curlFailed()`, `requestFailed()`, `rateLimitExceeded()` |
 | 5122 | `SourceFileNotFoundException` | Source | NotFound | NotFound | `atPath()` |
 | 5123 | `SourceConfigurationException` | Source | Configuration | Configuration | `csvDialectInvalid()`, `timeoutBelowOne()`, `headerHasLineBreak()`, `paginationAmbiguous()`, `maxPagesBelowOne()`, `throttleOutOfRange()`, `ttlBelowOne()`, `cacheKeyNotDerivable()`, `skipRowsNegative()`, `factoryNotIterable()`, `schemeUnsupported()`, `hostNotAllowed()`, `xmlExtensionsMissing()` |
 | 5124 | `CursorExhaustedException` | Source | Configuration | StateGuard | `currentCalled()` |
 | 5125 | `SourceProtocolException` | Source | Protocol | Protocol | `paginationStalled()`, `cursorRepeated()`, `invalidJsonBody()`, `statusNotOk()` |
 | 5130 | `SinkWriteFailedException` | Sink | Runtime | Runtime | `forSink()` |
-| 5131 | `SinkFlushFailedException` | Sink | Runtime | Runtime | `forSink()` |
+| 5131 | `SinkFlushFailedException` | Sink | Runtime | Runtime | `forSink()`, for sinks of the application |
 | 5132 | `SinkConfigurationException` | Sink | Configuration | Configuration | `xmlLayoutNamesEmpty()`, `noRoute()`, `routeMalformed()`, `xmlWriterMissing()`, `appendUnsupported()`, `invalidRootElement()` |
 | 5133 | `UnsupportedValueException` | Sink | Validation | Validation | `ofType()`, `notJsonEncodable()`, `arrayInAttribute()` |
 | 5134 | `SinkNotOpenException` | Sink | Configuration | StateGuard | `named()` |
@@ -349,18 +350,19 @@ messages start with the bracketed form):
 ## 17. Spec V4.3.3 compliance
 
 The gates of §29.1 run as composer scripts through KaririCode Devkit
-(ADR-020); measured results and every judgment call are in
-`docs/quality/QD-V433-COMPLIANCE.md`.
+(ADR-020); every judgment call is in `docs/quality/QD-V433-COMPLIANCE.md`.
+The numbers below were measured for 6.0.0 and stay as that record; those of
+8.0 are in `docs/quality/QD-V480-COMPLIANCE.md`.
 
-| Gate | Threshold | Measured (2026-11-27) |
+| Gate | Threshold | Measured for 6.0.0 (2026-11-27) |
 |------|-----------|----------|
-| `phpstan` | level max on `src` and `tools`, cognitive ≤ 15 | 0 errors |
+| `phpstan` | level max on `src`, cognitive ≤ 15 | 0 errors |
 | `cs-check` | PER Coding Style | 0 of 169 files to fix |
 | `complexity` | cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4 | 630 methods, 0 violations, empty baseline |
 | `test` | green | 398 tests (unit 177, integration 27, regression 164, conformance 30) |
 | `test-conformance` | green; C1–C4, families of all 26 factories, `DfCode` against CODE-BLOCKS.md, `#[CoversClass]` targets | 30 tests |
 | `psalm` | errorLevel 1, 0 errors | 0 errors |
-| `security` | validate, audit of both locks, secret scan, security group | valid; no advisories; 0 secrets; 10 tests |
+| `security` | validate, audit of both locks, secret scan, groups `security` and `fail-closed` | valid; no advisories; 0 secrets; 10 tests |
 | `mutation` | MSI ≥ 80 % | 88.19 % (2032 mutants, 100 % covered) |
 | `sbom` (§32) | CycloneDX 1.5 | 5 runtime, 127 development components |
 
@@ -407,8 +409,8 @@ Generated from `src/` (first docblock line of each type).
 | `src/Core/Aggregation/Max.php` | final class | Finds the maximum value of a field across all records in a group |
 | `src/Core/Aggregation/Min.php` | final class | Finds the minimum value of a field across all records in a group |
 | `src/Core/Aggregation/Sum.php` | final class | Sums numeric values of a field across all records in a group |
-| `src/Attribute/DataPipeline.php` | final readonly class | Mark a class as a data pipeline definition |
-| `src/Attribute/PipelineStage.php` | final readonly class | Mark a class as a named pipeline stage for auto-registration |
+| `src/Attribute/DataPipeline.php` | final readonly class | Names and describes a class that defines a data pipeline, for the application's own registry or container |
+| `src/Attribute/PipelineStage.php` | final readonly class | Names a stage class and gives it a priority, for the application's own registry or container |
 | `src/Configuration/CsvDialect.php` | final readonly class | CSV dialect shared by CsvSource and CsvSink: separator, enclosure, escape, header row |
 | `src/Configuration/ExecutionPolicy.php` | final readonly class | How records move through a run: flush cadence, batch size and failure policy |
 | `src/Configuration/HttpOptions.php` | final readonly class | Transport options of HttpSource: timeout, headers and the SSRF host allowlist |
@@ -438,7 +440,7 @@ Generated from `src/` (first docblock line of each type).
 | `src/Core/PipelineResult.php` | final readonly class | Immutable summary of one pipeline run |
 | `src/Core/RunContext.php` | final readonly class | Identity of one execution of a pipeline definition: trace id, definition, start |
 | `src/Core/StageResult.php` | final readonly class | Immutable outcome of a single stage execution |
-| `src/DataFlow.php` | final class | Façade and entry point for KaririCode\DataFlow |
+| `src/DataFlow.php` | final class | Starts an import, export or transformation: a pipeline that reads records from a source, passes them through stages and writes them to a sink |
 | `src/PipelineRunnerProxy.php` | final readonly class | Immutable fluent façade over PipelineBuilder with build() and run() terminals |
 | `src/Enum/ErrorKind.php` | enum | Failure class of a DataFlow exception, following the KaririCode Spec V4.3 §8.1 taxonomy |
 | `src/Enum/ErrorPolicy.php` | enum | Policy applied when a stage throws an exception |
@@ -495,8 +497,8 @@ Generated from `src/` (first docblock line of each type).
 | `src/Integration/TransformerBridge.php` | final class | Stage adapter for kariricode/transformer (duck-typed, ADR-008) |
 | `src/Integration/ValidatorBridge.php` | final class | Stage adapter for kariricode/validator rule sets (duck-typed, ADR-008) |
 | `src/Core/Pipeline/BatchPipeline.php` | final class | Synchronous executor of a PipelineDefinition: one source, a stage chain, one sink |
-| `src/Core/Pipeline/PipelineBuilder.php` | final class | Fluent, immutable builder for PipelineDefinition |
-| `src/Provider/DataFlowServiceProvider.php` | final class | Service provider for dependency injection container registration |
+| `src/Core/Pipeline/PipelineBuilder.php` | final class | Describes a pipeline step by step (source, schema, stages, sink, error policy and recovery) and builds the PipelineDefinition that a run executes |
+| `src/Provider/DataFlowServiceProvider.php` | final class | Makes a new PipelineBuilder available from the application's container |
 | `src/Core/Resilience/Checkpoint.php` | final class | Durable progress marker enabling at-least-once resumption of a pipeline |
 | `src/Core/Resilience/DeadLetterQueue.php` | final class | Bounded in-memory queue of dead-lettered records for one run |
 | `src/Core/Schema/PipelineSchema.php` | final readonly class | Declarative payload contract validated before the first stage |
@@ -540,5 +542,5 @@ Generated from `src/` (first docblock line of each type).
 ## 20. Roadmap
 
 - L2 Reactive: a Fiber/event-loop executor with non-blocking sources.
-- A contract family for state guards: DataFlow follows the async stack's
-  reading (Configuration), proposed for kariricode/contract 2.12.
+- A contract family for state guards: kariricode/contract has none, so
+  DataFlow follows the async stack's reading (Configuration, ADR-019).

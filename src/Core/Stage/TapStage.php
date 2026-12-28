@@ -21,15 +21,14 @@ use KaririCode\DataFlow\Core\StageResult;
  * side effects only; its return value is discarded. The original
  * record is always passed to the next stage unchanged.
  *
- * Preconditions: the callback is for side effects; its return value is
- * ignored and the record continues unchanged.
+ * Preconditions: the callback bears repetition. With a RetryPolicy it runs
+ * again for a record when it fails halfway, and a run that resumes from a
+ * checkpoint repeats the records after it.
  *
  * Thread-safety: no mutable state of its own; reusable across runs. With a
- * RetryPolicy the callable may run again for the same record, so it should be
- * side-effect free.
+ * RetryPolicy the callback may run again for the same record.
  *
- * Side effects: runs the callback, which exists for its side effects; the
- * record is unchanged.
+ * Side effects: those of the callback, once per attempt.
  *
  * ARFA 1.3 P1 (Immutable State Transformation), P2 (Reactive Flow Composition).
  *

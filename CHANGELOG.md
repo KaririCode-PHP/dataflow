@@ -9,6 +9,15 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+
+- Without ext-curl, `HttpSource` sent the `Authorization` and `Cookie` headers to the
+  host a redirect points to. A redirect to another scheme, host or port no longer gets
+  them, as with ext-curl. Other headers, such as `X-Api-Key`, still go along: set
+  `allowedHosts` when you send one.
+- Without ext-curl, `HttpSource` with `allowedHosts` read the body of a redirect as
+  records. It now fails with `SourceProtocolException`, as with ext-curl.
+
 ### Fixed
 
 - A run that resumes from a checkpoint appends to the file of the earlier run, in
@@ -18,6 +27,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - `build()` refuses a checkpoint together with an `XmlSink`, also inside a
   `BranchSink` (DF_5104): a resumed run replaced the document and lost its rows. If a
   pipeline of yours pairs them, write CSV or JSON Lines, or remove the checkpoint.
+- Without ext-curl, `HttpSource` resolves a relative redirect as ext-curl does. A
+  target such as `items` or `//host/path` led to a wrong URL.
 - Require a JSON array root in array-mode input, including when object keys are numeric.
 - Close ignored CSV, JSON and XML sinks correctly so later writes are rejected.
 - Reject incompatible defaults when strict mode is enabled after declaration;

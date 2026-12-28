@@ -11,7 +11,8 @@ use KaririCode\DataFlow\Exception\SourceConfigurationException;
  *
  * With allowedHosts set, requests go only to those hosts and redirects are
  * not followed (fail closed): a 3xx surfaces as a protocol error instead of
- * reaching an unlisted host.
+ * reaching an unlisted host. Without it, a redirect to another host drops the
+ * Authorization and Cookie headers and keeps the others, such as X-Api-Key.
  *
  * Preconditions: timeoutSeconds >= 1; header names and values contain no
  * CR or LF (header injection); hosts are compared case-insensitively

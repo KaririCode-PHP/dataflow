@@ -250,8 +250,9 @@ Expected output: `[{"id":1,"total":25}]`.
 **Security**
 
 - `HttpSource` accepts any `http` or `https` host unless `HttpOptions` lists the
-  allowed ones. Set the list when a URL depends on user input
-  ([Security policy](SECURITY.md)).
+  allowed ones. Set the list when a URL depends on user input, or when you send a key
+  in a header other than `Authorization` and `Cookie`: a redirect to another host still
+  carries it ([Security policy](SECURITY.md)).
 - CSV formula escaping is off. Turn on `escapeFormulas` for files that people open in
   a spreadsheet.
 

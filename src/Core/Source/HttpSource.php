@@ -33,6 +33,8 @@ use KaririCode\DataFlow\Exception\SourceProtocolException;
  * - Only http:// and https:// URLs are accepted, including redirects
  *   (at most 5), so the fallback stream wrapper can never read file://.
  *   With an allow-list in HttpOptions, redirects are not followed.
+ * - A redirect to another scheme, host or port gets no Authorization and no
+ *   Cookie header; the other headers of HttpOptions go along.
  * - Error messages name the host and never the URL: API keys passed as
  *   query parameters never reach logs or dead-letter reasons.
  *
@@ -280,22 +282,101 @@ final class HttpSource implements Source
         return $options;
     }
 
+    /**
+     * The wrapper would repeat every header at each redirect, so it follows none and this
+     * method does, as libcurl does for the other transport.
+     */
     private function fetchViaStream(string $url): string
+    {
+        $headers   = $this->headerLines();
+        $remaining = $this->options->restrictsHosts() ? 0 : self::MAX_REDIRECTS;
+
+        while (true) {
+            [$status, $location, $body] = $this->requestViaStream($url, $headers);
+
+            if ($status < 300) {
+                return $body;
+            }
+
+            $next = $location === null || $remaining-- === 0 ? null : self::redirectTarget($url, $location);
+
+            if ($next === null) {
+                throw SourceProtocolException::statusNotOk($this->name(), $status);
+            }
+
+            $headers = self::origin($next) === self::origin($url) ? $headers : self::withoutCredentials($headers);
+            $url     = $next;
+        }
+    }
+
+    /**
+     * @param  list<string> $headers
+     * @return array{int, ?string, string} status, Location and body
+     */
+    private function requestViaStream(string $url, array $headers): array
     {
         $context = stream_context_create(['http' => [
             'timeout'         => $this->options->timeoutSeconds,
-            'header'          => implode("\r\n", $this->headerLines()),
-            'follow_location' => $this->options->restrictsHosts() ? 0 : 1,
-            'max_redirects'   => self::MAX_REDIRECTS,
+            'header'          => implode("\r\n", $headers),
+            'follow_location' => 0,
             'ignore_errors'   => false,
         ]]);
-        $response = @file_get_contents($url, false, $context);
+        $body = @file_get_contents($url, false, $context);
 
-        if ($response === false) {
+        if ($body === false) {
             throw SourceReadFailedException::requestFailed($this->name());
         }
 
-        return $response;
+        $head     = implode("\n", array_map(strval(...), http_get_last_response_headers() ?? []));
+        $status   = preg_match('~.*^HTTP/\S+ (\d{3})~ms', $head, $match) === 1 ? (int) $match[1] : 0; // the last one: a 1xx can precede it
+        $location = preg_match('~^Location:[ \t]*(\S+)~im', $head, $match) === 1 ? $match[1] : null;
+
+        return [$status, $location, $body];
+    }
+
+    /**
+     * The absolute URL of a Location header, or null when it leaves http and https. Dot
+     * segments (RFC 3986 §5.2.4) stay as they are: the server resolves them.
+     */
+    private static function redirectTarget(string $url, string $location): ?string
+    {
+        $location = explode('#', $location, 2)[0];
+
+        if (preg_match('~^[a-z][a-z0-9+.-]*:~i', $location) === 1) {
+            return preg_match('~^https?://~i', $location) === 1 ? $location : null;
+        }
+
+        if (preg_match('~^(https?:)(//[^/?#]*)([^?#]*)~i', $url, $base) !== 1) {
+            return null;
+        }
+
+        [, $scheme, $authority, $path] = $base;
+
+        return match (true) {
+            str_starts_with($location, '//') => $scheme . $location,
+            str_starts_with($location, '/')  => $scheme . $authority . $location,
+            str_starts_with($location, '?')  => $scheme . $authority . $path . $location,
+            default                          => $scheme . $authority . (substr($path, 0, (int) strrpos($path, '/') + 1) ?: '/') . $location,
+        };
+    }
+
+    /** Scheme, host and port: a header with a credential belongs to one origin. */
+    private static function origin(string $url): string
+    {
+        $scheme = strtolower((string) parse_url($url, \PHP_URL_SCHEME));
+        $port   = parse_url($url, \PHP_URL_PORT);
+
+        return $scheme . '://' . strtolower((string) parse_url($url, \PHP_URL_HOST)) . ':'
+            . (is_int($port) ? $port : ($scheme === 'https' ? 443 : 80));
+    }
+
+    /**
+     * @param  list<string> $headers
+     * @return list<string>
+     */
+    private static function withoutCredentials(array $headers): array
+    {
+        return array_values(array_filter($headers, static fn(string $line): bool => preg_match('/^\s*(authorization|cookie)\s*:/i', $line) !== 1));
     }
 
     /** @return list<string> */

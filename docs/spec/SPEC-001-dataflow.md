@@ -218,7 +218,7 @@ Sum, Avg, Min, Max and Collect (SQL / Spark `collect_list` semantics).
 | JsonSource (JSONL) | O(1) | invalid line → poison record; BOM ignored |
 | JsonSource (array mode) | O(file) | root must be a JSON list |
 | XmlSource | O(record) | `LIBXML_NONET`, external entities never expanded (tested); malformed XML → DF_5121 |
-| HttpSource `(url, extractor, HttpPagination, HttpOptions)` | O(page) | http/https only; ≤ 5 redirects, none with an allowlist; status ≥ 300, invalid JSON, a non-advancing page or a repeated cursor → DF_5125 (Protocol); no URL in an error message |
+| HttpSource `(url, extractor, HttpPagination, HttpOptions)` | O(page) | http/https only; ≤ 5 redirects, none with an allowlist, and no `Authorization` or `Cookie` header for another scheme, host or port; status ≥ 300, invalid JSON, a non-advancing page or a repeated cursor → DF_5125 (Protocol); no URL in an error message |
 | MergeSource | O(1) | sequential re-index, `source:<name>` tag |
 | CachedSource | O(N) on miss | key isolates source configuration; closures need an explicit key; replays dead-letter state |
 

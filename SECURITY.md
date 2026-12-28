@@ -31,6 +31,11 @@ Security-relevant behaviour:
   redirects are not followed (fail closed). Without it, a URL built from
   user input can reach internal addresses (SSRF): set the list, and build
   URL templates from configuration, never from request data.
+- **HTTP redirects.** Without `allowedHosts`, a redirect to another scheme,
+  host or port gets no `Authorization` and no `Cookie` header. Every other
+  header you set goes along, so a key in a header such as `X-Api-Key` can
+  reach another host: set `allowedHosts` when you send one. With ext-curl the
+  rule is libcurl's own, which compares the port and the scheme since 7.83.0.
 - **Logged URLs.** Since 8.0.0 an error message names the source and the
   rule it broke, never the URL, so an API key passed in a URL does not reach
   logs or dead-letter reasons; an HTTP status is typed data on the failure

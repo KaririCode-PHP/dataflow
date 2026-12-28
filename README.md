@@ -71,7 +71,7 @@ large dataset without loading it all into memory?"*
 - PHP >=8.4
 - `ext-json`
 - [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.11
-- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.0.2
+- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.0.2 or ^3.0
 - [psr/event-dispatcher](https://packagist.org/packages/psr/event-dispatcher)
   ^1.0
 - [psr/log](https://packagist.org/packages/psr/log) ^3.0
@@ -86,7 +86,7 @@ composer require kariricode/dataflow
 **Requirements:** PHP 8.4+, `ext-json`, `kariricode/contract ^2.11` and the PSR-3, PSR-14 and
 PSR-16 interfaces (`psr/log`, `psr/event-dispatcher`, `psr/simple-cache`): four
 interface-only packages with no dependencies of their own; and
-`kariricode/exception ^2.0.2`, the exception bases, which builds on the contract
+`kariricode/exception ^2.0.2` or `^3.0`, the exception bases, which builds on the contract
 alone.
 
 Optional extensions for additional sources/sinks:

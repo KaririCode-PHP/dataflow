@@ -149,6 +149,8 @@ final class JsonSink implements Sink
     #[\Override]
     public function close(): void
     {
+        $this->ignored = false;
+
         $handle = $this->handle;
 
         if ($handle === null) {

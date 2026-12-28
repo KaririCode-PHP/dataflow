@@ -161,6 +161,8 @@ final class XmlSink implements Sink
     #[\Override]
     public function close(): void
     {
+        $this->ignored = false;
+
         if ($this->writer === null) {
             return;
         }

@@ -11,6 +11,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Close ignored CSV, JSON and XML sinks correctly so later writes are rejected.
 - Reject incompatible defaults when strict mode is enabled after declaration;
   preserve the untouched input record and report the schema violation.
 

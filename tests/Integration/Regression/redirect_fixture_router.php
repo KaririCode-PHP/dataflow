@@ -18,7 +18,7 @@ if (parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/dir/go') {
 
 if (parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/hops' && $_GET['left'] > 0) {
     http_response_code(302);
-    header('Location: ?left=' . ($_GET['left'] - 1));
+    header('location: ?left=' . ($_GET['left'] - 1));
 
     return;
 }

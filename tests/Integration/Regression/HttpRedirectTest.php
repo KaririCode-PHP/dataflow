@@ -60,6 +60,30 @@ final class HttpRedirectTest extends TestCase
     }
 
     #[DataProvider('transports')]
+    #[Group('fail-closed')]
+    #[Test]
+    public function credentialsStayWithThePortTheyWereWrittenFor(bool $curl): void
+    {
+        $other = HttpServer::start(__DIR__ . '/redirect_fixture_router.php');
+
+        try {
+            self::assertSame(['x-api-key' => 'k'], $this->follow($curl, "http://127.0.0.1:{$other->port}/other")['headers']);
+        } finally {
+            $other->stop();
+        }
+    }
+
+    #[DataProvider('transports')]
+    #[Test]
+    public function theNameOfAHostIsComparedWithoutItsCase(bool $curl): void
+    {
+        $target   = rawurlencode("HTTP://LOCALHOST:{$this->server->port}/v2");
+        $received = $this->read($curl, "/dir/go?to={$target}", new HttpOptions(headers: self::CALLER_HEADERS), 'localhost');
+
+        self::assertSame('Bearer s3cr3t', $received['headers']['authorization'] ?? null);
+    }
+
+    #[DataProvider('transports')]
     #[Test]
     public function credentialsFollowARedirectOnTheSameHost(bool $curl): void
     {
@@ -143,7 +167,7 @@ final class HttpRedirectTest extends TestCase
     }
 
     /** @return array{uri: string, headers: array<string, string>} */
-    private function read(bool $curl, string $path, HttpOptions $options): array
+    private function read(bool $curl, string $path, HttpOptions $options, string $host = '127.0.0.1'): array
     {
         if ($curl && !extension_loaded('curl')) {
             self::markTestSkipped('needs ext-curl');
@@ -153,7 +177,7 @@ final class HttpRedirectTest extends TestCase
             require_once __DIR__ . '/../../Fixture/without_curl.php';
         }
 
-        $source  = new HttpSource("http://127.0.0.1:{$this->server->port}{$path}", static fn(array $body): array => $body, options: $options);
+        $source  = new HttpSource("http://{$host}:{$this->server->port}{$path}", static fn(array $body): array => $body, options: $options);
         $records = iterator_to_array($source->cursor(), false);
 
         return $records[0]->payload();

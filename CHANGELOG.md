@@ -25,13 +25,27 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `CsvSink` reported a row as written when only a part of it fit on the disk: the run
+  ended with success, or the checkpoint moved past the row and it was never written.
+  It now fails with `SinkIoFailedException`, and `CsvSink` and `JsonSink` take the cut
+  line out of the file, so that the next run does not join a row to it.
 - A run that resumes from a checkpoint appends to the file of the earlier run, in
   every `SaveMode` of `CsvSink` and `JsonSink`. Before, `Overwrite` (the default)
   emptied the file and lost the rows before the checkpoint, `IgnoreIfExists` dropped
-  the rows after it, and `ErrorIfExists` stopped every resumed run.
-- `build()` refuses a checkpoint together with an `XmlSink`, also inside a
-  `BranchSink` (DF_5104): a resumed run replaced the document and lost its rows. If a
-  pipeline of yours pairs them, write CSV or JSON Lines, or remove the checkpoint.
+  the rows after it, and `ErrorIfExists` stopped every resumed run. A CSV file without
+  a header row keeps the columns of the earlier run.
+- A run with a checkpoint and an `XmlSink`, also inside a `BranchSink`, starts from the
+  beginning after a crash. Before, it replaced the document and wrote only the
+  remaining records.
+- A checkpoint belongs to the file it was saved for. When the sink has another path, or
+  the file has lost rows, the run starts from the beginning under its `SaveMode`
+  instead of writing only the remaining rows.
+- A run that crashed before its first checkpoint left a partial file, which
+  `IgnoreIfExists` then ignored and `ErrorIfExists` refused. The next run with the same
+  checkpoint writes that file again.
+- `ArraySink` keeps its records when a run resumes in the same process.
+- Two checkpoint names that lead to the same file, such as `orders/eu` and `orders_eu`,
+  no longer take the position of each other.
 - Without ext-curl, `HttpSource` resolves a relative redirect as ext-curl does. A
   target such as `items` or `//host/path` led to a wrong URL.
 - Without ext-curl, a redirect to a target with a null byte left `run()` as a
@@ -66,7 +80,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - The tests that expect a refusal form the PHPUnit group `fail-closed`, which
   `composer security` runs.
 - Streamline the README around a runnable tutorial; move advanced recipes, migration and exception details to dedicated guides.
-- Adopt the admitted KaririCode DevKit 1.14.0 and its first-party cognitive
+- Adopt KaririCode DevKit 1.14.0 and its first-party cognitive
   complexity checks (Specification 4.10.1, E-099), replacing the abandoned
   external rule. CI PHAR pins and the tool lock are updated; the analysis
   scope and complexity limits are unchanged.

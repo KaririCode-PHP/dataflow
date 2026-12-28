@@ -38,8 +38,9 @@ use KaririCode\DataFlow\Exception\SinkException;
  * byte, or a text that is not UTF-8 fails its record in the same way.
  *
  * SaveMode::Append is rejected (DF_5132): a well-formed document cannot be
- * extended by streaming without re-parsing it. For the same reason a
- * pipeline with a checkpoint refuses this sink (DF_5104).
+ * extended by streaming without re-parsing it. For the same reason a run with
+ * a checkpoint starts this sink, and the whole pipeline, from the beginning
+ * after a crash (ADR-023).
  *
  * Preconditions: write() only between open() and close() (DF_5134; see
  * isOpen()); the target directory exists. SaveMode::Append is not supported
@@ -84,6 +85,7 @@ use KaririCode\DataFlow\Exception\SinkException;
  */
 final class XmlSink implements CheckpointAwareSink
 {
+    private readonly OutputFile $file;
     private ?\XMLWriter $writer  = null;
     private bool        $ignored = false;
     private int         $written = 0;
@@ -92,16 +94,23 @@ final class XmlSink implements CheckpointAwareSink
         private readonly string $filePath,
         private readonly XmlLayout $layout = new XmlLayout(),
         private readonly SaveMode $saveMode = SaveMode::Overwrite,
-    ) {}
+    ) {
+        $this->file = new OutputFile($filePath, $this->name());
+    }
 
     #[\Override]
     public function open(): void
+    {
+        $this->openAs($this->saveMode);
+    }
+
+    private function openAs(SaveMode $mode): void
     {
         if (!extension_loaded('xmlwriter')) {
             throw SinkConfigurationException::xmlWriterMissing($this->name());
         }
 
-        if ($this->saveMode === SaveMode::Append) {
+        if ($mode === SaveMode::Append) {
             throw SinkConfigurationException::appendUnsupported($this->name());
         }
 
@@ -109,11 +118,11 @@ final class XmlSink implements CheckpointAwareSink
         $this->ignored = false;
         $exists        = is_file($this->filePath);
 
-        if ($exists && $this->saveMode === SaveMode::ErrorIfExists) {
+        if ($exists && $mode === SaveMode::ErrorIfExists) {
             throw SinkIoFailedException::fileExists($this->name());
         }
 
-        if ($exists && $this->saveMode === SaveMode::IgnoreIfExists) {
+        if ($exists && $mode === SaveMode::IgnoreIfExists) {
             $this->ignored = true;
             return;
         }
@@ -134,17 +143,30 @@ final class XmlSink implements CheckpointAwareSink
         $this->writer = $writer;
     }
 
-    /** A finished document has no place for more records. */
     #[\Override]
-    public function canResume(): bool
+    public function position(): ?array
+    {
+        return $this->ignored ? null : $this->file->position();
+    }
+
+    /** A document cannot be continued, so a run after an interrupted one starts from the beginning. */
+    #[\Override]
+    public function canResume(array $position): bool
     {
         return false;
     }
 
     #[\Override]
-    public function resume(): void
+    public function resume(array $position): void
     {
         throw SinkConfigurationException::appendUnsupported($this->name());
+    }
+
+    /** The document that the interrupted run left cut is no document to keep. */
+    #[\Override]
+    public function restart(array $position): void
+    {
+        $this->openAs($this->file->matches($position) && $this->saveMode !== SaveMode::Append ? SaveMode::Overwrite : $this->saveMode);
     }
 
     #[\Override]

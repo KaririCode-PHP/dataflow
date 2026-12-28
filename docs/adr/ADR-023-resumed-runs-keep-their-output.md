@@ -23,19 +23,28 @@ Only `Append` worked, and nothing asked for it.
 
 ## Decision
 
-- An internal contract, `CheckpointAwareSink`, adds `resume()` and
-  `canResume()` to a sink. The executor calls `resume()` instead of `open()`
-  when it skips records.
-- `CsvSink` and `JsonSink` append on `resume()` in every `SaveMode`: a
-  checkpoint exists only after a run wrote to the file, so the file is that
-  run's own. `BranchSink` resumes each of its sinks.
+- An internal contract, `CheckpointAwareSink`, lets a sink describe its output
+  in `position()`. The executor saves that beside the index of the last
+  record. In the next run `canResume()` compares it with what is there now.
+- When the output is still there, the executor calls `resume()` instead of
+  `open()` and skips the records. `CsvSink` and `JsonSink` then append in every
+  `SaveMode`; `BranchSink` resumes each of its sinks; `ArraySink` keeps the
+  records it holds.
+- When it is not, the executor calls `restart()` and skips nothing. This is
+  the case for another path, a file shorter than it was, and every `XmlSink`:
+  a document cannot be continued. One such sink in a `BranchSink` decides for
+  all, because the records to skip are the same for every sink.
+- The position of a file is a hash of its path and its length. For CSV without
+  a header row it also holds the columns, which the file does not state.
+- A checkpoint with index -1 is saved when a run opens its output. The next run
+  then knows that a partial file is its own, and `restart()` replaces it, also
+  with `IgnoreIfExists` and `ErrorIfExists`. With `Append`, what is there stays.
+- `CsvSink` and `JsonSink` write whole lines or none: after a short write they
+  cut the file back to its length before it. `resume()` removes a line that a
+  killed process left cut, and looks for it only after the saved length.
 - No checkpoint is saved while a sink ignores its records
   (`IgnoreIfExists` on a file that was already there). The next run starts
-  from the beginning and ignores that file again. This keeps the statement
-  above true.
-- `XmlSink` cannot resume, so a pipeline with a checkpoint refuses it when it
-  is built (DF_5104), directly or in a `BranchSink`, as it already refuses
-  GroupBy and Sort.
+  from the beginning and ignores that file again.
 - A sink of the application is opened with `open()`, as before.
 
 ## Alternatives Considered
@@ -44,8 +53,9 @@ Only `Append` worked, and nothing asked for it.
 |---|---|
 | Refuse every `SaveMode` but `Append` | a run from the beginning would then add its rows to the file of the last complete run |
 | A parameter on `Sink::open()` | it changes a public contract that applications implement |
-| Refuse `XmlSink` only when a run resumes | the pipeline would work until its first crash and then never finish |
+| Refuse a checkpoint with an `XmlSink` when the pipeline is built | it works in 8.1 as long as no run crashes; a minor release cannot take it away |
 | Cut the end of the XML document and go on | a crash can leave the document cut inside a record, and finding the last whole one means reading it all |
+| Cut the file back to the saved length on every resume | with `Append`, another run may have added its rows after it |
 
 ## Consequences
 
@@ -56,8 +66,10 @@ Only `Append` worked, and nothing asked for it.
 
 ### Negative
 
-- A pipeline that pairs a checkpoint with an `XmlSink` no longer builds:
-  write CSV or JSON Lines, or remove the checkpoint.
+- A checkpoint saves no work for a pipeline with an `XmlSink`: after a crash it
+  starts again. Write CSV or JSON Lines first when that matters.
+- The checkpoint does not notice a changed source, changed stages or a file
+  replaced by a longer one.
 - When one sink of a `BranchSink` ignores its file, the whole run has no
   checkpoint, and an appending sink beside it can repeat more rows.
 

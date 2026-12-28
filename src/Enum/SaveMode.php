@@ -8,7 +8,9 @@ namespace KaririCode\DataFlow\Enum;
  * Determines how a file-based sink behaves when the target file already exists.
  *
  * It applies to a run that starts from the beginning. A run that resumes from
- * a checkpoint appends to the file of the earlier run in every mode.
+ * a checkpoint appends to the CSV or JSON Lines file of the earlier run in
+ * every mode, and a partial file of a run that crashed is not an "existing"
+ * file for the next one with the same checkpoint.
  *
  * Preconditions: none.
  *

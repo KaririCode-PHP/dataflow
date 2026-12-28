@@ -144,19 +144,49 @@ final class BranchSink implements CheckpointAwareSink, DeadLetterRoutingSink
         }
     }
 
-    /** Resumes the sinks that can continue their output and opens the others. */
+    /** One position per sink; null as soon as one sink ignores its records. */
     #[\Override]
-    public function resume(): void
+    public function position(): ?array
     {
+        $positions = [];
+
         foreach ($this->uniqueSinks() as $sink) {
-            $sink instanceof CheckpointAwareSink ? $sink->resume() : $sink->open();
+            $position = $sink instanceof CheckpointAwareSink ? $sink->position() : [];
+
+            if ($position === null) {
+                return null;
+            }
+
+            $positions[] = $position;
+        }
+
+        return ['sinks' => $positions];
+    }
+
+    /** The records to skip are the same for every sink, so one that cannot continue decides for all. */
+    #[\Override]
+    public function canResume(array $position): bool
+    {
+        $sinks = $this->uniqueSinks();
+
+        return ($position === [] || count(self::positionsOf($position)) === count($sinks))
+            && array_all($sinks, static fn(Sink $s, int $i): bool => !$s instanceof CheckpointAwareSink || $s->canResume(self::positionsOf($position)[$i] ?? []));
+    }
+
+    #[\Override]
+    public function resume(array $position): void
+    {
+        foreach ($this->uniqueSinks() as $i => $sink) {
+            $sink instanceof CheckpointAwareSink ? $sink->resume(self::positionsOf($position)[$i] ?? []) : $sink->open();
         }
     }
 
     #[\Override]
-    public function canResume(): bool
+    public function restart(array $position): void
     {
-        return array_all($this->uniqueSinks(), static fn(Sink $s): bool => !$s instanceof CheckpointAwareSink || $s->canResume());
+        foreach ($this->uniqueSinks() as $i => $sink) {
+            $sink instanceof CheckpointAwareSink ? $sink->restart(self::positionsOf($position)[$i] ?? []) : $sink->open();
+        }
     }
 
     #[\Override]
@@ -217,6 +247,18 @@ final class BranchSink implements CheckpointAwareSink, DeadLetterRoutingSink
     }
 
     // ── Internal ─────────────────────────────────────────────────────────
+
+    /**
+     * @param array<array-key, mixed> $position
+     *
+     * @return list<array<array-key, mixed>>
+     */
+    private static function positionsOf(array $position): array
+    {
+        $sinks = $position['sinks'] ?? null;
+
+        return is_array($sinks) ? array_map(static fn(mixed $p): array => is_array($p) ? $p : [], array_values($sinks)) : [];
+    }
 
     /** @return list<Sink> */
     private function uniqueSinks(): array

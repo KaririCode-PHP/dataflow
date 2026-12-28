@@ -66,8 +66,11 @@ Security-relevant behaviour:
 - **Files.** Sinks and the checkpoint write the paths you give them; the
   checkpoint writes a temporary file and renames it, so a crash never
   leaves it half written. Characters of its name other than letters, digits,
-  `_` and `-` become `_`, so the name cannot leave the directory. Do not take
-  paths from user input.
+  `_` and `-` become `_`, so the name cannot leave the directory, and a
+  checkpoint that another name saved is not used. The checkpoint holds the
+  position, a hash of the path of the output and, for CSV without a header row,
+  the field names; no values. A row that does not fit on the disk fails the run.
+  Do not take paths from user input.
 
 ASVS 5.0 level 2 is declared in `composer.json`; the requirements above map
 to V1 (encoding and injection), V5 (file handling) and V12/V13 (outbound

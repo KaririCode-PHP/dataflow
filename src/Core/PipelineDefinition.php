@@ -6,7 +6,6 @@ namespace KaririCode\DataFlow\Core;
 
 use KaririCode\DataFlow\Configuration\PipelineSettings;
 use KaririCode\DataFlow\Contract\BufferingStage;
-use KaririCode\DataFlow\Contract\CheckpointAwareSink;
 use KaririCode\DataFlow\Contract\Sink;
 use KaririCode\DataFlow\Contract\Source;
 use KaririCode\DataFlow\Contract\Stage;
@@ -18,11 +17,10 @@ use KaririCode\DataFlow\Exception\PipelineConfigurationException;
  * Invariants are enforced at construction (fail fast): positive batch
  * size and flush interval, non-negative dead-letter capacity, typed stage
  * and observer lists, and no checkpoint combined with a BufferingStage
- * (a resumed run would finalize aggregates over a partial dataset) or with
- * an XmlSink (a resumed run could not append to the document).
+ * (a resumed run would finalize aggregates over a partial dataset).
  *
  * Preconditions: stages is a list of Stage; a checkpoint cannot be combined
- * with a BufferingStage or an XmlSink, a branch included (DF_5104).
+ * with a BufferingStage (DF_5104).
  *
  * Thread-safety: immutable value, but the source, stages and sink it
  * references carry state: share a definition only between runs that do not
@@ -70,16 +68,8 @@ final readonly class PipelineDefinition
             throw PipelineConfigurationException::stagesNotAList($name);
         }
 
-        if ($settings->recovery->checkpoint === null) {
-            return;
-        }
-
-        if (array_any($stages, static fn(Stage $s): bool => $s instanceof BufferingStage)) {
+        if ($settings->recovery->checkpoint !== null && array_any($stages, static fn(Stage $s): bool => $s instanceof BufferingStage)) {
             throw PipelineConfigurationException::checkpointWithBufferingStage($name);
-        }
-
-        if ($sink instanceof CheckpointAwareSink && !$sink->canResume()) {
-            throw PipelineConfigurationException::checkpointWithXmlSink($name);
         }
     }
 

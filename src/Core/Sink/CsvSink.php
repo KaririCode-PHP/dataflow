@@ -30,11 +30,12 @@ use KaririCode\DataFlow\Exception\SinkException;
  * RFC 4180 by default (escape ''), values rendered by ValueFormatter
  * (DateTime as ISO-8601, bool as true/false, arrays as JSON). Payloads
  * must be arrays. flush() writes buffered rows and fflush()es the stream;
- * every I/O failure raises SinkException (DF_5131).
+ * every I/O failure raises SinkException (DF_5136), and a row that does not
+ * fit on the disk is not left cut in the file.
  *
  * SaveMode: Overwrite (default), Append (header kept), IgnoreIfExists,
  * ErrorIfExists. A run that resumes from a checkpoint appends to the file of
- * the earlier run in every mode.
+ * the earlier run in every mode, with the columns of that run.
  *
  * Preconditions: write() only between open() and close() (DF_5134; see
  * isOpen()); the target directory exists. Append reuses the existing header
@@ -82,8 +83,7 @@ final class CsvSink implements CheckpointAwareSink
 {
     private const string UTF8_BOM = "\xEF\xBB\xBF";
 
-    /** @var resource|null */
-    private mixed $handle = null;
+    private readonly OutputFile $file;
 
     /** @var list<list<string>> */
     private array $buffer = [];
@@ -100,7 +100,9 @@ final class CsvSink implements CheckpointAwareSink
         private readonly SaveMode $saveMode = SaveMode::Overwrite,
         private readonly CsvDialect $dialect = new CsvDialect(),
         private readonly bool $escapeFormulas = false,
-    ) {}
+    ) {
+        $this->file = new OutputFile($path, $this->name());
+    }
 
     #[\Override]
     public function open(): void
@@ -108,17 +110,47 @@ final class CsvSink implements CheckpointAwareSink
         $this->openAs($this->saveMode);
     }
 
+    #[\Override]
+    public function position(): ?array
+    {
+        if ($this->ignored) {
+            return null;
+        }
+
+        $position = $this->file->position();
+
+        // Without a header row the file does not say which columns it has.
+        return $this->dialect->header || $this->columns === null
+            ? $position
+            : [...$position, 'columns' => array_map(static fn(int|string $c): string => base64_encode((string) $c), $this->columns)];
+    }
+
+    /** An empty position is that of an earlier release, which did not name the file. */
+    #[\Override]
+    public function canResume(array $position): bool
+    {
+        return $position === [] || $this->file->holds($position);
+    }
+
     /** The checkpoint exists because an earlier run wrote this file: every SaveMode appends to it. */
     #[\Override]
-    public function resume(): void
+    public function resume(array $position): void
     {
+        $this->file->removeCutLine(position: $position, enclosure: $this->dialect->enclosure, escape: $this->dialect->escape);
         $this->openAs(SaveMode::Append);
+        $this->columns ??= self::columnsOf($position);
     }
 
     #[\Override]
-    public function canResume(): bool
+    public function restart(array $position): void
     {
-        return !$this->ignored;
+        if ($this->saveMode === SaveMode::Append) {
+            $this->canResume($position) ? $this->resume($position) : $this->open();
+
+            return;
+        }
+
+        $this->openAs($this->file->matches($position) ? SaveMode::Overwrite : $this->saveMode);
     }
 
     private function openAs(SaveMode $mode): void
@@ -128,7 +160,7 @@ final class CsvSink implements CheckpointAwareSink
         $this->written = 0;
         $this->ignored = false;
 
-        $exists = is_file($this->path) && filesize($this->path) > 0;
+        $exists = $this->file->hasContent();
 
         if ($exists && $this->keepsExistingFile($mode)) {
             $this->ignored = true;
@@ -142,13 +174,7 @@ final class CsvSink implements CheckpointAwareSink
             $this->columns = $this->readExistingHeader();
         }
 
-        $handle = @fopen($this->path, $appending ? 'a' : 'w');
-
-        if ($handle === false) {
-            throw SinkIoFailedException::fileNotOpened($this->name());
-        }
-
-        $this->handle        = $handle;
+        $this->file->open(append: $appending);
         $this->headerPending = $this->dialect->header && !$appending;
     }
 
@@ -169,7 +195,7 @@ final class CsvSink implements CheckpointAwareSink
             return;
         }
 
-        if ($this->handle === null) {
+        if (!$this->file->isOpen()) {
             throw SinkNotOpenException::named($this->name());
         }
 
@@ -201,27 +227,23 @@ final class CsvSink implements CheckpointAwareSink
     #[\Override]
     public function flush(): void
     {
-        $handle = $this->handle;
-
-        if ($handle === null) {
+        if (!$this->file->isOpen()) {
             return;
         }
 
+        $rows = $this->buffer;
+
         if ($this->headerPending && $this->columns !== null) {
-            $this->put($handle, array_map(static fn(int|string $c): string => (string) $c, $this->columns));
-            $this->headerPending = false;
+            $rows = [array_map(strval(...), $this->columns), ...$rows];
         }
 
-        foreach ($this->buffer as $row) {
-            $this->put($handle, $row);
-            ++$this->written;
-        }
+        $this->file->write($this->encode($rows));
 
-        $this->buffer = [];
+        $this->headerPending = $this->headerPending && $this->columns === null;
+        $this->written      += count($this->buffer);
+        $this->buffer        = [];
 
-        if (!fflush($handle)) {
-            throw SinkIoFailedException::flushFailed($this->name());
-        }
+        $this->file->flush();
     }
 
     #[\Override]
@@ -235,17 +257,10 @@ final class CsvSink implements CheckpointAwareSink
     {
         $this->ignored = false;
 
-        $handle = $this->handle;
-
-        if ($handle === null) {
-            return;
-        }
-
         try {
             $this->flush();
         } finally {
-            fclose($handle);
-            $this->handle = null;
+            $this->file->close();
         }
     }
 
@@ -258,14 +273,41 @@ final class CsvSink implements CheckpointAwareSink
     // ── Internal ─────────────────────────────────────────────────────────
 
     /**
-     * @param resource     $handle
-     * @param list<string> $row
+     * The rows as text first: fputcsv() on the file reports a cut row by its length only.
+     *
+     * @param list<list<string>> $rows
      */
-    private function put(mixed $handle, array $row): void
+    private function encode(array $rows): string
     {
-        if (fputcsv($handle, $row, $this->dialect->separator, $this->dialect->enclosure, $this->dialect->escape) === false) {
+        $memory = fopen('php://memory', 'w+');
+
+        if ($memory === false) {
             throw SinkIoFailedException::rowNotWritten($this->name());
         }
+
+        try {
+            foreach ($rows as $row) {
+                if (fputcsv($memory, $row, $this->dialect->separator, $this->dialect->enclosure, $this->dialect->escape) === false) {
+                    throw SinkIoFailedException::rowNotWritten($this->name());
+                }
+            }
+
+            return (string) stream_get_contents($memory, offset: 0);
+        } finally {
+            fclose($memory);
+        }
+    }
+
+    /**
+     * @param array<array-key, mixed> $position
+     *
+     * @return list<string>|null
+     */
+    private static function columnsOf(array $position): ?array
+    {
+        $columns = $position['columns'] ?? null;
+
+        return is_array($columns) ? array_map(static fn(mixed $c): string => is_string($c) ? base64_decode($c) : '', array_values($columns)) : null;
     }
 
     /** @return list<string>|null */
@@ -298,7 +340,7 @@ final class CsvSink implements CheckpointAwareSink
     /** canX companion of the write() state guard (DF_5134). */
     public function isOpen(): bool
     {
-        return $this->handle !== null || $this->ignored;
+        return $this->file->isOpen() || $this->ignored;
     }
 
     /**

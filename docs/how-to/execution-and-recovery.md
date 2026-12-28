@@ -153,14 +153,26 @@ success. Delivery is **at-least-once**: records after the last save are
 re-emitted.
 
 A resumed run appends to the file of the earlier run, whatever the `SaveMode` of
-the `CsvSink` or `JsonSink` (ADR-023). The mode applies to a run that starts from
-the beginning: the default, `SaveMode::Overwrite`, then replaces the file. While
+the `CsvSink` or `JsonSink` (ADR-023). A line that a killed process left cut is
+removed first. The mode applies to a run that starts from the beginning: the
+default, `SaveMode::Overwrite`, then replaces the file. While
 `SaveMode::IgnoreIfExists` leaves an existing file alone, no checkpoint is saved.
 
-A checkpoint cannot be combined with GroupBy, Sort or `XmlSink` (rejected at build
-time, `DF_5104`). To get an XML file from a long import, write JSON Lines with the
-checkpoint, then turn that file into XML with a second pipeline. A sink of your own
-is opened with `open()` in a resumed run too, so it must keep what it wrote before.
+The checkpoint stores a position and which file it belongs to. The next run starts
+from the beginning, under its `SaveMode`, when the sink writes to another path or the
+file is shorter than it was. If a run stops before its first checkpoint, the next one
+writes the partial file again; with `Append` it adds the rows once more. The
+checkpoint knows nothing of the source and the stages: delete it when you change them,
+or when you replace the file by hand.
+
+An XML document cannot be continued, so a pipeline with an `XmlSink`, also in a
+`BranchSink`, starts from the beginning after a crash and writes every sink again. To
+keep the work of a long import, write JSON Lines with the checkpoint, then turn that
+file into XML with a second pipeline.
+
+A checkpoint cannot be combined with GroupBy or Sort (rejected at build time,
+`DF_5104`). A sink of your own is opened with `open()` in a resumed run too, so it
+must keep what it wrote before.
 
 ### Lifecycle observers
 

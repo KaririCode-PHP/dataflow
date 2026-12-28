@@ -124,12 +124,6 @@ final class NamedConstructorsTest extends TestCase
                 ['subject' => 'subject-checkpointWithBufferingStage'],
                 false,
             ],
-            'PipelineConfigurationException::checkpointWithXmlSink' => [
-                static fn(): DataFlowException => PipelineConfigurationException::checkpointWithXmlSink(subject: 'subject-checkpointWithXmlSink'),
-                '[DF_5104] Pipeline "subject-checkpointWithXmlSink" misconfigured: checkpointing cannot be combined with an XmlSink: a resumed run cannot append to an XML document. Write CSV or JSON Lines, or remove the checkpoint.',
-                ['subject' => 'subject-checkpointWithXmlSink'],
-                false,
-            ],
             'PipelineConfigurationException::invalidColumnDefault' => [
                 static fn(): DataFlowException => PipelineConfigurationException::invalidColumnDefault(column: 'column-invalidColumnDefault', type: 'type-invalidColumnDefault'),
                 '[DF_5104] The default of schema column "column-invalidColumnDefault" is not a valid type-invalidColumnDefault.',

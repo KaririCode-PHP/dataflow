@@ -232,10 +232,13 @@ Expected output: `[{"id":1,"total":25}]`.
   a sink that cannot write a record, stops the run. Output already written stays:
   there is no rollback.
 - A resumed run appends to the CSV or JSON Lines file of the earlier run, so records
-  after the last checkpoint can appear twice. A checkpoint needs a source that yields
-  the same order in every run, and cannot be combined with GroupBy, Sort or `XmlSink`
-  (code 5104, [ADR-023](docs/adr/ADR-023-resumed-runs-keep-their-output.md)). A sink of
-  your own must keep its earlier output when it is opened again.
+  after the last checkpoint can appear twice. With an `XmlSink`, a run starts from the
+  beginning after a crash ([ADR-023](docs/adr/ADR-023-resumed-runs-keep-their-output.md)).
+- A checkpoint needs a source that yields the same order in every run, and cannot be
+  combined with GroupBy or Sort (code 5104). Delete it when you change the source or the
+  stages. A sink of your own must keep its earlier output when it is opened again.
+- `XmlSink` stops the run at a character that XML excludes, such as a null byte, or a
+  text that is not UTF-8. Clean such input in a stage before it.
 
 **Memory and time**
 

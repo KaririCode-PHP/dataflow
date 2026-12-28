@@ -69,7 +69,7 @@ source opens; observers, `RunAware` stages and every event receive it.
 | `RunAware` | `beginRun(RunContext)`, called before the first record of every run |
 | `Sink` | `open()`, `write()`, `flush()`, idempotent `close()`, `writtenCount()` |
 | `DeadLetterRoutingSink` | `routesDeadLetters(): bool`; receives dead letters too |
-| `CheckpointAwareSink` (internal) | `canResume(): bool`, `resume()`; a sink that a resumed run can continue |
+| `CheckpointAwareSink` (internal) | `position(): ?array`, `canResume(array): bool`, `resume(array)`, `restart(array)`; a sink that knows after a crash whether its output can be continued |
 | `PipelineObserver` | `onStart(RunContext)`, `onComplete(RunContext, PipelineResult)`, `onFailure(RunContext, Throwable, int)`; fail-open |
 | `Aggregation` | prototype accumulator: `accumulate()`, `result()`, `reset()`, `outputField()`, `sourceField()` |
 | `DataRecord` | `index()`, `payload()`, `tags(): list<string>`, `isDeadLetter()`, `with*()` |
@@ -84,7 +84,7 @@ source opens; observers, `RunAware` stages and every event receive it.
   stored as null.
 - **PipelineDefinition** `(source, stages, sink, PipelineSettings)`:
   validates the stage list and refuses a checkpoint together with a
-  BufferingStage or an XmlSink (DF_5104); `name()` reads the instrumentation name.
+  BufferingStage (DF_5104); `name()` reads the instrumentation name.
 - **PipelineResult** `(TraceId, RecordCounts, elapsedSeconds, RunOutcome)`:
   the public read API (`processedCount`, `writtenCount`, `skippedCount`,
   `deadLetterCount`, `deadLetterRecords`, `stoppedReason`,
@@ -117,8 +117,10 @@ aggregation are not failures); `deadLetterOverflow()` = total − retained.
    fresh dead-letter queue; `reset()` every StatefulStage and
    `beginRun()` every RunAware stage; notify observers.
 2. Open source and sink (tracked so that failures close only what opened).
-   A run that resumes from a checkpoint calls `resume()` on a
-   CheckpointAwareSink instead, which appends (ADR-023).
+   After an unfinished run, a CheckpointAwareSink gets `resume()`, which
+   appends, when `canResume()` accepts the position in the checkpoint;
+   otherwise it gets `restart()` and no record is skipped (ADR-023). The
+   checkpoint is saved with index -1 before the first record.
 3. For each source record with `index > checkpoint`: a dead-lettered
    (poison) record or a schema violation is routed by the ErrorPolicy;
    otherwise the record runs through the stages.
@@ -232,8 +234,8 @@ set, refuses unlisted hosts before any request (SSRF, ASVS 5.0 V1).
 | Sink | Notes |
 |------|-------|
 | CsvSink `(path, SaveMode, CsvDialect, escapeFormulas)` | DictWriter semantics: columns fixed by the first record or the existing header (Append); missing → '', extra → DF_5135; RFC 4180; optional formula neutralisation (OWASP CSV Injection) |
-| JsonSink | JSON Lines; DateTime → ISO-8601; short writes → DF_5136 |
-| XmlSink `(path, XmlLayout, SaveMode)` | inverse of XmlSource (`@attr`, `#text`, repeated elements); invalid names → `<item key="…">`; atomic records; Append rejected |
+| JsonSink | JSON Lines; DateTime → ISO-8601; short writes → DF_5136, as in CsvSink, and the cut line is removed |
+| XmlSink `(path, XmlLayout, SaveMode)` | inverse of XmlSource (`@attr`, `#text`, repeated elements); invalid names → `<item key="…">`; a character outside XML 1.0 or not UTF-8 → DF_5135; atomic records; Append rejected |
 | BranchSink | first matching route; shared sinks handled once; `validInvalid()` routes dead letters |
 | ArraySink / NullSink | testing / profiling; `close()` performs the final flush |
 
@@ -244,7 +246,7 @@ default because it changes data. `ValueFormatter` renders values for text
 sinks and raises DF_5133 for anything without a textual form. Every file
 sink supports Overwrite (default), IgnoreIfExists and ErrorIfExists; CSV
 and JSON also support Append. In a run that resumes from a checkpoint, CSV
-and JSON append in every mode.
+and JSON append in every mode; XML starts again.
 
 ## 13. Resilience (ADR-014)
 
@@ -326,7 +328,7 @@ messages start with the bracketed form):
 | 5101 | `MissingSinkException` | Pipeline | Configuration | Configuration | `forPipeline()` |
 | 5102 | `InvalidBatchSizeException` | Pipeline | Configuration | Configuration | `belowOne()` |
 | 5103 | `PipelineAlreadyRunningException` | Pipeline | Configuration | StateGuard | `named()` |
-| 5104 | `PipelineConfigurationException` | Pipeline | Configuration | Configuration | `flushIntervalBelowOne()`, `deadLetterCapacityNegative()`, `observersNotAList()`, `stagesNotAList()`, `checkpointWithBufferingStage()`, `checkpointWithXmlSink()`, `invalidColumnDefault()`, `negativeRecordCounts()`, `malformedTraceId()` |
+| 5104 | `PipelineConfigurationException` | Pipeline | Configuration | Configuration | `flushIntervalBelowOne()`, `deadLetterCapacityNegative()`, `observersNotAList()`, `stagesNotAList()`, `checkpointWithBufferingStage()`, `invalidColumnDefault()`, `negativeRecordCounts()`, `malformedTraceId()` |
 | 5105 | `CheckpointFailedException` | Pipeline | Runtime | Runtime | `notPersisted()` |
 | 5106 | `RecordRejectedException` | Pipeline | Validation | Validation | `bySource()`, `bySchema()` |
 | 5110 | `StageFailedException` | Pipeline | Runtime | Runtime | `halted()` |
@@ -512,6 +514,7 @@ Generated from `src/` (first docblock line of each type).
 | `src/Core/Sink/CsvSink.php` | final class | Buffered CSV writer with fixed columns (Python csv.DictWriter semantics) |
 | `src/Core/Sink/JsonSink.php` | final class | Buffered JSON Lines writer: one JSON document per line |
 | `src/Core/Sink/NullSink.php` | final class | Discard sink — drops all records silently |
+| `src/Core/Sink/OutputFile.php` | final class | The file of a CsvSink or a JsonSink: whole lines or none, and its place in a checkpoint |
 | `src/Core/Sink/ValueFormatter.php` | final class | Converts payload values into the textual forms used by file sinks |
 | `src/Core/Sink/XmlSink.php` | final class | Streaming XML writer; the inverse mapping of XmlSource |
 | `src/Core/Source/ArraySource.php` | final class | In-memory source over a PHP array |

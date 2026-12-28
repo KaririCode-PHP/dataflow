@@ -104,5 +104,9 @@ BranchSink::pairs([
 that sink is open. Closing it ends the write lifecycle, as with other save modes.
 
 A run that resumes from a [checkpoint](execution-and-recovery.md#checkpoint--resumable-pipelines)
-appends to the file in every mode. `XmlSink` cannot append, so a pipeline with a
-checkpoint refuses it.
+appends to the file in every mode. `XmlSink` cannot append, so a pipeline that writes
+XML starts from the beginning after a crash.
+
+`XmlSink` refuses a record with a character that XML excludes, such as a null byte or
+a vertical tab, or a text that is not UTF-8 (`UnwritableRecordException`), and that
+stops the run. When your input can hold such text, clean it in a `MapStage`.

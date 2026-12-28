@@ -32,6 +32,13 @@ Versions follow [Semantic Versioning](https://semver.org/).
   external rule. CI PHAR pins and the tool lock are updated; the analysis
   scope and complexity limits are unchanged.
 
+## [8.1.1] - 2026-12-20
+
+### Documentation
+
+- Route private vulnerability reports to security@kariricode.org and clarify the
+  support boundaries in `SECURITY.md`. No runtime changes.
+
 ## [8.1.0] - 2026-12-18
 
 ### Added

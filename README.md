@@ -5,15 +5,27 @@
 [![PHP](https://img.shields.io/badge/PHP-%3E%3D8.4-777BB4)](composer.json)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
-[![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%202-blue)](#conformance)
+[![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%202-blue)](SECURITY.md)
+[![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
 
-Build synchronous ETL pipelines in PHP using immutable records and streaming sources.
+Synchronous ETL and streaming pipelines with schema coercion, dead-letter routing and checkpoints.
 
 ## Contents
 
-- Getting started: [Overview](#overview) · [Requirements](#requirements) · [Installation](#installation) · [Usage](#usage)
-- Reference: [Limits](#limits) · [Errors](#errors) · [Conformance](#conformance) · [Compatibility](#compatibility) · [Documentation](#documentation)
-- Project: [Development](#development) · [Security](#security) · [Contributing](#contributing) · [Changelog](#changelog) · [License](#license)
+- [Overview](#overview)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Limits](#limits)
+- [Errors](#errors)
+- [Conformance](#conformance)
+- [Compatibility](#compatibility)
+- [Development](#development)
+- [Documentation](#documentation)
+- [Security](#security)
+- [Contributing](#contributing)
+- [Changelog](#changelog)
+- [License](#license)
 
 ## Overview
 
@@ -32,10 +44,13 @@ DataFlow runs independently of the KaririCode Framework and integrates with its 
 
 ## Requirements
 
-- PHP 8.4+ and `ext-json`.
-- `kariricode/contract ^2.13` and `kariricode/exception ^2.0.2 || ^3.0`.
-- PSR-3, PSR-14 and PSR-16 interfaces (installed automatically by Composer).
-- XML requires XMLReader/DOM for input and XMLWriter for output; cURL is recommended for HTTP.
+- PHP >=8.4 and `ext-json`
+- [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.13
+- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.0.2 or ^3.0
+- `psr/log` ^3.0, `psr/event-dispatcher` ^1.0, `psr/simple-cache` ^3.0
+
+XML requires XMLReader and DOM for input, XMLWriter for output. cURL
+is recommended for HTTP sources.
 
 ## Installation
 
@@ -50,7 +65,7 @@ Create `example.php` in your Composer project. This pipeline accepts orders, coe
 ```php
 <?php
 
-require_once 'vendor/autoload.php';
+declare(strict_types=1);
 
 use KaririCode\DataFlow\Core\Schema\PipelineSchema;
 use KaririCode\DataFlow\Core\Schema\SchemaType;
@@ -59,6 +74,8 @@ use KaririCode\DataFlow\Core\Source\ArraySource;
 use KaririCode\DataFlow\Core\Stage\FilterStage;
 use KaririCode\DataFlow\Core\Stage\MapStage;
 use KaririCode\DataFlow\DataFlow;
+
+require_once 'vendor/autoload.php';
 
 $sink = new ArraySink();
 $result = DataFlow::pipeline()
@@ -85,7 +102,13 @@ assert($json === '[{"id":1,"total":25}]');
 echo $json, PHP_EOL;
 ```
 
-Run `php example.php`. Expected output: `[{"id":1,"total":25}]`.
+Run the example:
+
+```bash
+php -d zend.assertions=1 -d assert.exception=1 example.php
+```
+
+Expected output: `[{"id":1,"total":25}]`.
 
 ## Limits
 
@@ -96,7 +119,20 @@ Run `php example.php`. Expected output: `[{"id":1,"total":25}]`.
 
 ## Errors
 
-Failures implement typed exception families and expose stable numeric codes in the DF 5100–5199 range. See the [exception catalog](docs/reference/errors.md) for source, stage, pipeline and sink failures.
+All failures implement `DataFlowException` and carry a stable code in the
+DF 5100–5199 range ([ADR-022](docs/adr/ADR-022-one-class-per-failure.md)).
+
+| Code | Exception | When |
+| --- | --- | --- |
+| 5100 | `MissingSourceException` | No source configured |
+| 5106 | `RecordRejectedException` | Source or schema rejects a record |
+| 5110 | `StageFailedException` | A stage halts the pipeline |
+| 5113 | `InvalidRecordException` | A record violates a stage rule |
+| 5122 | `SourceFileNotFoundException` | An input file is missing |
+| 5135 | `UnwritableRecordException` | A sink rejects a record |
+
+See the [complete exception catalog](docs/reference/errors.md) for every code,
+exception class and named constructor.
 
 ## Conformance
 
@@ -104,7 +140,13 @@ Declared in `composer.json`: Specification 4.8.1, ARFA 1.3 level 1, OWASP ASVS 5
 
 ## Compatibility
 
-Public `@api` types and signatures follow semantic versioning throughout 8.x. Internal and experimental APIs, error message text, performance and cache/serialized formats are not covered. For earlier versions, see the [migration guide](docs/how-to/upgrade.md).
+Public `@api` types and signatures follow semantic versioning throughout 8.x.
+Internal and experimental APIs, error message text, performance and
+cache/serialized formats are not covered.
+
+The 8.0 exception contract is defined in
+[ADR-022](docs/adr/ADR-022-one-class-per-failure.md). See the
+[migration guide](docs/how-to/upgrade.md) for changes from earlier versions.
 
 ## Development
 

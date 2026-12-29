@@ -14,6 +14,7 @@ use KaririCode\DataFlow\Integration\NormalizerBridge;
 use KaririCode\DataFlow\Integration\ProcessorPipelineBridge;
 use KaririCode\DataFlow\Core\Sink\ArraySink;
 use KaririCode\DataFlow\Core\Source\ArraySource;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -92,6 +93,100 @@ final class BridgeShapesTest extends TestCase
         $result = (new ProcessorPipelineBridge(self::processorReturning($checked)))->process(new ImmutableRecord(0, ['a' => 'x']));
 
         self::assertSame(['a' => 'clean'], $result->record->payload());
+    }
+
+    #[Test]
+    #[DataProvider('resultsWithAnotherHasErrors')]
+    public function aHasErrorsThatDoesNotSpeakForTheWholeResultIsNotAsked(object $result): void
+    {
+        $bridge = new ProcessorPipelineBridge(self::processorReturning($result));
+
+        self::assertSame(['a' => 'clean'], $bridge->process(new ImmutableRecord(0, ['a' => 'x']))->record->payload());
+    }
+
+    /** @return iterable<string, array{object}> 8.2.0 asked only a result of the contract's own type for hasErrors(). */
+    public static function resultsWithAnotherHasErrors(): iterable
+    {
+        yield 'it needs an argument' => [new class {
+            public function hasErrors(string $field): bool
+            {
+                return $field === 'a';
+            }
+
+            /** @return array<string, string> */
+            public function getErrors(): array
+            {
+                return [];
+            }
+
+            /** @return array<string, string> */
+            public function getProcessedData(): array
+            {
+                return ['a' => 'clean'];
+            }
+        }];
+        yield 'it is protected' => [new class {
+            protected function hasErrors(): bool
+            {
+                return false;
+            }
+
+            /** @return array<string, string> */
+            public function getErrors(): array
+            {
+                return [];
+            }
+
+            /** @return array<string, string> */
+            public function getProcessedData(): array
+            {
+                return ['a' => 'clean'];
+            }
+        }];
+        yield 'it is private' => [new class {
+            private function hasErrors(): bool
+            {
+                return false;
+            }
+
+            /** @return array<string, string> */
+            public function getErrors(): array
+            {
+                return [];
+            }
+
+            /** @return array<string, string> */
+            public function getProcessedData(): array
+            {
+                return ['a' => 'clean'];
+            }
+        }];
+    }
+
+    #[Test]
+    public function theErrorsCountWhereHasErrorsIsPrivate(): void
+    {
+        $result = new class {
+            private function hasErrors(): bool
+            {
+                return false;
+            }
+
+            /** @return array<string, string> */
+            public function getErrors(): array
+            {
+                return ['a' => 'is required'];
+            }
+
+            /** @return array<string, string> */
+            public function getProcessedData(): array
+            {
+                return ['a' => 'clean'];
+            }
+        };
+
+        $this->expectException(InvalidRecordException::class);
+        (new ProcessorPipelineBridge(self::processorReturning($result)))->process(new ImmutableRecord(0, ['a' => 'x']));
     }
 
     #[Test]

@@ -99,7 +99,7 @@ records its reason, the mitigation, an owner and an expiry date.
 
 - Runtime dependencies: `kariricode/contract` (the interfaces of the retry policy,
   the rate limiter, the circuit breaker and the container, and the result types of
-  the validator, the sanitizer, the transformer and the processor pipeline),
+  the validator, the sanitizer and the transformer),
   `kariricode/exception` (the bases of the exceptions), `psr/event-dispatcher`,
   `psr/log` and `psr/simple-cache` (the interfaces of the dispatcher, the logger and
   the cache that you pass in), and the PHP extension json (`JsonSource`,

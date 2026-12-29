@@ -29,7 +29,7 @@ table of SPEC-001 §18; run it on an otherwise idle machine.
 | `composer security` | `composer validate --strict`, `composer audit` of both locks, secret scan, PHPUnit groups `security` and `fail-closed` (hostile input that must end in a refusal; alone: `kcode test --group=fail-closed`) | green, at least one test per group |
 | `composer mutation` | Infection | MSI ≥ 80 % and covered MSI ≥ 80 % |
 | `composer perf-cachegrind` | `kcode perf:cachegrind`, Valgrind | each lane of `devkit.php` within 1 % of `tools/quality/devkit-instructions.json` (§13.4); CI has no Valgrind, so run it where it is installed |
-| `composer sbom` | `kcode sbom` | CycloneDX 1.5 SBOM of `composer.lock` in `sbom.cdx.json` |
+| `composer sbom` | `kcode sbom` | CycloneDX 1.5 SBOM of both locks in `sbom.cdx.json` |
 
 Supply chain (§32): `composer.lock` is committed, CI pins every action by
 commit SHA (`.github/workflows/ci.yml`), releases ship an SBOM and are

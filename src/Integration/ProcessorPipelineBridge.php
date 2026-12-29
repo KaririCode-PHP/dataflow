@@ -19,10 +19,11 @@ use KaririCode\DataFlow\Exception\StageException;
  * kariricode/contract's Processor and by processor-pipeline V4's Pipeline
  * (`process(mixed $input): mixed`). The returned value becomes the payload.
  * A returned object with getErrors() and getProcessedData() is unwrapped: its
- * errors make the record invalid (DF_5111, Validation) and its processed data
- * becomes the payload. Where it also has hasErrors() and that says false, it has
- * no errors. An exception, such as the Pipeline's PipelineExecutionException,
- * becomes StageException (DF_5111) and follows the ErrorPolicy.
+ * errors make the record invalid (DF_5113, Validation) and its processed data
+ * becomes the payload. Where it also has a public hasErrors() that needs no
+ * argument, and that says false, it has no errors. An exception, such as the
+ * Pipeline's PipelineExecutionException, becomes StageException (DF_5111) and
+ * follows the ErrorPolicy.
  *
  * Preconditions: the processor exposes process(mixed $input): mixed
  * (DF_5112). The second constructor argument is ignored since 5.0.1.
@@ -95,7 +96,19 @@ final class ProcessorPipelineBridge implements Stage
             return [];
         }
 
-        return method_exists($result, 'hasErrors') && false === $result->hasErrors() ? [] : (array) $result->getErrors();
+        return self::saysItHasNone($result) ? [] : (array) $result->getErrors();
+    }
+
+    /** A hasErrors() that is not public, or that needs an argument, says nothing about the whole result. */
+    private static function saysItHasNone(object $result): bool
+    {
+        if (!method_exists($result, 'hasErrors')) {
+            return false;
+        }
+
+        $method = new \ReflectionMethod($result, 'hasErrors');
+
+        return $method->isPublic() && $method->getNumberOfRequiredParameters() === 0 && false === $result->hasErrors();
     }
 
     private static function outputOf(mixed $result): mixed

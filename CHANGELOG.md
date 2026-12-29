@@ -15,6 +15,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
   `hasErrors()`, `getErrors()` and `getProcessedData()`. It no longer names the type
   `Processor\ProcessingResult` of `kariricode/contract`, which Contract 3.0 removes. A
   result of that type works as before.
+- The package declares KaririCode Specification 4.11.1. Its erratum lists the types that
+  Contract 3.0 removes, and changes no rule for this library.
 
 ### Documentation
 

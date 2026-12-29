@@ -94,3 +94,23 @@ They are targets, not guarantees. Specification §24.6 applies as well: a report
 acknowledged within 7 days and triaged within 14, in private, and disclosure is
 coordinated. A stricter deadline of another policy comes first. An exception
 records its reason, the mitigation, an owner and an expiry date.
+
+## Supply chain
+
+- Runtime dependencies: `kariricode/contract` (the interfaces of the retry policy,
+  the rate limiter, the circuit breaker and the container, and the result types of
+  the validator, the sanitizer, the transformer and the processor pipeline),
+  `kariricode/exception` (the bases of the exceptions), `psr/event-dispatcher`,
+  `psr/log` and `psr/simple-cache` (the interfaces of the dispatcher, the logger and
+  the cache that you pass in), and the PHP extension json (`JsonSource`,
+  `JsonSink`, `HttpSource`, nested values in a file and the checkpoint). The extensions
+  curl, dom, xmlreader and xmlwriter are optional: only `HttpSource`, `XmlSource`
+  and `XmlSink` use them.
+- `composer.lock` and `devkit.lock` are committed. `composer security` audits
+  the runtime and the toolchain, scans the tree for secrets and runs the
+  fail-closed tests. CI runs it on `main` and on every pull request.
+- `composer sbom` writes a CycloneDX 1.5 document from both locks; CI keeps it
+  as a build artifact, and since 8.2.0 the GitHub release has it as an asset.
+- CI checks the SHA-256 of KaririCode DevKit before it runs, pins every action
+  by its full commit SHA and runs the dependency review on pull requests.
+- Each release is a signed tag (Specification 4.11.0 §32.2).

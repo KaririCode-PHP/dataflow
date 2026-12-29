@@ -69,3 +69,17 @@ Business validation belongs in `ValidatorBridge` downstream.
 column's presence is a `Presence` value, so "required with a default"
 can no longer be expressed. Violation messages name the field and the
 rule, never the value (Spec V4.3.3 E-047).
+
+## Amendment 8.2.0 (2026-12-28)
+
+`strict()` applies to the defaults as well when it is called after them. A record
+without the field `n` breaks the schema
+`optional('n', SchemaType::Integer, default: '7')->strict()`, and the
+`ErrorPolicy` decides. In 8.1.1 the record passed, with a `SchemaViolation` object
+as the value of `n`. A default given after `strict()` was already refused when the
+schema is defined (DF_5104).
+
+It is an exception of this package to the promise of KaririCode Specification
+4.11.0 §32.3, to correct a wrong result, and the README names it under
+*Compatibility*. It does not wait for 9.0, because until then the output held an
+object in place of a value. An application gives a default the type of its column.

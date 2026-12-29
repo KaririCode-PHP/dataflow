@@ -482,7 +482,7 @@ _Estimativa: 20+ arquivos novos_
 - [ ] `ElasticsearchSource`, `ElasticsearchSink`
 - [ ] `SchemaEvolution` (breaking change detection)
 - [ ] `DistributedCheckpoint` (Redis-backed)
-- [ ] ARFA 1.3 Level 2 (Reactive): executor Fiber/event-loop — hoje o componente é L1 Structural (Spec V4.3.3)
+- [ ] ARFA 1.3 Level 2 (Reactive): executor Fiber/event-loop — hoje o componente é Level 1 (Core)
 - [ ] Parquet support (columnar format)
 
 ---

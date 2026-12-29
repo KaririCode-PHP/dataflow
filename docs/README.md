@@ -47,6 +47,7 @@ Start with the [README tutorial](../README.md#usage). The task-oriented guides b
 | [ADR-021](adr/ADR-021-exceptions-on-the-family-bases.md) | Failures on the kariricode/exception bases, codes in DfCode, areas as interfaces |
 | [ADR-022](adr/ADR-022-one-class-per-failure.md) | One final class per failure, one named constructor per rule, typed data instead of text (Specification 4.8.1) |
 | [ADR-023](adr/ADR-023-resumed-runs-keep-their-output.md) | A resumed run keeps the output of the earlier run |
+| [ADR-024](adr/ADR-024-one-rule-for-redirects.md) | One rule for redirects, with and without ext-curl |
 | [COMPETITIVE_ANALYSIS](COMPETITIVE_ANALYSIS.md) | Market comparison (pt-BR; written for V4.0, revision notes at the end) |
 
 Quality gates: `composer check` (cs-check, phpstan, psalm, complexity, the

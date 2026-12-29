@@ -307,6 +307,44 @@ Public `@api` types and signatures follow semantic versioning throughout 8.x.
 Internal and experimental APIs, error message text, performance and
 cache/serialized formats are not covered.
 
+8.2.0 makes five exceptions. The first two are for security, and the others correct
+wrong results:
+
+- `XmlSink` refuses a record with a character that XML 1.0 excludes, such as a null
+  byte or a vertical tab, or with a text that is not UTF-8
+  (`UnwritableRecordException`, 5135), and the run stops. 8.1.1 ended such a run with
+  success, although the document could not be read or the text was cut. Remove these
+  characters in a `MapStage`
+  ([ADR-010](docs/adr/ADR-010-error-handling-and-dead-letter-routing.md)).
+- Without ext-curl, `HttpSource` treats a redirect as it does with ext-curl. One to
+  another scheme, host or port no longer gets the `Authorization` and `Cookie`
+  headers. With `allowedHosts`, every redirect fails (`SourceProtocolException`,
+  5125), where 8.1.1 read its body as records. Give `HttpSource` the URL that the
+  redirect leads to ([ADR-024](docs/adr/ADR-024-one-rule-for-redirects.md)).
+- In array mode, `JsonSource` refuses every object at the root, also an empty one and
+  one with the keys 0, 1 and so on (`SourceReadFailedException`, 5121). 8.1.1 took
+  those two for arrays. Write an array at the root
+  ([ADR-010](docs/adr/ADR-010-error-handling-and-dead-letter-routing.md)).
+- A run that goes on from a checkpoint keeps the output of the run before it:
+  `CsvSink` and `JsonSink` add to the file in every `SaveMode`. When that is not
+  possible, because the file is gone, shorter or at another path, or because an XML
+  document cannot be continued, the run starts from the beginning, and your stages see
+  the first records again. In 8.1.1 only `SaveMode::Append` kept both parts, and only
+  in the same file. If you join the two parts yourself, take the new file as it is
+  ([ADR-023](docs/adr/ADR-023-resumed-runs-keep-their-output.md)).
+- Three failures that 8.1.1 did not report are reported now: a CSV row that fits on the
+  disk only in part (`SinkIoFailedException`, 5136); `write()` after `close()` on a
+  sink that left an existing file alone (`SinkNotOpenException`, 5134); and a default
+  that does not have the type of its column, when `strict()` comes after `optional()`.
+  A record without that field then breaks the schema, and the error policy decides what
+  happens to it. Give the default the type of its column
+  ([ADR-010](docs/adr/ADR-010-error-handling-and-dead-letter-routing.md),
+  [ADR-006](docs/adr/ADR-006-schema-validation.md)).
+
+They did not wait for 9.0, because until then a run could end with success although
+its output was incomplete or could not be read, and a redirect could take credentials
+to another host.
+
 The 8.0 exception contract is defined in
 [ADR-022](docs/adr/ADR-022-one-class-per-failure.md). See the
 [migration guide](docs/how-to/upgrade.md) for changes from earlier versions.

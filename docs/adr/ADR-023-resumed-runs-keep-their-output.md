@@ -77,3 +77,15 @@ Only `Append` worked, and nothing asked for it.
 
 - ADR-011 — checkpoints
 - ADR-022 — one named constructor per rule
+
+## Amendment — 8.2.0 (2026-12-28)
+
+This decision changes, within a major version, what a run gives after one that
+stopped. In 8.1.1 only `Append` to the same file kept both parts. An application
+that joins the two parts itself takes the new file as it is. When the run starts
+from the beginning, its stages see the first records again.
+
+It is an exception of this package to the promise of KaririCode Specification
+4.11.0 §32.3, to correct a wrong result, and the README names it under
+*Compatibility*. It does not wait for 9.0, because until then the default
+configuration lost records and the run ended with success.

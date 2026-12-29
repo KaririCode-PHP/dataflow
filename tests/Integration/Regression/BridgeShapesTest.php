@@ -190,6 +190,21 @@ final class BridgeShapesTest extends TestCase
     }
 
     #[Test]
+    public function theErrorsCountWithoutHasErrors(): void
+    {
+        $result = new class {
+            /** @return array<string, string> */
+            public function getErrors(): array
+            {
+                return ['a' => 'is required'];
+            }
+        };
+
+        $this->expectException(InvalidRecordException::class);
+        (new ProcessorPipelineBridge(self::processorReturning($result)))->process(new ImmutableRecord(0, ['a' => 'x']));
+    }
+
+    #[Test]
     public function theSecondArgumentNamesTheStage(): void
     {
         $echo  = self::processorReturning(['ok' => true]);

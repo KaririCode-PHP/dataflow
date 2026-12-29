@@ -283,7 +283,7 @@ dispatcher and meter failures are swallowed (fail-open).
 | ValidatorBridge | duck-typed (ADR-005) | `$isValid`/`$errors` properties (Spec V4.3.3 E-042) or `isValid()`/`getErrors()`/`failedFields()` |
 | SanitizerBridge, TransformerBridge | duck-typed | `sanitizedData` / `transformedData` properties, pre-4.x getters, arrays or `getData()` |
 | NormalizerBridge | duck-typed | `normalize()`/`denormalize()(array $data, array $rules)`; reads `$normalizedData` (4.x) or `getNormalizedData()` (3.1) |
-| ProcessorPipelineBridge | duck-typed | `process(mixed $input): mixed` — a processor-pipeline V4 `Pipeline` or any contract `Processor`; a returned contract `ProcessingResult` is unwrapped |
+| ProcessorPipelineBridge | duck-typed | `process(mixed $input): mixed` — a processor-pipeline V4 `Pipeline` or any contract `Processor`; a returned object with `getErrors()` and `getProcessedData()` is unwrapped |
 | MapperBridge | duck-typed | object → object: `map(object $source, class-string $target)` (kariricode AttributeMapper, Symfony ObjectMapper); unwraps `MappingResult::$target` / `getTarget()`; target class required (ADR-017) |
 | ObjectNormalizerBridge | duck-typed | boundary steps: `hydrate()` → `denormalize(array, class)`, `extract()` → `normalize(object)` (kariricode AttributeNormalizer, Symfony normalizers) |
 | LoggingBridge, EventDispatcherBridge, EventDispatcherObserver | typed on PSR-3 / PSR-14 | RunAware decorators and lifecycle observer; the decorators refuse Buffering/Expanding inner stages |

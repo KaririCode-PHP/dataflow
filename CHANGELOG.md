@@ -9,6 +9,13 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- `ProcessorPipelineBridge` reads the errors and the data of a result by its methods
+  `hasErrors()`, `getErrors()` and `getProcessedData()`. It no longer names the type
+  `Processor\ProcessingResult` of `kariricode/contract`, which Contract 3.0 removes. A
+  result of that type works as before.
+
 ### Documentation
 
 - The README, under *Compatibility*, ADR-006, ADR-010, ADR-023 and the new ADR-024 name

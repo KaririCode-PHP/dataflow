@@ -6,7 +6,6 @@ namespace KaririCode\DataFlow\Integration;
 
 use KaririCode\DataFlow\Exception\InvalidRecordException;
 use KaririCode\DataFlow\Exception\StageProcessingFailedException;
-use KaririCode\Contract\Processor\ProcessingResult;
 use KaririCode\DataFlow\Contract\DataRecord;
 use KaririCode\DataFlow\Contract\Stage;
 use KaririCode\DataFlow\Core\StageResult;
@@ -19,9 +18,10 @@ use KaririCode\DataFlow\Exception\StageException;
  * Calls process($payload) once per record, the shape shared by
  * kariricode/contract's Processor and by processor-pipeline V4's Pipeline
  * (`process(mixed $input): mixed`). The returned value becomes the payload.
- * A returned contract ProcessingResult is unwrapped: its errors make the
- * record invalid (DF_5111, Validation) and its processed data becomes the
- * payload. An exception, such as the Pipeline's PipelineExecutionException,
+ * A returned object with getErrors() and getProcessedData() is unwrapped: its
+ * errors make the record invalid (DF_5111, Validation) and its processed data
+ * becomes the payload. Where it also has hasErrors() and that says false, it has
+ * no errors. An exception, such as the Pipeline's PipelineExecutionException,
  * becomes StageException (DF_5111) and follows the ErrorPolicy.
  *
  * Preconditions: the processor exposes process(mixed $input): mixed
@@ -53,7 +53,7 @@ use KaririCode\DataFlow\Exception\StageException;
  * ```
  *
  * References: processor-pipeline V4 SPEC (Pipeline::process); kariricode/contract
- * Processor\Processor and Processor\ProcessingResult.
+ * Processor\Processor.
  *
  * @since 4.0.0
  *
@@ -88,26 +88,18 @@ final class ProcessorPipelineBridge implements Stage
         return StageResult::continue($record->withPayload(self::outputOf($result)));
     }
 
-    /**
-     * Errors of a kariricode/contract ProcessingResult, or of a result with the same shape.
-     *
-     * @return array<array-key, mixed>
-     */
+    /** @return array<array-key, mixed> */
     private static function errorsOf(mixed $result): array
     {
-        if ($result instanceof ProcessingResult) {
-            return $result->hasErrors() ? $result->getErrors() : [];
+        if (!is_object($result) || !method_exists($result, 'getErrors')) {
+            return [];
         }
 
-        return is_object($result) && method_exists($result, 'getErrors') ? (array) $result->getErrors() : [];
+        return method_exists($result, 'hasErrors') && false === $result->hasErrors() ? [] : (array) $result->getErrors();
     }
 
     private static function outputOf(mixed $result): mixed
     {
-        if ($result instanceof ProcessingResult) {
-            return $result->getProcessedData();
-        }
-
         return is_object($result) && method_exists($result, 'getProcessedData') ? $result->getProcessedData() : $result;
     }
 

@@ -9,6 +9,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [8.2.1] - 2026-12-29
+
 ### Changed
 
 - `ProcessorPipelineBridge` reads the errors and the data of a result by its methods

@@ -34,7 +34,7 @@ table of SPEC-001 §18; run it on an otherwise idle machine.
 Supply chain (§32): `composer.lock` is committed, CI pins every action by
 commit SHA (`.github/workflows/ci.yml`), releases ship an SBOM and are
 signed tags (`git tag -s`). The measured results of a release are in its
-quality record, `docs/quality/QD-V4110-COMPLIANCE.md` for 8.2.0. The judgment calls
+quality record, `docs/quality/QD-V4111-COMPLIANCE.md` for 8.2.1. The judgment calls
 of 6.0.0 are in `docs/quality/QD-V433-COMPLIANCE.md`.
 
 ## Rules (ARFA 1.3 level 1, Core · KaririCode Specification V4.11.1)

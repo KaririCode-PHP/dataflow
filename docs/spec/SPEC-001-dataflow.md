@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Version:** the 8.x releases (revised 2026-12-28; first written for 6.0.0)
-**Conformance:** ARFA 1.3 **L1 Structural** · KaririCode Specification 4.11.0 · OWASP ASVS 5.0 L2
+**Conformance:** ARFA 1.3 **level 1 (Core)** · KaririCode Specification 4.11.0 · OWASP ASVS 5.0 L2
 **Error codes:** 5100-5199, prefix DF (`DfCode`)
 **Runtime dependencies:** `kariricode/contract ^2.13`, `psr/log ^3.0`, `psr/event-dispatcher ^1.0`, `psr/simple-cache ^3.0` (interfaces only) and `kariricode/exception ^3.0` (the family bases; it builds on the contract alone, ADR-021)
 
@@ -20,11 +20,12 @@ through the ports of the contract, as Spec V4.3 requires.
 
 ### 1.1 Conformance level
 
-Spec V4.3 §4 defines **L1 Structural** (P1, P4 and P5 required; PHP-FPM or
-CLI) and **L2 Reactive** (P1–P5 with non-blocking I/O). DataFlow blocks on
-file and cURL I/O, so it declares L1 in `composer.json`
-(`extra.kariricode`: ARFA 1.3 level 1, ASVS 5.0 level 2).
-P3 (adaptive context) requires L2 and is not claimed (ADR-013).
+Specification 4.11.0 §4 defines level 1, **Core** (P1, P4, P5 and synchronous
+pipelines from P2, under PHP-FPM or CLI), and level 2, **Reactive** (asynchronous
+pipelines with non-blocking I/O). DataFlow blocks on file and cURL I/O, so it
+declares level 1 in `composer.json` (`extra.kariricode`: ARFA 1.3 level 1, ASVS
+5.0 level 2). P3 (adaptive rules) is recommended at level 1, not required, and is
+not claimed (ADR-013).
 
 ### 1.2 ARFA principles applied
 

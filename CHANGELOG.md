@@ -9,6 +9,18 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Documentation
+
+- The README, under *Compatibility*, ADR-006, ADR-010, ADR-023 and the new ADR-024 name
+  what 8.2.0 refuses or does in another way than 8.1.1 as exceptions to the compatibility
+  promise: in `XmlSink`, in `HttpSource` without ext-curl, in the array mode of
+  `JsonSource`, in a run that goes on from a checkpoint, and three failures that 8.1.1 did
+  not report.
+- SPEC-001 and CONTRIBUTING.md call ARFA level 1 by its name in the standard, Core, and
+  SPEC-001 says what the standard asks for at that level.
+- SECURITY.md describes the supply chain: why each runtime dependency is needed, how the
+  locks are audited, how the SBOM is written and how releases are signed.
+
 ## [8.2.0] - 2026-12-28
 
 ### Security

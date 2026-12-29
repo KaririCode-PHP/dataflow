@@ -37,7 +37,7 @@ signed tags (`git tag -s`). The measured results of a release are in its
 quality record, `docs/quality/QD-V4110-COMPLIANCE.md` for 8.2.0. The judgment calls
 of 6.0.0 are in `docs/quality/QD-V433-COMPLIANCE.md`.
 
-## Rules (ARFA 1.3 L1 Structural · KaririCode Specification V4.11.0)
+## Rules (ARFA 1.3 level 1, Core · KaririCode Specification V4.11.0)
 
 - `declare(strict_types=1)`, one symbol per file, PSR-4, PER Coding Style 3.1.
 - Concrete classes are `final`; value objects, events and attributes are

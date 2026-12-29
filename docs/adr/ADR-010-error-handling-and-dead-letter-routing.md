@@ -61,3 +61,26 @@ Aborts a 10 M-row import on one bad line and loses the raw evidence.
 - ADR-003, ADR-004, ADR-008
 - Apache Beam programming guide, "Dead letter queues"
 - Kafka Connect `errors.tolerance` / `errors.deadletterqueue.topic.name`
+
+## Amendment — 8.2.0 (2026-12-28)
+
+Four failures still passed without a report, against the first consequence
+above. Since 8.2.0 each of them halts the run or is refused:
+
+- `XmlSink` refuses a field name or a value with a character that XML 1.0
+  excludes, or that is not UTF-8 (5135). 8.1.1 wrote a document that could not be
+  read, or cut the text.
+- In array mode, `JsonSource` refuses every object at the root (5121). 8.1.1 took
+  an empty one, and one with the keys 0, 1 and so on, for arrays.
+- `CsvSink` fails when a row fits on the disk only in part (5136), and takes the
+  cut line out of the file. 8.1.1 counted such a row as written, and the run ended
+  with success when it was the last one.
+- A sink that left an existing file alone (`IgnoreIfExists`) is closed after
+  `close()`, so that `write()` fails (5134). 8.1.1 dropped the record.
+
+KaririCode Specification 4.11.0 §32.3 does not allow a minor version to narrow
+what it accepts, and makes no exception for security. These are therefore
+exceptions of this package, and the README names them under *Compatibility*. They
+do not wait for 9.0, because until then a run could end with success although its
+output was incomplete or could not be read. An application removes the characters
+in a `MapStage`, and writes an array at the root of its JSON input.

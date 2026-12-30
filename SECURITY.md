@@ -99,7 +99,7 @@ records its reason, the mitigation, an owner and an expiry date.
 
 - Runtime dependencies: `kariricode/contract` (the interfaces of the retry policy,
   the rate limiter, the circuit breaker and the container, and the result types of
-  the validator, the sanitizer, the transformer and the processor pipeline),
+  the validator, the sanitizer and the transformer),
   `kariricode/exception` (the bases of the exceptions), `psr/event-dispatcher`,
   `psr/log` and `psr/simple-cache` (the interfaces of the dispatcher, the logger and
   the cache that you pass in), and the PHP extension json (`JsonSource`,
@@ -113,4 +113,4 @@ records its reason, the mitigation, an owner and an expiry date.
   as a build artifact, and since 8.2.0 the GitHub release has it as an asset.
 - CI checks the SHA-256 of KaririCode DevKit before it runs, pins every action
   by its full commit SHA and runs the dependency review on pull requests.
-- Each release is a signed tag (Specification 4.11.0 §32.2).
+- Each release is a signed tag (Specification 4.11.1 §32.2).

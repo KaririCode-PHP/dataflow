@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace KaririCode\DataFlow\Tests\Integration\Regression;
 
 use KaririCode\DataFlow\Exception\InvalidRecordException;
-use KaririCode\Contract\Processor\ProcessingResult;
 use KaririCode\DataFlow\Core\ImmutableRecord;
 use KaririCode\DataFlow\DataFlow;
 use KaririCode\DataFlow\Enum\StageOutcome;
@@ -15,6 +14,7 @@ use KaririCode\DataFlow\Integration\NormalizerBridge;
 use KaririCode\DataFlow\Integration\ProcessorPipelineBridge;
 use KaririCode\DataFlow\Core\Sink\ArraySink;
 use KaririCode\DataFlow\Core\Source\ArraySource;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -69,7 +69,7 @@ final class BridgeShapesTest extends TestCase
     }
 
     #[Test]
-    public function aContractProcessingResultIsUnwrapped(): void
+    public function aResultWithErrorsAndProcessedDataIsUnwrapped(): void
     {
         $valid   = new ProcessorPipelineBridge(self::processorReturning(self::processingResult(['a' => 'clean'], [])));
         $invalid = new ProcessorPipelineBridge(self::processorReturning(self::processingResult([], ['a' => ['required' => 'a is required']])));
@@ -83,6 +83,125 @@ final class BridgeShapesTest extends TestCase
             self::assertSame(['a: a is required'], $e->violations);
             self::assertStringNotContainsString('a is required', $e->getMessage(), 'what the processor reported stays out of the message (E-047)');
         }
+    }
+
+    #[Test]
+    public function aResultThatSaysItHasNoErrorsIsBelieved(): void
+    {
+        $checked = self::processingResult(['a' => 'clean'], ['a' => []]);
+
+        $result = (new ProcessorPipelineBridge(self::processorReturning($checked)))->process(new ImmutableRecord(0, ['a' => 'x']));
+
+        self::assertSame(['a' => 'clean'], $result->record->payload());
+    }
+
+    #[Test]
+    #[DataProvider('resultsWithAnotherHasErrors')]
+    public function aHasErrorsThatDoesNotSpeakForTheWholeResultIsNotAsked(object $result): void
+    {
+        $bridge = new ProcessorPipelineBridge(self::processorReturning($result));
+
+        self::assertSame(['a' => 'clean'], $bridge->process(new ImmutableRecord(0, ['a' => 'x']))->record->payload());
+    }
+
+    /** @return iterable<string, array{object}> 8.2.0 asked only a result of the contract's own type for hasErrors(). */
+    public static function resultsWithAnotherHasErrors(): iterable
+    {
+        yield 'it needs an argument' => [new class {
+            public function hasErrors(string $field): bool
+            {
+                return $field === 'a';
+            }
+
+            /** @return array<string, string> */
+            public function getErrors(): array
+            {
+                return [];
+            }
+
+            /** @return array<string, string> */
+            public function getProcessedData(): array
+            {
+                return ['a' => 'clean'];
+            }
+        }];
+        yield 'it is protected' => [new class {
+            protected function hasErrors(): bool
+            {
+                return false;
+            }
+
+            /** @return array<string, string> */
+            public function getErrors(): array
+            {
+                return [];
+            }
+
+            /** @return array<string, string> */
+            public function getProcessedData(): array
+            {
+                return ['a' => 'clean'];
+            }
+        }];
+        yield 'it is private' => [new class {
+            private function hasErrors(): bool
+            {
+                return false;
+            }
+
+            /** @return array<string, string> */
+            public function getErrors(): array
+            {
+                return [];
+            }
+
+            /** @return array<string, string> */
+            public function getProcessedData(): array
+            {
+                return ['a' => 'clean'];
+            }
+        }];
+    }
+
+    #[Test]
+    public function theErrorsCountWhereHasErrorsIsPrivate(): void
+    {
+        $result = new class {
+            private function hasErrors(): bool
+            {
+                return false;
+            }
+
+            /** @return array<string, string> */
+            public function getErrors(): array
+            {
+                return ['a' => 'is required'];
+            }
+
+            /** @return array<string, string> */
+            public function getProcessedData(): array
+            {
+                return ['a' => 'clean'];
+            }
+        };
+
+        $this->expectException(InvalidRecordException::class);
+        (new ProcessorPipelineBridge(self::processorReturning($result)))->process(new ImmutableRecord(0, ['a' => 'x']));
+    }
+
+    #[Test]
+    public function theErrorsCountWithoutHasErrors(): void
+    {
+        $result = new class {
+            /** @return array<string, string> */
+            public function getErrors(): array
+            {
+                return ['a' => 'is required'];
+            }
+        };
+
+        $this->expectException(InvalidRecordException::class);
+        (new ProcessorPipelineBridge(self::processorReturning($result)))->process(new ImmutableRecord(0, ['a' => 'x']));
     }
 
     #[Test]
@@ -163,49 +282,30 @@ final class BridgeShapesTest extends TestCase
      * @param array<string, mixed>                $data
      * @param array<string, array<string, string>> $errors
      */
-    private static function processingResult(array $data, array $errors): ProcessingResult
+    private static function processingResult(array $data, array $errors): object
     {
-        return new class ($data, $errors) implements ProcessingResult {
+        return new readonly class ($data, $errors) {
             /**
              * @param array<string, mixed>                $data
              * @param array<string, array<string, string>> $errors
              */
             public function __construct(private array $data, private array $errors) {}
 
-            public function addError(string $property, string $errorKey, string $message): void
-            {
-                $this->errors[$property][$errorKey] = $message;
-            }
-
-            public function setProcessedData(string $property, mixed $value): void
-            {
-                $this->data[$property] = $value;
-            }
-
             public function hasErrors(): bool
             {
-                return $this->errors !== [];
+                return array_filter($this->errors) !== [];
             }
 
+            /** @return array<string, array<string, string>> */
             public function getErrors(): array
             {
                 return $this->errors;
             }
 
+            /** @return array<string, mixed> */
             public function getProcessedData(): array
             {
                 return $this->data;
-            }
-
-            public function toArray(): array
-            {
-                return ['data' => $this->data, 'errors' => $this->errors];
-            }
-
-            public function clear(): void
-            {
-                $this->data   = [];
-                $this->errors = [];
             }
         };
     }

@@ -9,6 +9,19 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [8.2.1] - 2026-12-30
+
+### Changed
+
+- `ProcessorPipelineBridge` reads the errors and the data of a result by its methods
+  `hasErrors()`, `getErrors()` and `getProcessedData()`. It no longer names the type
+  `Processor\ProcessingResult` of `kariricode/contract`, which Contract 3.0 removes. A
+  result of that type works as before. A result of another type that has these methods goes
+  on when its `hasErrors()` says false, even if `getErrors()` lists something; 8.2.0 refused
+  it. A `hasErrors()` that is not public, or that needs an argument, is not asked.
+- The package declares KaririCode Specification 4.11.1. Its erratum lists the types that
+  Contract 3.0 removes, and changes no rule for this library.
+
 ### Documentation
 
 - The README, under *Compatibility*, ADR-006, ADR-010, ADR-023 and the new ADR-024 name

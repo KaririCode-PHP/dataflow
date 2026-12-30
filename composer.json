@@ -116,7 +116,7 @@
                 "version": "5.0",
                 "level": 2
             },
-            "spec": "4.11.0",
+            "spec": "4.11.1",
             "error-code-range": "DF 5100–5199",
             "providers": [
                 "KaririCode\\DataFlow\\Provider\\DataFlowServiceProvider"

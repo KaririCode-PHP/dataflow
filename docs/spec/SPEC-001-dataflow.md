@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Version:** the 8.x releases (revised 2026-12-28; first written for 6.0.0)
-**Conformance:** ARFA 1.3 **level 1 (Core)** · KaririCode Specification 4.11.0 · OWASP ASVS 5.0 L2
+**Conformance:** ARFA 1.3 **level 1 (Core)** · KaririCode Specification 4.11.1 · OWASP ASVS 5.0 L2
 **Error codes:** 5100-5199, prefix DF (`DfCode`)
 **Runtime dependencies:** `kariricode/contract ^2.13`, `psr/log ^3.0`, `psr/event-dispatcher ^1.0`, `psr/simple-cache ^3.0` (interfaces only) and `kariricode/exception ^3.0` (the family bases; it builds on the contract alone, ADR-021)
 
@@ -20,7 +20,7 @@ through the ports of the contract, as Spec V4.3 requires.
 
 ### 1.1 Conformance level
 
-Specification 4.11.0 §4 defines level 1, **Core** (P1, P4, P5 and synchronous
+Specification 4.11.1 §4 defines level 1, **Core** (P1, P4, P5 and synchronous
 pipelines from P2, under PHP-FPM or CLI), and level 2, **Reactive** (asynchronous
 pipelines with non-blocking I/O). DataFlow blocks on file and cURL I/O, so it
 declares level 1 in `composer.json` (`extra.kariricode`: ARFA 1.3 level 1, ASVS
@@ -283,7 +283,7 @@ dispatcher and meter failures are swallowed (fail-open).
 | ValidatorBridge | duck-typed (ADR-005) | `$isValid`/`$errors` properties (Spec V4.3.3 E-042) or `isValid()`/`getErrors()`/`failedFields()` |
 | SanitizerBridge, TransformerBridge | duck-typed | `sanitizedData` / `transformedData` properties, pre-4.x getters, arrays or `getData()` |
 | NormalizerBridge | duck-typed | `normalize()`/`denormalize()(array $data, array $rules)`; reads `$normalizedData` (4.x) or `getNormalizedData()` (3.1) |
-| ProcessorPipelineBridge | duck-typed | `process(mixed $input): mixed` — a processor-pipeline V4 `Pipeline` or any contract `Processor`; a returned contract `ProcessingResult` is unwrapped |
+| ProcessorPipelineBridge | duck-typed | `process(mixed $input): mixed` — a processor-pipeline V4 `Pipeline` or any contract `Processor`; a returned object with `getErrors()` and `getProcessedData()` is unwrapped |
 | MapperBridge | duck-typed | object → object: `map(object $source, class-string $target)` (kariricode AttributeMapper, Symfony ObjectMapper); unwraps `MappingResult::$target` / `getTarget()`; target class required (ADR-017) |
 | ObjectNormalizerBridge | duck-typed | boundary steps: `hydrate()` → `denormalize(array, class)`, `extract()` → `normalize(object)` (kariricode AttributeNormalizer, Symfony normalizers) |
 | LoggingBridge, EventDispatcherBridge, EventDispatcherObserver | typed on PSR-3 / PSR-14 | RunAware decorators and lifecycle observer; the decorators refuse Buffering/Expanding inner stages |

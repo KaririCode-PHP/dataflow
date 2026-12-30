@@ -4,7 +4,8 @@ Quality record of version 8.2.1 against KaririCode Specification 4.11.1 (§29.4)
 The gates ran on 2026-12-29 on revision [`c631182c7`](https://github.com/KaririCode-PHP/dataflow/commit/c631182c78b0a7446bf2fc803f3082325b2b5d72),
 with PHP 8.4.29, the official KaririCode DevKit 1.15.0 (`kcode.phar`, SHA-256
 `27d68088e0d467b7c1f2a3349dab10608198415d88ef086192c7b56169a1bc9a`) and the tools locked in `devkit.lock`.
-The next commit adds these results and changes nothing else.
+The commits after it add this record, its name in README.md, CONTRIBUTING.md and docs/README.md, and the
+version with its date in the CHANGELOG. They change no code.
 
 - **Status: PASS** (G1, G4 and G5)
 

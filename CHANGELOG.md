@@ -9,7 +9,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [8.2.1] - 2026-12-29
+## [8.2.1] - 2026-12-30
 
 ### Changed
 

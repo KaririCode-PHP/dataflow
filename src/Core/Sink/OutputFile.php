@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\DataFlow\Core\Sink;
 
+use KaririCode\DataFlow\Configuration\CsvDialect;
 use KaririCode\DataFlow\Exception\SinkIoFailedException;
 
 /**
@@ -51,8 +52,14 @@ use KaririCode\DataFlow\Exception\SinkIoFailedException;
  */
 final class OutputFile
 {
+    /** The position of a sink that leaves its file alone, beside those of the other sinks of a BranchSink. */
+    public const array IGNORED = ['ignored' => true];
+
     /** @var resource|null */
     private mixed $handle = null;
+
+    /** Whether the file that is appended to ends within a line. */
+    private bool $lineIsOpen = false;
 
     public function __construct(
         private readonly string $path,
@@ -78,21 +85,29 @@ final class OutputFile
             throw SinkIoFailedException::fileNotOpened($this->sinkName);
         }
 
-        $this->handle = $handle;
+        $this->handle     = $handle;
+        $this->lineIsOpen = $append && $this->endsWithinALine();
     }
 
-    /** @throws SinkIoFailedException when not all of $text was written */
+    /**
+     * The first text after a line that another program left without its line feed starts on a line of its own.
+     *
+     * @throws SinkIoFailedException when not all of $text was written
+     */
     public function write(string $text): void
     {
         $handle = $this->handle;
 
-        if ($handle === null) {
+        if ($handle === null || $text === '') {
             return;
         }
 
         $before = fstat($handle)['size'] ?? null;
+        $text   = ($this->lineIsOpen ? "\n" : '') . $text;
 
         if (@fwrite($handle, $text) === strlen($text)) {
+            $this->lineIsOpen = false;
+
             return;
         }
 
@@ -156,13 +171,15 @@ final class OutputFile
     /**
      * Cuts the file after its last whole line. What $position covers stays as it is.
      *
-     * A line break between $enclosure characters is part of its line.
+     * In CSV a line break inside an enclosure is part of its line.
      *
      * @param array<array-key, mixed> $position
+     * @param CsvDialect|null         $csv     null for a file where every line break ends a line
+     * @param int|null                $columns of the CSV file, when they are known
      *
      * @throws SinkIoFailedException when the cut line cannot be removed
      */
-    public function removeCutLine(array $position, string $enclosure = '', string $escape = ''): void
+    public function removeCutLine(array $position, ?CsvDialect $csv = null, ?int $columns = null): void
     {
         $length = $this->length();
 
@@ -170,7 +187,7 @@ final class OutputFile
             return;
         }
 
-        $end = $this->endOfWholeLines(from: self::lengthOf($position), enclosure: $enclosure, escape: $escape);
+        $end = $this->endOfWholeLines(from: self::lengthOf($position), csv: $csv, columns: $columns);
 
         if ($end === $length) {
             return;
@@ -191,7 +208,7 @@ final class OutputFile
     // ── Internal ─────────────────────────────────────────────────────────
 
     /** @return int<0, max> */
-    private function endOfWholeLines(int $from, string $enclosure, string $escape): int
+    private function endOfWholeLines(int $from, ?CsvDialect $csv, ?int $columns): int
     {
         $file = @fopen($this->path, 'r');
 
@@ -199,6 +216,17 @@ final class OutputFile
             throw SinkIoFailedException::fileNotOpened($this->sinkName);
         }
 
+        $end = $csv === null || $csv->escape === '' || $csv->escape === $csv->enclosure
+            ? self::endOfLines(file: $file, from: $from, enclosure: $csv->enclosure ?? '')
+            : self::endOfEscapedRows(file: $file, rows: new CsvRowEnds(dialect: $csv, columns: $columns, from: $from));
+        fclose($file);
+
+        return max(0, $end);
+    }
+
+    /** @param resource $file */
+    private static function endOfLines(mixed $file, int $from, string $enclosure): int
+    {
         $end      = $from;
         $at       = $from;
         $enclosed = false;
@@ -206,7 +234,8 @@ final class OutputFile
         while (($line = fgets($file)) !== false) {
             $at += strlen($line);
 
-            if (self::enclosures(line: $line, enclosure: $enclosure, escape: $escape) % 2 === 1) {
+            // An enclosure in a cell is doubled, so an odd number enters or leaves one.
+            if ($enclosure !== '' && substr_count($line, $enclosure) % 2 === 1) {
                 $enclosed = !$enclosed;
             }
 
@@ -215,21 +244,24 @@ final class OutputFile
             }
         }
 
-        fclose($file);
-
-        return max(0, $end);
+        return $end;
     }
 
-    /** How many times $line enters or leaves an enclosure; one behind the escape character does neither. */
-    private static function enclosures(string $line, string $enclosure, string $escape): int
+    /** @param resource $file */
+    private static function endOfEscapedRows(mixed $file, CsvRowEnds $rows): int
     {
-        if ($enclosure === '') {
-            return 0;
+        while (($line = fgets($file)) !== false) {
+            $rows->read($line);
         }
 
-        $escaped = $escape === '' || $escape === $enclosure ? 0 : substr_count($line, $escape . $enclosure);
+        return $rows->end();
+    }
 
-        return substr_count($line, $enclosure) - $escaped;
+    private function endsWithinALine(): bool
+    {
+        $length = $this->length() ?? 0;
+
+        return $length > 0 && @file_get_contents($this->path, offset: $length - 1) !== "\n";
     }
 
     /** Its hash: a path can hold bytes that JSON refuses, and a checkpoint has no need of the name. */

@@ -101,13 +101,23 @@ final class JsonSink implements CheckpointAwareSink
     #[\Override]
     public function canResume(array $position): bool
     {
-        return $position === [] ? $this->saveMode !== SaveMode::IgnoreIfExists : $this->file->holds($position);
+        return match ($position) {
+            []                  => $this->saveMode !== SaveMode::IgnoreIfExists,
+            OutputFile::IGNORED => $this->saveMode === SaveMode::IgnoreIfExists && $this->file->hasContent(),
+            default             => $this->file->holds($position),
+        };
     }
 
     /** The checkpoint exists because an earlier run wrote this file: every SaveMode appends to it. */
     #[\Override]
     public function resume(array $position): void
     {
+        if ($position === OutputFile::IGNORED) {
+            $this->open();
+
+            return;
+        }
+
         $this->file->removeCutLine($position);
         $this->openAs(SaveMode::Append);
     }

@@ -132,16 +132,28 @@ final class CsvSink implements CheckpointAwareSink
     #[\Override]
     public function canResume(array $position): bool
     {
-        return $position === [] ? $this->saveMode !== SaveMode::IgnoreIfExists : $this->file->holds($position);
+        return match ($position) {
+            []                  => $this->saveMode !== SaveMode::IgnoreIfExists,
+            OutputFile::IGNORED => $this->saveMode === SaveMode::IgnoreIfExists && $this->file->hasContent(),
+            default             => $this->file->holds($position),
+        };
     }
 
     /** The checkpoint exists because an earlier run wrote this file: every SaveMode appends to it. */
     #[\Override]
     public function resume(array $position): void
     {
-        $this->file->removeCutLine(position: $position, enclosure: $this->dialect->enclosure, escape: $this->dialect->escape);
+        if ($position === OutputFile::IGNORED) {
+            $this->open();
+
+            return;
+        }
+
+        $columns = self::columnsOf($position);
+        $known   = $columns ?? ($this->dialect->header && $this->file->hasContent() ? $this->readExistingHeader() : null);
+        $this->file->removeCutLine(position: $position, csv: $this->dialect, columns: $known === null ? null : count($known));
         $this->openAs(SaveMode::Append);
-        $this->columns ??= self::columnsOf($position);
+        $this->columns ??= $columns;
     }
 
     /** A file that is shorter than the checkpoint says is not what the run left: the SaveMode decides. */

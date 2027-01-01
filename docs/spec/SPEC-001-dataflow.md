@@ -512,6 +512,7 @@ Generated from `src/` (first docblock line of each type).
 | `src/Core/Schema/SchemaViolation.php` | final readonly class | Describes a single schema constraint violation for a record field |
 | `src/Core/Sink/ArraySink.php` | final class | In-memory sink that collects records into an array |
 | `src/Core/Sink/BranchSink.php` | final class | Routes each record to the first sink whose predicate matches |
+| `src/Core/Sink/CsvRowEnds.php` | final class | Finds where the last whole row of a CSV text with an escape character ends |
 | `src/Core/Sink/CsvSink.php` | final class | Buffered CSV writer with fixed columns (Python csv.DictWriter semantics) |
 | `src/Core/Sink/JsonSink.php` | final class | Buffered JSON Lines writer: one JSON document per line |
 | `src/Core/Sink/NullSink.php` | final class | Discard sink — drops all records silently |

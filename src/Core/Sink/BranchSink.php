@@ -144,23 +144,15 @@ final class BranchSink implements CheckpointAwareSink, DeadLetterRoutingSink
         }
     }
 
-    /** One position per sink; null as soon as one sink ignores its records. */
+    /** One position per sink, and a mark for one that ignores its records; null when all of them do. */
     #[\Override]
     public function position(): ?array
     {
-        $positions = [];
+        $positions = array_map(static fn(Sink $s): ?array => $s instanceof CheckpointAwareSink ? $s->position() : [], $this->uniqueSinks());
 
-        foreach ($this->uniqueSinks() as $sink) {
-            $position = $sink instanceof CheckpointAwareSink ? $sink->position() : [];
-
-            if ($position === null) {
-                return null;
-            }
-
-            $positions[] = $position;
-        }
-
-        return ['sinks' => $positions];
+        return array_all($positions, static fn(?array $p): bool => $p === null)
+            ? null
+            : ['sinks' => array_map(static fn(?array $p): array => $p ?? OutputFile::IGNORED, $positions)];
     }
 
     /** The records to skip are the same for every sink, so one that cannot continue decides for all. */

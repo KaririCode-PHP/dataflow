@@ -9,6 +9,26 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- A run with a `BranchSink` resumes from its checkpoint also when one of the sinks leaves an existing file alone
+  (`SaveMode::IgnoreIfExists`). It started from the beginning, and a sink with `Append` beside it got its rows again.
+
+### Fixed
+
+- `CsvSink` and `JsonSink` with `SaveMode::Append` start on a new line when the last line of the file has no line feed.
+  The first new row was joined to it.
+- A resumed run removes a cut row of a CSV file also when the dialect has an escape character and a cell before it
+  ends in that character. The cut row stayed, and the next one was joined to it.
+
+### Documentation
+
+- The documentation recommends an empty `escape` in `CsvDialect`, which is the default.
+
+### Tests
+
+- The conformance test finds the sources also in a checkout whose path has a directory named `src`.
+
 ## [8.2.1] - 2026-12-30
 
 ### Changed

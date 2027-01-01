@@ -162,20 +162,66 @@ final class CheckpointResumeTest extends TestCase
         self::assertSame("kept\n", $this->read('out.csv'));
     }
 
-    #[Test]
-    public function aBranchThatIgnoresItsFileKeepsTheRunFromSavingACheckpoint(): void
+    /** @return iterable<string, array{string, \Closure(string): Sink}> */
+    public static function sinksThatIgnoreAFile(): iterable
     {
-        file_put_contents($this->path('even.csv'), "kept\n");
-        $sink = BranchSink::pairs([
-            [static fn(DataRecord $r): bool => $r->payload()['n'] % 2 === 0, new CsvSink($this->path('even.csv'), SaveMode::IgnoreIfExists)],
-            [static fn(DataRecord $r): bool => true, new JsonSink($this->path('odd.jsonl'))],
+        yield 'CSV' => ['even.csv', static fn(string $path): Sink => new CsvSink($path, SaveMode::IgnoreIfExists)];
+        yield 'JSON Lines' => ['even.jsonl', static fn(string $path): Sink => new JsonSink($path, saveMode: SaveMode::IgnoreIfExists)];
+        yield 'XML' => ['even.xml', static fn(string $path): Sink => new XmlSink($path, saveMode: SaveMode::IgnoreIfExists)];
+    }
+
+    /**
+     * The run started again from the beginning, and the sink that appends got its rows again.
+     *
+     * @param \Closure(string): Sink $ignoring
+     */
+    #[DataProvider('sinksThatIgnoreAFile')]
+    #[Test]
+    public function aBranchThatIgnoresItsFileResumesTheOtherOne(string $name, \Closure $ignoring): void
+    {
+        file_put_contents($this->path($name), "kept\n");
+        $sink = fn(): BranchSink => BranchSink::pairs([
+            [static fn(DataRecord $r): bool => $r->payload()['n'] % 2 === 0, $ignoring($this->path($name))],
+            [static fn(DataRecord $r): bool => true, new JsonSink($this->path('odd.jsonl'), saveMode: SaveMode::Append)],
         ]);
 
+        $this->interrupted($sink(), stopAt: 4);
+        $this->completed($sink());
+
+        self::assertSame("kept\n", $this->read($name));
+        self::assertSame("{\"n\":1}\n{\"n\":3}\n{\"n\":5}\n", $this->read('odd.jsonl'));
+    }
+
+    /**
+     * Without the file the sink would write, and only the records after the checkpoint.
+     *
+     * @param \Closure(string): Sink $ignoring
+     */
+    #[DataProvider('sinksThatIgnoreAFile')]
+    #[Test]
+    public function aBranchWhoseIgnoredFileIsGoneStartsAgain(string $name, \Closure $ignoring): void
+    {
+        file_put_contents($this->path($name), "kept\n");
+        $sink     = BranchSink::pairs([[static fn(DataRecord $r): bool => $r->payload()['n'] % 2 === 0, $ignoring($this->path($name))], [static fn(DataRecord $r): bool => true, new JsonSink($this->path('odd.jsonl'))]]);
         $this->interrupted($sink);
+        unlink($this->path($name));
+
         $this->completed($sink);
 
-        self::assertSame("kept\n", $this->read('even.csv'));
         self::assertSame("{\"n\":1}\n{\"n\":3}\n{\"n\":5}\n", $this->read('odd.jsonl'));
+        foreach ([0, 2, 4] as $n) {
+            self::assertStringContainsString((string) $n, $this->read($name));
+        }
+    }
+
+    #[Test]
+    public function aBranchWhereEverySinkIgnoresItsFileSavesNoCheckpoint(): void
+    {
+        file_put_contents($this->path('out.csv'), "kept\n");
+
+        $this->interrupted(BranchSink::pairs([[static fn(DataRecord $r): bool => true, new CsvSink($this->path('out.csv'), SaveMode::IgnoreIfExists)]]));
+
+        self::assertFalse($this->checkpoint()->hasCheckpoint());
     }
 
     // ── A sink that cannot continue its output ───────────────────────────
@@ -469,22 +515,35 @@ final class CheckpointResumeTest extends TestCase
 
     // ── A line cut by a process that was killed ──────────────────────────
 
-    /** @return iterable<string, array{CsvDialect, string}> */
+    /** @return iterable<string, array{CsvDialect, string, string}> what follows the checkpoint, and what of it stays */
     public static function cutCsvLines(): iterable
     {
         $quoted    = new CsvDialect();
         $backslash = new CsvDialect(escape: '\\');
 
-        yield 'in a cell' => [$quoted, '2,"te'];
-        yield 'at a line break in a cell' => [$quoted, "2,\"te\n"];
-        yield 'after a quote in a cell' => [$quoted, "2,\"te\"\"\n"];
-        yield 'after a whole row' => [$quoted, "2,\"te\n\"\n3,\"te\n"];
-        yield 'after an escaped quote' => [$backslash, "2,\"te\\\"\n"];
+        foreach (['' => $quoted, ', with an escape character' => $backslash] as $with => $dialect) {
+            yield "in a cell{$with}" => [$dialect, '2,"te', ''];
+            yield "in the first cell{$with}" => [$dialect, '2', ''];
+            yield "at a line break in a cell{$with}" => [$dialect, "2,\"te\n", ''];
+            yield "after a quote in a cell{$with}" => [$dialect, "2,\"te\"\"\n", ''];
+            yield "after a whole row{$with}" => [$dialect, "2,\"te\n\"\n3,\"te\n", "2,\"te\n\"\n"];
+            yield "nowhere{$with}" => [$dialect, "2,te\n3,\"t,\"\"e\"\n", "2,te\n3,\"t,\"\"e\"\n"];
+        }
+
+        yield 'after an escaped quote, or behind a cell that ends in a backslash' => [$backslash, "2,\"te\\\"\n", ''];
+        yield 'after a cell that ends in a backslash' => [$backslash, "1,\"C:\\\"\n2,\"te\n", "1,\"C:\\\"\n"];
+        yield 'after two such cells' => [$backslash, "1,\"C:\\\"\n2,\"D:\\\\\"\n3,\"te\n", "1,\"C:\\\"\n2,\"D:\\\\\"\n"];
+        yield 'after such a cell and a row without quotes' => [$backslash, "1,\"C:\\\"\n2,x\n3", "1,\"C:\\\"\n2,x\n"];
+        yield 'after such a cell that is not the last of its row' => [$backslash, "\"C:\\\",1\n2,\"te\n", "\"C:\\\",1\n"];
+        yield 'after a cell with an escaped quote and a line break' => [$backslash, "1,\"a\\\"\nb\"\n2,\"te\n", "1,\"a\\\"\nb\"\n"];
+        yield 'after the quote of a cell of a row that lacks another one' => [$backslash, "\"1\\\"\n", ''];
+        yield 'after the row of another program' => [$backslash, "5\" pipe\n\"a\"b,1\r\n\"7\"\r\n2,\"te\n", "5\" pipe\n\"a\"b,1\r\n\"7\"\r\n"];
+        yield 'in the row of another program' => [$backslash, "1,x\n5\" pi", "1,x\n"];
     }
 
     #[DataProvider('cutCsvLines')]
     #[Test]
-    public function aCutCsvLineIsRemovedBeforeTheRunGoesOn(CsvDialect $dialect, string $cut): void
+    public function aCutCsvLineIsRemovedBeforeTheRunGoesOn(CsvDialect $dialect, string $after, string $stays): void
     {
         $sink = new CsvSink($this->path('out.csv'), dialect: $dialect);
         $sink->open();
@@ -493,15 +552,67 @@ final class CheckpointResumeTest extends TestCase
         $position = $sink->position() ?? [];
         $sink->close();
         $before = $this->read('out.csv');
-        file_put_contents($this->path('out.csv'), $cut, \FILE_APPEND);
+        file_put_contents($this->path('out.csv'), $after, \FILE_APPEND);
 
         self::assertTrue($sink->canResume($position));
         $sink->resume($position);
         $sink->write(new ImmutableRecord(1, ['n' => 4, 'text' => 'z']));
         $sink->close();
 
-        $whole = str_contains($cut, "\n3,") ? "2,\"te\n\"\n" : '';
-        self::assertSame($before . $whole . "4,z\n", $this->read('out.csv'));
+        self::assertSame($before . $stays . "4,z\n", $this->read('out.csv'));
+    }
+
+    /** The text that fputcsv() writes, cut at every byte: what stays is always the rows before the cut. */
+    #[Test]
+    public function aFileThatIsCutAnywhereKeepsItsWholeRows(): void
+    {
+        $dialect = new CsvDialect(escape: '\\', header: false);
+        $rows    = [['C:\\', 'a b'], ["say \\\"hi\\\"\n", 'x'], ['"', '\\\\'], ["end\\\",\n", "two\nlines"], ['plain', 'row']];
+        $memory  = fopen('php://memory', 'w+');
+        self::assertIsResource($memory);
+        $ends = [0];
+        foreach ($rows as $row) {
+            fputcsv($memory, $row, ',', '"', '\\');
+            $ends[] = (int) ftell($memory);
+        }
+        $text = (string) stream_get_contents($memory, offset: 0);
+
+        foreach (range(0, \strlen($text)) as $cut) {
+            file_put_contents($this->path('cut.csv'), substr($text, 0, $cut));
+            new OutputFile($this->path('cut.csv'), 'csv:cut.csv')->removeCutLine(position: ['length' => 0], csv: $dialect, columns: 2);
+
+            self::assertContains(\strlen($this->read('cut.csv')), $ends, "cut after {$cut} bytes");
+            self::assertLessThanOrEqual($cut, \strlen($this->read('cut.csv')));
+        }
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function filesWithoutAFinalLineFeed(): iterable
+    {
+        yield 'CSV' => ['out.csv', "n\n7"];
+        yield 'JSON Lines' => ['out.jsonl', '{"n":7}'];
+    }
+
+    /** Another program wrote the file: its last line stays as it is. */
+    #[DataProvider('filesWithoutAFinalLineFeed')]
+    #[Test]
+    public function theFirstRowAppendedStartsOnALineOfItsOwn(string $name, string $content): void
+    {
+        file_put_contents($this->path($name), $content);
+        $sink = str_ends_with($name, '.csv') ? new CsvSink($this->path($name), SaveMode::Append) : new JsonSink($this->path($name), saveMode: SaveMode::Append);
+
+        $sink->open();
+        $sink->close();
+        self::assertSame($content, $this->read($name), 'without a row nothing changes');
+
+        $sink->open();
+        foreach ([8, 9] as $n) {
+            $sink->write(new ImmutableRecord($n, ['n' => $n]));
+            $sink->flush();
+        }
+        $sink->close();
+
+        self::assertSame($content . ($name === 'out.csv' ? "\n8\n9\n" : "\n{\"n\":8}\n{\"n\":9}\n"), $this->read($name));
     }
 
     #[Test]

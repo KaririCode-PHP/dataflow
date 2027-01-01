@@ -89,3 +89,17 @@ It is an exception of this package to the promise of KaririCode Specification
 4.11.0 §32.3, to correct a wrong result, and the README names it under
 *Compatibility*. It does not wait for 9.0, because until then the default
 configuration lost records and the run ended with success.
+
+## Amendment — 8.3.0 (2027-01-01)
+
+- One sink of a `BranchSink` that ignores its file no longer keeps the run from
+  having a checkpoint. `BranchSink` saves the mark `['ignored' => true]` for it, beside
+  the positions of the others. The run resumes when that sink would ignore its records
+  again; when its file is gone, the run starts from the beginning. Without the mark, a
+  sink with `Append` beside it got its rows twice.
+- `CsvRowEnds` finds the cut row of a dialect with an escape character. `fputcsv()`
+  closes a cell without looking at the character before, so `\"` ends the cell or is a
+  part of it. Counting it as a part, `resume()` could leave a cut row in the file, and the
+  next row was joined to it.
+- `Append` writes a line feed first when the file does not end with one. The first row
+  was joined to the last line of the file.

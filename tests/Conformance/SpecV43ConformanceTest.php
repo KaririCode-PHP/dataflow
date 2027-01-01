@@ -312,7 +312,7 @@ final class SpecV43ConformanceTest extends TestCase
             $path = str_replace('\\', '/', (string) $file);
 
             if (str_ends_with($path, '.php')) {
-                $sources[substr($path, strpos($path, '/src/') + 5)] = (string) file_get_contents($path);
+                $sources[substr($path, strlen(self::ROOT . '/src/'))] = (string) file_get_contents($path);
             }
         }
 

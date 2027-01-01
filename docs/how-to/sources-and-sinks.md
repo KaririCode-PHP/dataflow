@@ -100,6 +100,13 @@ BranchSink::pairs([
 ]);
 ```
 
+`Append` starts on a line of its own, also when the last line of the file has no line
+feed.
+
+Leave `escape` of `CsvDialect` empty, its default: RFC 4180 has no escape character.
+With one, a text such as `"C:\"` can be a cell that ends in a backslash or the
+beginning of a longer cell, and no reader can always tell.
+
 `IgnoreIfExists` preserves an existing destination and skips writes only while
 that sink is open. Closing it ends the write lifecycle, as with other save modes.
 

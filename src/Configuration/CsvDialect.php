@@ -12,7 +12,9 @@ use KaririCode\DataFlow\Exception\SourceConfigurationException;
  * Defaults follow RFC 4180 (comma, double quote, no backslash escape).
  *
  * Preconditions: separator and enclosure are single, distinct bytes;
- * escape is empty or a single byte (DF_5123).
+ * escape is empty or a single byte (DF_5123). Leave it empty for a file that
+ * you write: a cell that ends in the escape character then looks like one that
+ * goes on, to PHP's own fgetcsv() too.
  *
  * Thread-safety: immutable.
  *

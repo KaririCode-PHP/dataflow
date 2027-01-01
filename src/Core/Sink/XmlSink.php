@@ -149,17 +149,21 @@ final class XmlSink implements CheckpointAwareSink
         return $this->ignored ? null : $this->file->position();
     }
 
-    /** A document cannot be continued, so a run after an interrupted one starts from the beginning. */
+    /** A document cannot be continued, so a run after an interrupted one starts from the beginning, unless it leaves the file alone. */
     #[\Override]
     public function canResume(array $position): bool
     {
-        return false;
+        return $position === OutputFile::IGNORED && $this->saveMode === SaveMode::IgnoreIfExists && is_file($this->filePath);
     }
 
     #[\Override]
     public function resume(array $position): void
     {
-        throw SinkConfigurationException::appendUnsupported($this->name());
+        if (!$this->canResume($position)) {
+            throw SinkConfigurationException::appendUnsupported($this->name());
+        }
+
+        $this->open();
     }
 
     /**

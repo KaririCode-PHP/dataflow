@@ -16,7 +16,9 @@ namespace KaririCode\DataFlow\Contract;
  * Preconditions: resume() and restart() replace open() for one run; write(),
  * flush() and close() follow as after open(). A position is a value that JSON
  * can hold; an empty one says nothing about the output, as in a checkpoint of
- * a release before 8.2.
+ * a release before 8.2. ['ignored' => true] is the mark of BranchSink for a
+ * sink whose position() was null: it can resume when it would ignore its
+ * records again.
  *
  * Thread-safety: as for Sink: one run at a time.
  *

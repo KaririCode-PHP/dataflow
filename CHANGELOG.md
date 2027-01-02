@@ -28,6 +28,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ### Tests
 
 - The conformance test finds the sources also in a checkout whose path has a directory named `src`.
+- `composer mutation` runs only the test cases that cover a mutant. The campaign takes half the time in CI and has the
+  same result.
 
 ## [8.2.1] - 2026-12-30
 

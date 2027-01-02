@@ -78,7 +78,7 @@
         "perf-cachegrind": "kcode --no-docker perf:cachegrind",
         "mutation": [
             "Composer\\Config::disableProcessTimeout",
-            "kcode run infection --threads=max --no-progress --show-mutations=0"
+            "kcode run infection --threads=max --only-covering-test-cases --no-progress --show-mutations=0"
         ],
         "security": [
             "@composer validate --strict",
